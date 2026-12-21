@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dinh dưỡng &amp; Tính Calo Món ăn (3 Cách) – FlexGrown</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
+</head>
+<body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen">
+
+  <div id="app-navbar"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-3">
+          <span class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+            <i class="fas fa-utensils"></i>
+          </span>
+          Tính Calo &amp; Macro Món ăn
+        </h1>
+        <p class="text-sm text-slate-500 mt-1">Hỗ trợ đủ 3 cách: Tìm kiếm DB Việt Nam, Tải ảnh AI Vision và Chụp Camera điện thoại → đẩy thẳng về Nhật ký hôm nay.</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="active-meal-slot" class="form-input text-sm font-bold w-auto py-2.5 bg-white">
+          <option value="Sang">☀️ Ghi cho: Bữa Sáng</option>
+          <option value="Trua">🌤️ Ghi cho: Bữa Trưa</option>
+          <option value="Toi">🌙 Ghi cho: Bữa Tối</option>
+          <option value="Phu">🍪 Ghi cho: Bữa Phụ</option>
+        </select>
+        <a href="tracking.html" class="btn-primary text-sm py-2.5">
+          <i class="fas fa-calendar-check"></i> Xem Nhật ký hôm nay
+        </a>
+      </div>
+    </div>
+
+    <!-- 3-METHOD MODE TABS -->
+    <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-6">
+      <button type="button" data-mode="search" onclick="switchNutriMode('search')"
+        class="nutri-mode-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-extrabold text-xs sm:text-sm shadow-sm transition">
+        <i class="fas fa-magnifying-glass text-lg"></i>
+        <span>1. Tìm kiếm DB</span>
+      </button>
+      <button type="button" data-mode="upload" onclick="switchNutriMode('upload')"
+        class="nutri-mode-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm hover:border-purple-300 transition">
+        <i class="fas fa-cloud-arrow-up text-lg"></i>
+        <span>2. Tải ảnh AI</span>
+      </button>
+      <button type="button" data-mode="camera" onclick="switchNutriMode('camera')"
+        class="nutri-mode-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm hover:border-amber-300 transition">
+        <i class="fas fa-camera text-lg"></i>
+        <span>3. Chụp Camera</span>
+      </button>
+    </div>
+
+    <!-- ==================== CÁCH 1: SEARCH DB AUTOCOMPLETE ==================== -->
+    <section id="mode-search" class="space-y-5">
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row gap-3 mb-4">
+          <div class="relative flex-1">
+            <input type="text" id="food-search-input" oninput="handleFoodSearch()" autocomplete="off"
+              class="form-input pl-10 text-base py-3" placeholder="Tìm món ăn Việt Nam, ức gà, phở, cơm tấm, khoai lang...">
+            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+            <!-- Autocomplete dropdown -->
+            <div id="search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-30 max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+          </div>
+          <button type="button" onclick="openCustomFoodModal()" class="btn-outline text-sm py-3 px-4 shrink-0 justify-center">
+            <i class="fas fa-plus-circle"></i> Thêm món tùy chỉnh
+          </button>
+        </div>
+
+        <!-- Food Group Filter Pills -->
+        <div id="food-group-pills" class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Foods Grid -->
+      <div id="foods-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== CÁCH 2: IMAGE UPLOAD AI VISION ==================== -->
+    <section id="mode-upload" class="hidden">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6">
+          <h2 class="text-lg font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+            <i class="fas fa-wand-magic-sparkles text-purple-600"></i> Cách 2: Tải ảnh món ăn để AI phân tích
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Hỗ trợ ảnh JPG, PNG, WebP từ máy tính hoặc thư viện điện thoại. AI sẽ ước lượng món ăn, gram, Calo &amp; Macro.</p>
+
+          <label for="upload-file-input" id="drop-zone"
+            class="block border-2 border-dashed border-purple-300 hover:border-purple-500 bg-purple-50/40 rounded-2xl p-6 text-center cursor-pointer transition mb-4">
+            <input type="file" id="upload-file-input" accept="image/*" class="hidden" onchange="handleImageFileSelected(this, 'ai_image')">
+            <div id="upload-empty-ui">
+              <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-2xl mx-auto mb-3">
+                <i class="fas fa-image"></i>
+              </div>
+              <div class="font-bold text-slate-800 text-sm">Bấm để chọn ảnh hoặc kéo thả ảnh món ăn vào đây</div>
+              <div class="text-xs text-slate-400 mt-1">Ảnh tự động nén nhẹ tối ưu tốc độ phân tích</div>
+            </div>
+            <img id="upload-preview-img" class="hidden max-h-64 mx-auto rounded-xl object-contain shadow-sm" alt="Xem trước ảnh món ăn">
+          </label>
+
+          <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Gợi ý thêm cho AI (tùy chọn – giúp ước lượng sát hơn)</label>
+            <input type="text" id="upload-hint" class="form-input text-sm" placeholder="VD: 1 đĩa cơm tấm sườn bì ít mỡ, khoảng 1.5 chén cơm">
+          </div>
+
+          <button type="button" id="btn-analyze-upload" onclick="analyzeCurrentImage('ai_image')" disabled
+            class="btn-primary w-full py-3.5 rounded-2xl text-sm bg-purple-600 hover:bg-purple-700 disabled:opacity-50 justify-center">
+            <i class="fas fa-sparkles"></i> Phân tích Calo &amp; Macro bằng AI Vision
+          </button>
+        </div>
+
+        <div class="lg:col-span-6" id="ai-result-container-upload"></div>
+      </div>
+    </section>
+
+    <!-- ==================== CÁCH 3: DIRECT MOBILE CAMERA ==================== -->
+    <section id="mode-camera" class="hidden">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-6 space-y-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+              <i class="fas fa-camera text-emerald-600"></i> Cách 3: Chụp trực tiếp bằng Camera điện thoại
+            </h2>
+            <p class="text-xs text-slate-500">Tối ưu 1 chạm cho điện thoại (có fallback an toàn khi chạy HTTP nội bộ không bật được WebRTC).</p>
+          </div>
+
+          <!-- Native Mobile Camera Input (works 100% on HTTP & HTTPS smartphones) -->
+          <label for="native-camera-input"
+            class="flex items-center justify-center gap-3 w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:brightness-105 text-white font-extrabold text-sm sm:text-base shadow-lg cursor-pointer transition">
+            <i class="fas fa-camera-retro text-xl"></i>
+            <span>Mở Camera điện thoại chụp ngay</span>
+            <input type="file" id="native-camera-input" accept="image/*" capture="environment" class="hidden" onchange="handleImageFileSelected(this, 'ai_camera')">
+          </label>
+
+          <!-- WebRTC Live Camera Preview (Desktop / HTTPS / Localhost) -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold text-slate-700"><i class="fas fa-video mr-1 text-emerald-600"></i>Camera xem trước trực tiếp (WebRTC)</span>
+              <div class="flex gap-1.5">
+                <button type="button" id="btn-start-cam" onclick="startWebRTCCamera()" class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Bật Camera</button>
+                <button type="button" id="btn-stop-cam" onclick="stopWebRTCCamera()" class="hidden px-3 py-1.5 rounded-xl bg-red-100 text-red-700 text-xs font-bold">Tắt</button>
+              </div>
+            </div>
+
+            <div id="webrtc-stage" class="relative bg-slate-900 rounded-xl overflow-hidden aspect-[4/3] flex items-center justify-center">
+              <video id="camera-video" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+              <img id="camera-captured-img" class="hidden w-full h-full object-contain bg-black" alt="Ảnh vừa chụp">
+              <div id="camera-placeholder" class="text-center p-6 text-slate-400 text-xs">
+                <i class="fas fa-camera text-3xl mb-2 block opacity-50"></i>
+                Bấm <strong>Bật Camera</strong> để chụp trực tiếp trên trình duyệt, hoặc dùng nút xanh <strong>Mở Camera điện thoại</strong> ở trên.
+              </div>
+            </div>
+            <p id="camera-fallback-msg" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 mt-3"></p>
+
+            <div class="mt-3 flex gap-2">
+              <button type="button" id="btn-snap-photo" onclick="snapWebRTCPhoto()" class="hidden flex-1 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm">
+                <i class="fas fa-circle-dot mr-1"></i>Chụp ảnh này
+              </button>
+              <button type="button" id="btn-analyze-camera" onclick="analyzeCurrentImage('ai_camera')" disabled
+                class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 text-white font-extrabold text-sm">
+                <i class="fas fa-sparkles mr-1"></i>Phân tích ảnh đã chụp
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-6" id="ai-result-container-camera"></div>
+      </div>
+    </section>
+
+    <!-- COACH SUGGESTED MEAL PLANS (Reference Section) -->
+    <section class="mt-8 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fas fa-chalkboard-user text-indigo-500"></i> Thực đơn Việt Nam gợi ý từ Coach / PT
+          </h2>
+          <p class="text-xs text-slate-500">Tham khảo cách phối bữa theo mục tiêu Giảm mỡ / Duy trì / Tăng cơ.</p>
+        </div>
+      </div>
+      <div id="coach-plans-ref" class="grid md:grid-cols-3 gap-4"></div>
+    </section>
+  </main>
+
+  <!-- MODAL: LOG FOOD FROM SEARCH DB (Portion / Gram Calculator) -->
+  <div id="food-log-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeFoodLogModal()">
+      <div class="modal-content max-w-md w-full mx-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-extrabold text-slate-900">Ghi vào Nhật ký hôm nay</h3>
+          <button onclick="closeFoodLogModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <div id="food-log-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CUSTOM FOOD (FR06) -->
+  <div id="custom-food-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeCustomFoodModal()">
+      <div class="modal-content max-w-md w-full mx-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-lg font-extrabold text-slate-900">Thêm món ăn tùy chỉnh (FR06)</h3>
+          <button onclick="closeCustomFoodModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <form onsubmit="submitCustomFood(event)" class="space-y-3">
+          <div>
+            <label class="text-xs font-bold text-gray-700">Tên món ăn *</label>
+            <input type="text" id="cf-name" class="form-input text-sm" placeholder="VD: Cơm gà mẹ nấu" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-gray-700">Đơn vị *</label>
+              <input type="text" id="cf-unit" class="form-input text-sm" value="1 phần" required>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">Khối lượng (g)</label>
+              <input type="number" id="cf-grams" class="form-input text-sm" value="250" min="1">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <div>
+              <label class="text-xs font-bold text-amber-700">Calo *</label>
+              <input type="number" id="cf-kcal" class="form-input text-sm" min="0" step="0.5" required>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-emerald-700">Protein (g)</label>
+              <input type="number" id="cf-p" class="form-input text-sm" min="0" step="0.1" value="0">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-blue-700">Carb (g)</label>
+              <input type="number" id="cf-c" class="form-input text-sm" min="0" step="0.1" value="0">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-rose-700">Fat (g)</label>
+              <input type="number" id="cf-f" class="form-input text-sm" min="0" step="0.1" value="0">
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-emerald-700 cursor-pointer pt-1">
+            <input type="checkbox" id="cf-log-now" class="rounded" checked> Đồng thời ghi luôn vào Nhật ký hôm nay
+          </label>
+          <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeCustomFoodModal()" class="btn-outline text-xs">Hủy</button>
+            <button type="submit" class="btn-primary text-xs"><i class="fas fa-save"></i> Lưu món</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="compress-canvas" class="hidden"></canvas>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/chatbot.js"></script>
+  <script>
+    let currentUser = null;
+    let allFoods = [];
+    let foodGroups = [];
+    let activeGroupId = 0;
+    let selectedFoodForLog = null;
+    let currentImageDataUrl = { ai_image: null, ai_camera: null };
+    let cameraStream = null;
+    const esc = FlexUI.escapeHtml;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const mainEl = document.querySelector('main');
+      if (mainEl && !FlexAuth.isLoggedIn()) mainEl.style.opacity = '0';
+
+      const s = await FlexAuth.syncSession();
+      currentUser = s.user;
+      FlexUI.renderAppShell('nutrition', currentUser);
+
+      if (!currentUser) {
+        FlexUI.renderFeatureLockGate('nutrition', 'Dinh dưỡng & Tính Calo (3 cách)');
+        if (mainEl) mainEl.style.opacity = '1';
+        return;
+      }
+      if (mainEl) mainEl.style.opacity = '1';
+
+      // Auto-select meal slot by current Vietnam local hour
+      const hr = new Date().getHours();
+      document.getElementById('active-meal-slot').value = (hr >= 5 && hr < 10) ? 'Sang' : (hr >= 10 && hr < 15) ? 'Trua' : (hr >= 17 && hr < 22) ? 'Toi' : 'Phu';
+
+      renderEmptyAiPanel('upload');
+      renderEmptyAiPanel('camera');
+      await loadFoodsCatalog();
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#food-search-input') && !e.target.closest('#search-autocomplete')) {
+          document.getElementById('search-autocomplete').classList.add('hidden');
+        }
+      });
+    });
+
+    function switchNutriMode(mode) {
+      if (mode !== 'camera') stopWebRTCCamera();
+      ['search', 'upload', 'camera'].forEach(m => {
+        document.getElementById('mode-' + m).classList.toggle('hidden', m !== mode);
+      });
+      const styles = {
+        search: 'border-emerald-500 bg-emerald-50 text-emerald-800',
+        upload: 'border-purple-500 bg-purple-50 text-purple-800',
+        camera: 'border-amber-500 bg-amber-50 text-amber-800'
+      };
+      document.querySelectorAll('.nutri-mode-btn').forEach(btn => {
+        const m = btn.getAttribute('data-mode');
+        const active = m === mode;
+        btn.className = `nutri-mode-btn flex flex-col sm:flex-row items-center justify-center gap-1.5 sm:gap-2 p-3 sm:p-4 rounded-2xl border-2 font-extrabold text-xs sm:text-sm transition ${active ? styles[m] + ' shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
+      });
+    }
+
+    async function loadFoodsCatalog() {
+      const res = await FlexAPI.get('/foods.php?date=' + encodeURIComponent(FlexAPI.getTodayStr()));
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      allFoods = res.foods || [];
+      foodGroups = res.groups || [];
+      renderGroupPills();
+      renderFoodsGrid();
+      renderCoachPlansRef(res.mealPlans || []);
+    }
+
+    function renderGroupPills() {
+      const box = document.getElementById('food-group-pills');
+      const items = [{ id: 0, name: 'Tất cả nhóm' }, ...foodGroups];
+      box.innerHTML = items.map(g => `
+        <button type="button" onclick="selectFoodGroup(${g.id})"
+          class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${activeGroupId === g.id ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          ${esc(g.name)}
+        </button>`).join('');
+    }
+
+    function selectFoodGroup(id) {
+      activeGroupId = id;
+      renderGroupPills();
+      renderFoodsGrid();
+    }
+
+    function getFilteredFoods() {
+      const q = (document.getElementById('food-search-input').value || '').toLowerCase().trim();
+      return allFoods.filter(f => {
+        if (activeGroupId > 0 && f.groupId !== activeGroupId) return false;
+        if (q && !f.name.toLowerCase().includes(q) && !f.groupName.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function handleFoodSearch() {
+      const q = (document.getElementById('food-search-input').value || '').trim();
+      const list = getFilteredFoods();
+      renderFoodsGrid();
+
+      const ac = document.getElementById('search-autocomplete');
+      if (!q || !list.length) { ac.classList.add('hidden'); return; }
+      ac.innerHTML = list.slice(0, 7).map(f => `
+        <button type="button" onclick="openFoodLogModal(${f.id}); document.getElementById('search-autocomplete').classList.add('hidden');"
+          class="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50 flex items-center justify-between gap-3 text-sm">
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${esc(f.imageUrl || '../assets/images/foods/default_food.png')}" alt="${esc(f.name)}"
+              onerror="this.src='../assets/images/foods/default_food.png'"
+              class="w-11 h-11 rounded-xl object-cover shrink-0 bg-slate-100 border border-slate-200/70">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${esc(f.name)}</div>
+              <div class="text-xs text-slate-500 truncate">${esc(f.unit)} · P ${f.protein}g · C ${f.carb}g · F ${f.fat}g</div>
+            </div>
+          </div>
+          <span class="font-extrabold text-amber-600 shrink-0">${f.calories} kcal</span>
+        </button>`).join('');
+      ac.classList.remove('hidden');
+    }
+
+    function renderFoodsGrid() {
+      const list = getFilteredFoods();
+      const grid = document.getElementById('foods-grid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-10 text-center text-slate-400">Không tìm thấy món ăn nào. Bạn có thể bấm <strong>Thêm món tùy chỉnh</strong>!</div>';
+        return;
+      }
+      grid.innerHTML = list.map(f => {
+        const imgSrc = f.imageUrl || '../assets/images/foods/default_food.png';
+        return `
+        <div class="group bg-white rounded-2xl border ${f.todayLoggedCount > 0 ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-slate-200/80'} overflow-hidden shadow-sm flex flex-col justify-between hover:shadow-lg transition-all duration-200">
+          <div>
+            <!-- Food Photo Thumbnail -->
+            <div class="relative h-44 bg-slate-100 overflow-hidden cursor-pointer" onclick="openFoodLogModal(${f.id})">
+              <img src="${esc(imgSrc)}" alt="${esc(f.name)}" loading="lazy"
+                onerror="this.src='../assets/images/foods/default_food.png'"
+                class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+              <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-black/15 to-transparent"></div>
+              <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2">
+                <span class="badge bg-white/90 backdrop-blur text-slate-800 shadow-sm">${esc(f.groupName)}</span>
+                ${f.todayLoggedCount > 0 ? `<span class="badge bg-emerald-600 text-white shadow"><i class="fas fa-check mr-1"></i>Hôm nay: ${f.todayLoggedCount} lần</span>` : ''}
+              </div>
+              <div class="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2">
+                <div class="min-w-0">
+                  <h3 class="font-extrabold text-white text-base leading-snug drop-shadow truncate">${esc(f.name)}</h3>
+                  <p class="text-[11px] text-white/85">${esc(f.unit)} (~${f.standardGrams}g) ${f.isCustom ? '· Món của bạn' : ''}</p>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-xl bg-amber-500 text-white text-xs font-extrabold shadow">${f.calories} kcal</span>
+              </div>
+            </div>
+
+            <div class="p-4 pb-2">
+              <div class="grid grid-cols-4 gap-1.5 text-center mb-3 bg-slate-50 rounded-xl p-2 border border-slate-100">
+                <div><div class="text-[10px] text-amber-600 font-bold">Calo</div><div class="text-sm font-extrabold text-slate-900">${f.calories}</div></div>
+                <div><div class="text-[10px] text-emerald-600 font-bold">Protein</div><div class="text-sm font-extrabold text-slate-900">${f.protein}g</div></div>
+                <div><div class="text-[10px] text-blue-600 font-bold">Carb</div><div class="text-sm font-extrabold text-slate-900">${f.carb}g</div></div>
+                <div><div class="text-[10px] text-rose-600 font-bold">Fat</div><div class="text-sm font-extrabold text-slate-900">${f.fat}g</div></div>
+              </div>
+              ${f.coachNote ? `<p class="text-[11px] text-slate-500 italic mb-2 line-clamp-2"><i class="fas fa-lightbulb text-amber-400 mr-1"></i>${esc(f.coachNote)}</p>` : ''}
+            </div>
+          </div>
+
+          <div class="px-4 pb-4 pt-1">
+            <button type="button" onclick="openFoodLogModal(${f.id})"
+              class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition shadow-sm">
+              <i class="fas fa-plus-circle mr-1"></i>Ghi vào Nhật ký hôm nay
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // ---- Search DB Portion / Gram Modal ----
+    function openFoodLogModal(foodId) {
+      if (!currentUser) {
+        FlexUI.toast('Vui lòng đăng nhập để ghi món vào Nhật ký hôm nay.', 'error');
+        setTimeout(() => window.location.href = 'login.html', 900);
+        return;
+      }
+      const f = allFoods.find(x => x.id === foodId);
+      if (!f) return;
+      selectedFoodForLog = f;
+      const mealSlot = document.getElementById('active-meal-slot').value;
+
+      document.getElementById('food-log-body').innerHTML = `
+        <div class="bg-amber-50 rounded-xl p-3 mb-4 border border-amber-100 flex items-center gap-3">
+          <img src="${esc(f.imageUrl || '../assets/images/foods/default_food.png')}" alt="${esc(f.name)}"
+            onerror="this.src='../assets/images/foods/default_food.png'"
+            class="w-16 h-14 rounded-lg object-cover shrink-0 border border-amber-200/70">
+          <div class="min-w-0">
+            <div class="font-extrabold text-slate-900 truncate">${esc(f.name)}</div>
+            <div class="text-xs text-slate-500">Chuẩn: ${esc(f.unit)} (${f.standardGrams}g) = ${f.calories} kcal</div>
+          </div>
+        </div>
+        <form onsubmit="submitSearchFoodLog(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Phân loại bữa ăn</label>
+            <select id="fl-meal" class="form-input text-sm">
+              <option value="Sang" ${mealSlot==='Sang'?'selected':''}>Bữa Sáng</option>
+              <option value="Trua" ${mealSlot==='Trua'?'selected':''}>Bữa Trưa</option>
+              <option value="Toi"  ${mealSlot==='Toi'?'selected':''}>Bữa Tối</option>
+              <option value="Phu"  ${mealSlot==='Phu'?'selected':''}>Bữa Phụ</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Theo khẩu phần (× ${esc(f.unit)})</label>
+              <input type="number" id="fl-qty" value="1" min="0.1" step="0.25" oninput="syncPortionFromQty()" class="form-input text-sm font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Hoặc nhập khối lượng (gram)</label>
+              <input type="number" id="fl-grams" value="${f.standardGrams}" min="1" step="5" oninput="syncPortionFromGrams()" class="form-input text-sm font-bold">
+            </div>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-center bg-slate-900 text-white rounded-2xl p-3.5">
+            <div><div class="text-[10px] text-amber-300">Calo</div><div id="fl-cal" class="text-lg font-extrabold">${f.calories}</div></div>
+            <div><div class="text-[10px] text-emerald-300">Protein</div><div id="fl-pro" class="text-lg font-extrabold">${f.protein}g</div></div>
+            <div><div class="text-[10px] text-blue-300">Carb</div><div id="fl-carb" class="text-lg font-extrabold">${f.carb}g</div></div>
+            <div><div class="text-[10px] text-rose-300">Fat</div><div id="fl-fat" class="text-lg font-extrabold">${f.fat}g</div></div>
+          </div>
+          <button type="submit" class="btn-primary w-full py-3 rounded-xl text-sm justify-center">
+            <i class="fas fa-check-circle"></i> Lưu vào Nhật ký Tracking hôm nay
+          </button>
+        </form>
+      `;
+      document.getElementById('food-log-modal').classList.remove('hidden');
+    }
+    function closeFoodLogModal() { document.getElementById('food-log-modal').classList.add('hidden'); }
+
+    function updateFoodCalcUI(ratio) {
+      const f = selectedFoodForLog;
+      document.getElementById('fl-cal').textContent = Math.round(f.calories * ratio);
+      document.getElementById('fl-pro').textContent = (f.protein * ratio).toFixed(1) + 'g';
+      document.getElementById('fl-carb').textContent = (f.carb * ratio).toFixed(1) + 'g';
+      document.getElementById('fl-fat').textContent = (f.fat * ratio).toFixed(1) + 'g';
+    }
+    function syncPortionFromQty() {
+      const qty = Math.max(0.1, parseFloat(document.getElementById('fl-qty').value) || 0.1);
+      document.getElementById('fl-grams').value = Math.round(selectedFoodForLog.standardGrams * qty);
+      updateFoodCalcUI(qty);
+    }
+    function syncPortionFromGrams() {
+      const g = Math.max(1, parseFloat(document.getElementById('fl-grams').value) || 1);
+      const ratio = g / Math.max(1, selectedFoodForLog.standardGrams);
+      document.getElementById('fl-qty').value = Math.round(ratio * 100) / 100;
+      updateFoodCalcUI(ratio);
+    }
+
+    async function submitSearchFoodLog(e) {
+      e.preventDefault();
+      const f = selectedFoodForLog;
+      const grams = parseFloat(document.getElementById('fl-grams').value) || f.standardGrams;
+      const qty = parseFloat(document.getElementById('fl-qty').value) || 1;
+      const res = await FlexAPI.post('/tracking.php?action=log_meal', {
+        date: FlexAPI.getTodayStr(),
+        mealType: document.getElementById('fl-meal').value,
+        foodId: f.id,
+        quantity: qty,
+        grams: grams,
+        source: 'search'
+      });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success', 3800);
+        closeFoodLogModal();
+        loadFoodsCatalog();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    // ---- Custom Food (FR06) ----
+    function openCustomFoodModal() {
+      if (!currentUser) { FlexUI.toast('Vui lòng đăng nhập trước.', 'error'); return; }
+      document.getElementById('custom-food-modal').classList.remove('hidden');
+    }
+    function closeCustomFoodModal() { document.getElementById('custom-food-modal').classList.add('hidden'); }
+
+    async function submitCustomFood(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('cf-name').value.trim(),
+        groupId: 1,
+        unit: document.getElementById('cf-unit').value.trim(),
+        standardGrams: parseFloat(document.getElementById('cf-grams').value) || 200,
+        calories: parseFloat(document.getElementById('cf-kcal').value) || 0,
+        protein: parseFloat(document.getElementById('cf-p').value) || 0,
+        carb: parseFloat(document.getElementById('cf-c').value) || 0,
+        fat: parseFloat(document.getElementById('cf-f').value) || 0,
+        forceCustom: true
+      };
+      const res = await FlexAPI.post('/foods.php', payload);
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      if (document.getElementById('cf-log-now').checked) {
+        await FlexAPI.post('/tracking.php?action=log_meal', {
+          date: FlexAPI.getTodayStr(),
+          mealType: document.getElementById('active-meal-slot').value,
+          foodId: res.id,
+          name: payload.name,
+          unit: payload.unit,
+          grams: payload.standardGrams,
+          calories: payload.calories,
+          protein: payload.protein,
+          carb: payload.carb,
+          fat: payload.fat,
+          source: 'custom'
+        });
+      }
+      FlexUI.toast('Đã lưu món ăn tùy chỉnh thành công!', 'success');
+      closeCustomFoodModal();
+      loadFoodsCatalog();
+    }
+
+    // ==================== CÁCH 2 & 3: IMAGE COMPRESSION + WEBRTC + AI VISION ====================
+    function compressImageToDataUrl(imgSource, maxDim = 1200) {
+      const canvas = document.getElementById('compress-canvas');
+      let w = imgSource.naturalWidth || imgSource.videoWidth || 800;
+      let h = imgSource.naturalHeight || imgSource.videoHeight || 600;
+      if (w > maxDim || h > maxDim) {
+        const scale = maxDim / Math.max(w, h);
+        w = Math.round(w * scale);
+        h = Math.round(h * scale);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(imgSource, 0, 0, w, h);
+      return canvas.toDataURL('image/jpeg', 0.85);
+    }
+
+    function handleImageFileSelected(input, sourceKey) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const compressed = compressImageToDataUrl(img);
+          currentImageDataUrl[sourceKey] = compressed;
+          if (sourceKey === 'ai_image') {
+            document.getElementById('upload-empty-ui').classList.add('hidden');
+            const prev = document.getElementById('upload-preview-img');
+            prev.src = compressed;
+            prev.classList.remove('hidden');
+            document.getElementById('btn-analyze-upload').disabled = false;
+          } else {
+            stopWebRTCCamera();
+            document.getElementById('camera-placeholder').classList.add('hidden');
+            const prev = document.getElementById('camera-captured-img');
+            prev.src = compressed;
+            prev.classList.remove('hidden');
+            document.getElementById('btn-analyze-camera').disabled = false;
+            // Auto analyze right after mobile camera capture for smooth 1-tap UX!
+            analyzeCurrentImage('ai_camera');
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function startWebRTCCamera() {
+      const msgEl = document.getElementById('camera-fallback-msg');
+      msgEl.classList.add('hidden');
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        msgEl.textContent = 'Trình duyệt hoặc kết nối HTTP hiện tại chưa hỗ trợ WebRTC Camera preview. Hãy bấm nút xanh "Mở Camera điện thoại chụp ngay" ở trên để chụp bình thường!';
+        msgEl.classList.remove('hidden');
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } },
+          audio: false
+        });
+        const video = document.getElementById('camera-video');
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        document.getElementById('camera-placeholder').classList.add('hidden');
+        document.getElementById('camera-captured-img').classList.add('hidden');
+        document.getElementById('btn-snap-photo').classList.remove('hidden');
+        document.getElementById('btn-stop-cam').classList.remove('hidden');
+        document.getElementById('btn-start-cam').classList.add('hidden');
+      } catch (err) {
+        msgEl.textContent = 'Không mở được WebRTC Camera (' + err.message + '). Hãy cấp quyền Camera hoặc bấm nút xanh "Mở Camera điện thoại chụp ngay" ở trên!';
+        msgEl.classList.remove('hidden');
+      }
+    }
+
+    function stopWebRTCCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+      }
+      const video = document.getElementById('camera-video');
+      if (video) { video.srcObject = null; video.classList.add('hidden'); }
+      document.getElementById('btn-snap-photo')?.classList.add('hidden');
+      document.getElementById('btn-stop-cam')?.classList.add('hidden');
+      document.getElementById('btn-start-cam')?.classList.remove('hidden');
+    }
+
+    function snapWebRTCPhoto() {
+      const video = document.getElementById('camera-video');
+      if (!video || !cameraStream) return;
+      const dataUrl = compressImageToDataUrl(video);
+      currentImageDataUrl.ai_camera = dataUrl;
+      stopWebRTCCamera();
+      const prev = document.getElementById('camera-captured-img');
+      prev.src = dataUrl;
+      prev.classList.remove('hidden');
+      document.getElementById('btn-analyze-camera').disabled = false;
+      analyzeCurrentImage('ai_camera');
+    }
+
+    function renderEmptyAiPanel(target) {
+      const box = document.getElementById('ai-result-container-' + target);
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl border border-dashed border-slate-300 p-8 text-center h-full flex flex-col items-center justify-center min-h-[320px]">
+          <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mb-3">
+            <i class="fas fa-microchip"></i>
+          </div>
+          <h3 class="font-extrabold text-slate-700 mb-1">Kết quả phân tích AI Vision</h3>
+          <p class="text-xs text-slate-400 max-w-xs">Sau khi tải ảnh hoặc chụp món ăn, AI sẽ ước lượng Kcal, Protein, Carb, Fat và cho phép bạn chỉnh sửa lại trước khi lưu vào Nhật ký.</p>
+        </div>`;
+    }
+
+    async function analyzeCurrentImage(sourceKey) {
+      if (!currentUser) {
+        FlexUI.toast('Vui lòng đăng nhập để dùng tính năng AI Vision.', 'error');
+        setTimeout(() => window.location.href = 'login.html', 900);
+        return;
+      }
+      const imgData = currentImageDataUrl[sourceKey];
+      if (!imgData) { FlexUI.toast('Chưa có ảnh để phân tích.', 'error'); return; }
+
+      const target = sourceKey === 'ai_image' ? 'upload' : 'camera';
+      const box = document.getElementById('ai-result-container-' + target);
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl border border-purple-200 p-8 text-center min-h-[320px] flex flex-col items-center justify-center">
+          <i class="fas fa-spinner fa-spin text-3xl text-purple-600 mb-3"></i>
+          <div class="font-extrabold text-slate-800">AI đang nhận diện món ăn &amp; ước lượng Macro...</div>
+          <p class="text-xs text-slate-400 mt-1">Thường mất 2–5 giây, bạn chờ một chút nhé.</p>
+        </div>`;
+
+      const hint = sourceKey === 'ai_image' ? (document.getElementById('upload-hint')?.value || '') : '';
+      const res = await FlexAPI.post('/ai_food_vision.php', { imageBase64: imgData, hint });
+
+      if (!res.ok) {
+        box.innerHTML = `
+          <div class="bg-red-50 rounded-3xl border border-red-200 p-6 space-y-3">
+            <div class="font-extrabold text-red-700 flex items-center gap-2"><i class="fas fa-triangle-exclamation"></i> Không thể phân tích ảnh</div>
+            <p class="text-sm text-red-600 leading-relaxed">${esc(res.error)}</p>
+            <p class="text-xs text-slate-600">Mẹo: Bạn vẫn có thể dùng <strong>Cách 1 (Tìm kiếm DB)</strong> hoặc nhập tay món ăn bất cứ lúc nào.</p>
+          </div>`;
+        return;
+      }
+
+      const a = res.analysis;
+      const mealSlot = document.getElementById('active-meal-slot').value;
+      const pfx = target;
+
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl border border-emerald-200 shadow-sm p-6 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="badge bg-emerald-100 text-emerald-700"><i class="fas fa-sparkles mr-1"></i>AI Vision (${esc(res.model)})</span>
+              <h3 class="font-extrabold text-slate-900 mt-1">Kiểm tra &amp; chỉnh sửa trước khi lưu</h3>
+            </div>
+            <span class="badge bg-amber-100 text-amber-800">Độ tin cậy: ${esc(a.confidence)}</span>
+          </div>
+
+          ${(a.components && a.components.length) ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${a.components.map(c => `<span class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-medium">${esc(c)}</span>`).join('')}
+            </div>` : ''}
+
+          <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-xs text-emerald-800">
+            <i class="fas fa-robot mr-1"></i> ${esc(a.nutritionNote)}
+          </div>
+
+          <form onsubmit="saveAiFoodToTracking(event, '${pfx}', '${sourceKey}')" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700">Tên món ăn (có thể sửa lại)</label>
+              <input type="text" id="ai-${pfx}-name" value="${esc(a.dishName)}" class="form-input text-sm font-bold" required>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="text-xs font-bold text-slate-700">Bữa ăn</label>
+                <select id="ai-${pfx}-meal" class="form-input text-sm">
+                  <option value="Sang" ${mealSlot==='Sang'?'selected':''}>Bữa Sáng</option>
+                  <option value="Trua" ${mealSlot==='Trua'?'selected':''}>Bữa Trưa</option>
+                  <option value="Toi"  ${mealSlot==='Toi'?'selected':''}>Bữa Tối</option>
+                  <option value="Phu"  ${mealSlot==='Phu'?'selected':''}>Bữa Phụ</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700">Khẩu phần</label>
+                <input type="text" id="ai-${pfx}-unit" value="${esc(a.servingLabel)}" class="form-input text-sm">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700">Gram (~g)</label>
+                <input type="number" id="ai-${pfx}-grams" value="${a.estimatedGrams}" min="1" class="form-input text-sm">
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="text-xs font-bold text-amber-700">Calo (kcal)</label>
+                <input type="number" id="ai-${pfx}-kcal" value="${a.calories}" min="0" step="1" class="form-input text-sm font-extrabold" required>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-emerald-700">Protein (g)</label>
+                <input type="number" id="ai-${pfx}-p" value="${a.protein}" min="0" step="0.1" class="form-input text-sm font-bold">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-blue-700">Carb (g)</label>
+                <input type="number" id="ai-${pfx}-c" value="${a.carb}" min="0" step="0.1" class="form-input text-sm font-bold">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-rose-700">Fat (g)</label>
+                <input type="number" id="ai-${pfx}-f" value="${a.fat}" min="0" step="0.1" class="form-input text-sm font-bold">
+              </div>
+            </div>
+            <button type="submit" class="btn-primary w-full py-3.5 rounded-2xl text-sm justify-center">
+              <i class="fas fa-check-circle"></i> Xác nhận &amp; Lưu vào Nhật ký hôm nay
+            </button>
+          </form>
+        </div>`;
+    }
+
+    async function saveAiFoodToTracking(e, pfx, sourceKey) {
+      e.preventDefault();
+      const res = await FlexAPI.post('/tracking.php?action=log_meal', {
+        date: FlexAPI.getTodayStr(),
+        mealType: document.getElementById(`ai-${pfx}-meal`).value,
+        name: document.getElementById(`ai-${pfx}-name`).value.trim(),
+        unit: document.getElementById(`ai-${pfx}-unit`).value.trim() || '1 phần AI',
+        grams: parseFloat(document.getElementById(`ai-${pfx}-grams`).value) || 250,
+        calories: parseFloat(document.getElementById(`ai-${pfx}-kcal`).value) || 0,
+        protein: parseFloat(document.getElementById(`ai-${pfx}-p`).value) || 0,
+        carb: parseFloat(document.getElementById(`ai-${pfx}-c`).value) || 0,
+        fat: parseFloat(document.getElementById(`ai-${pfx}-f`).value) || 0,
+        source: sourceKey
+      });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success', 4000);
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    function renderCoachPlansRef(plans) {
+      const box = document.getElementById('coach-plans-ref');
+      const labels = { GiamCan: 'Giảm mỡ', DuyTri: 'Duy trì', TangCo: 'Tăng cơ' };
+      if (!plans.length) { box.innerHTML = '<div class="text-xs text-slate-400">Chưa có thực đơn gợi ý.</div>'; return; }
+      box.innerHTML = plans.map(p => {
+        const d = p.details || {};
+        return `
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-4 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="badge bg-indigo-100 text-indigo-700">${labels[p.goalType] || 'Duy trì'}</span>
+              <span class="text-xs font-extrabold text-amber-600">${FlexUI.formatNumber(p.estimatedCalories)} kcal</span>
+            </div>
+            <h4 class="font-extrabold text-sm text-slate-900">${esc(p.name)}</h4>
+            <div class="text-xs text-slate-600 space-y-1">
+              ${d.Sang ? `<div><strong>Sáng:</strong> ${esc(d.Sang)}</div>` : ''}
+              ${d.Trua ? `<div><strong>Trưa:</strong> ${esc(d.Trua)}</div>` : ''}
+              ${d.Toi  ? `<div><strong>Tối:</strong> ${esc(d.Toi)}</div>` : ''}
+            </div>
+            <div class="text-[11px] text-slate-400 pt-1">Coach: ${esc(p.coachName)}</div>
+          </div>`;
+      }).join('');
+    }
+  </script>
+</body>
+</html>

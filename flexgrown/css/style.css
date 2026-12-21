@@ -393,17 +393,101 @@ body {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 4px solid rgba(16, 185, 129, .2);
+  border: 4px solid var(--ring-color, rgba(16, 185, 129, .24));
   animation: pulse-ring 2s ease-in-out infinite;
+  transition: border-color 0.35s ease;
 }
 
-/* ---------- Navbar transparent → solid ---------- */
-.navbar-transparent {
+@keyframes fgHeartbeat {
+  0%, 100% { transform: scale(1); }
+  14% { transform: scale(1.18); }
+  28% { transform: scale(1); }
+  42% { transform: scale(1.12); }
+  70% { transform: scale(1); }
+}
+
+.fg-heartbeat-icon {
+  animation: fgHeartbeat var(--hb-speed, 1.5s) ease-in-out infinite;
+  transition: color 0.35s ease;
+}
+
+.bmi-pointer-wrap {
+  transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- Home Navbar: Full-width at top → Floating Rounded Pill on Scroll ---------- */
+.fg-home-nav {
+  background: transparent;
+  padding: 0;
+  transition: padding 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fg-home-nav .fg-home-nav-shell {
+  width: 100%;
+  max-width: 100%;
+  margin: 0 auto;
+  border-radius: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  transition: max-width 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              border-radius 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+              background 0.3s ease,
+              box-shadow 0.35s ease,
+              border-color 0.3s ease;
+}
+
+.fg-home-nav .fg-home-nav-inner {
+  min-height: 4.5rem;
+  transition: min-height 0.35s ease, padding 0.35s ease;
+}
+
+.fg-home-nav.navbar-solid {
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  padding: 0.85rem 1rem 0;
+}
+
+.fg-home-nav.navbar-solid .fg-home-nav-shell {
+  max-width: 1120px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-color: rgba(15, 23, 42, 0.08);
+  box-shadow: 0 14px 36px rgba(6, 78, 59, 0.14), 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.fg-home-nav.navbar-solid .fg-home-nav-inner {
+  min-height: 3.75rem;
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+
+.fg-home-nav.navbar-solid .nav-outline-btn,
+.fg-home-nav.navbar-solid .nav-cta-pill {
+  border-radius: 9999px;
+}
+
+.fg-home-nav.navbar-solid .nav-link:hover {
+  color: var(--fg-primary-dark);
+}
+
+.fg-home-nav.navbar-solid #mobile-menu {
+  max-width: 1120px;
+  margin: 0.55rem auto 0;
+  border-radius: 1.25rem;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+/* Fallback for any non-home navbar */
+.navbar-transparent:not(.fg-home-nav) {
   background: transparent;
   transition: background .3s, box-shadow .3s;
 }
 
-.navbar-solid {
+.navbar-solid:not(.fg-home-nav) {
   background: rgba(255, 255, 255, .95);
   box-shadow: 0 2px 12px rgba(0, 0, 0, .08);
   backdrop-filter: blur(8px);
@@ -419,6 +503,16 @@ body {
 
 .navbar-solid .nav-auth-name:hover {
   color: var(--fg-primary-dark);
+}
+
+.navbar-solid .nav-gear-btn {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.navbar-solid .nav-gear-btn:hover {
+  background: var(--fg-primary);
+  color: #ffffff;
 }
 
 .navbar-solid #mobile-menu-btn {
@@ -455,6 +549,12 @@ body {
 .form-input.error {
   border-color: var(--fg-danger);
   box-shadow: 0 0 0 3px rgba(239, 68, 68, .12);
+}
+
+/* Ẩn nút mắt mặc định của Edge/IE để dùng thống nhất nút mắt toggle mở/đóng nhiều lần của FlexGrown */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
 }
 
 /* ---------- Buttons ---------- */
@@ -546,6 +646,16 @@ body {
   background: var(--fg-info);
 }
 
+.toast-warning {
+  background: #d97706;
+}
+
+.toast {
+  max-width: min(92vw, 420px);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
 /* ---------- Modal ---------- */
 .modal-overlay {
   position: fixed;
@@ -561,14 +671,30 @@ body {
 
 .modal-content {
   background: #fff;
-  border-radius: 1rem;
-  padding: 2rem;
-  max-width: 540px;
-  width: 92%;
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  width: 94%;
   max-height: 90vh;
   overflow-y: auto;
-  animation: fadeInUp .3s ease-out both;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, .15);
+  animation: fadeInUp .25s ease-out both;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, .18);
+}
+
+@media (max-width: 640px) {
+  .toast-container {
+    top: .75rem;
+    right: .75rem;
+    left: .75rem;
+    align-items: stretch;
+  }
+  .toast {
+    max-width: 100%;
+  }
+  .modal-content {
+    padding: 1.15rem;
+    width: 96%;
+    max-height: 88vh;
+  }
 }
 
 /* ---------- Progress Bar ---------- */
@@ -1187,4 +1313,460 @@ body {
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+}
+
+
+/* ===== CHATBOT WIDGET ===== */
+.fg-no-scrollbar::-webkit-scrollbar { display: none; }
+.fg-no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+.fg-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #10b981;
+  animation: fgBounce 1.2s infinite ease-in-out;
+}
+.fg-dot:nth-child(2) { animation-delay: 0.15s; }
+.fg-dot:nth-child(3) { animation-delay: 0.3s; }
+@keyframes fgBounce {
+  0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+  40% { transform: scale(1); opacity: 1; }
+}
+
+/* =====================================================
+   SMOOTH CROSS-PAGE TRANSITIONS & ZERO LAYOUT SHIFT
+   ===================================================== */
+@view-transition {
+  navigation: auto;
+}
+
+@keyframes fgVtFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0.92; }
+}
+@keyframes fgVtFadeIn {
+  from { opacity: 0.01; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+::view-transition-old(fg-sidebar),
+::view-transition-new(fg-sidebar),
+::view-transition-old(fg-topbar),
+::view-transition-new(fg-topbar),
+::view-transition-old(fg-bottom-dock),
+::view-transition-new(fg-bottom-dock) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  animation: 100ms ease-out both fgVtFadeOut;
+}
+::view-transition-new(root) {
+  animation: 150ms ease-out both fgVtFadeIn;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* =====================================================
+   UNIFIED PERSISTENT LEFT SIDEBAR (DESKTOP & TABLET)
+   + FIXED BOTTOM DOCK (SMARTPHONE)
+   ===================================================== */
+:root {
+  --fg-sidebar-w: 248px;
+  --fg-sidebar-rail-w: 84px;
+}
+
+/* Reserve topbar height from Frame 0 so <main> never jumps downward */
+body.fg-has-sidebar #app-navbar {
+  min-height: 3.5rem;
+}
+
+/* Only animate sidebar width / body padding on manual toggle click (NEVER on page load!) */
+body.fg-has-sidebar.fg-sb-animating {
+  transition: padding-left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Instant pre-paint left sidebar stripe before ui.js finishes injecting DOM (zero white flash) */
+@media (min-width: 768px) {
+  body.fg-has-sidebar::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: var(--fg-sidebar-w);
+    z-index: 40;
+    pointer-events: none;
+    background: linear-gradient(180deg, #064e3b 0%, #065f46 48%, #047857 100%);
+  }
+  html.fg-theme-coach body.fg-has-sidebar::before {
+    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 50%, #065f46 100%);
+  }
+  html.fg-theme-admin body.fg-has-sidebar::before {
+    background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #064e3b 100%);
+  }
+}
+@media (min-width: 1024px) {
+  html.fg-sidebar-collapsed body.fg-has-sidebar::before,
+  body.fg-has-sidebar.fg-sidebar-collapsed::before {
+    width: var(--fg-sidebar-rail-w);
+  }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  body.fg-has-sidebar::before {
+    width: var(--fg-sidebar-rail-w);
+  }
+}
+
+/* Fixed Left Sidebar (Desktop >= 1024px) */
+.fg-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--fg-sidebar-w);
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 4px 0 28px rgba(6, 78, 59, 0.16);
+  view-transition-name: fg-sidebar;
+  contain: layout style;
+}
+
+body.fg-sb-animating .fg-sidebar,
+.fg-sidebar.fg-tablet-expanded {
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), transform 0.22s ease;
+}
+
+.fg-topbar-shell {
+  view-transition-name: fg-topbar;
+}
+
+/* Slim navigation progress bar on sidebar click */
+#fg-nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2.5px;
+  width: 0%;
+  z-index: 100;
+  background: linear-gradient(90deg, #10b981, #34d399, #fbbf24);
+  box-shadow: 0 0 8px rgba(16, 185, 129, 0.7);
+  pointer-events: none;
+  opacity: 0;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.fg-sidebar-theme-user {
+  background: linear-gradient(180deg, #064e3b 0%, #065f46 48%, #047857 100%);
+}
+.fg-sidebar-theme-coach {
+  background: linear-gradient(180deg, #1e1b4b 0%, #312e81 50%, #065f46 100%);
+}
+.fg-sidebar-theme-admin {
+  background: linear-gradient(180deg, #0f172a 0%, #1e293b 55%, #064e3b 100%);
+}
+
+/* Signature Active White Pill Tab (inspired by clean SaaS sidebar) */
+.fg-nav-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.72rem 1rem;
+  margin-left: 0.75rem;
+  border-radius: 14px 0 0 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: rgba(236, 253, 245, 0.86);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fg-nav-item:hover:not(.fg-nav-active) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.fg-nav-item.fg-nav-active {
+  background: #ffffff;
+  color: #065f46;
+  font-weight: 800;
+  box-shadow: -4px 6px 20px rgba(0, 0, 0, 0.14);
+}
+.fg-sidebar-theme-coach .fg-nav-item.fg-nav-active {
+  color: #3730a3;
+}
+.fg-sidebar-theme-admin .fg-nav-item.fg-nav-active {
+  color: #0f172a;
+}
+
+.fg-nav-item.fg-nav-active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20%;
+  bottom: 20%;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+  background: #10b981;
+}
+
+.fg-nav-item .fg-nav-icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+@keyframes fgIconGlow {
+  0%, 100% {
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.6), 0 0 22px rgba(52, 211, 153, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(16, 185, 129, 0.9), 0 0 30px rgba(52, 211, 153, 0.55);
+  }
+}
+
+.fg-nav-item.fg-nav-active .fg-nav-icon {
+  background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.78);
+  transform: scale(1.08);
+  animation: fgIconGlow 2.4s ease-in-out infinite;
+}
+.fg-sidebar-theme-coach .fg-nav-item.fg-nav-active .fg-nav-icon {
+  background: linear-gradient(135deg, #818cf8 0%, #4338ca 100%);
+  box-shadow: 0 0 16px rgba(99, 102, 241, 0.78);
+  animation: none;
+}
+.fg-sidebar-theme-admin .fg-nav-item.fg-nav-active .fg-nav-icon {
+  background: linear-gradient(135deg, #34d399 0%, #0f172a 100%);
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.78);
+}
+
+/* Desktop padding */
+@media (min-width: 1024px) {
+  body.fg-has-sidebar {
+    padding-left: var(--fg-sidebar-w);
+  }
+  html.fg-sidebar-collapsed body.fg-has-sidebar,
+  body.fg-has-sidebar.fg-sidebar-collapsed {
+    padding-left: var(--fg-sidebar-rail-w);
+  }
+  html.fg-sidebar-collapsed .fg-sidebar,
+  body.fg-sidebar-collapsed .fg-sidebar {
+    width: var(--fg-sidebar-rail-w);
+  }
+  html.fg-sidebar-collapsed .fg-sb-header,
+  body.fg-sidebar-collapsed .fg-sb-header {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 0.5rem;
+  }
+  html.fg-sidebar-collapsed #fg-sb-toggle,
+  body.fg-sidebar-collapsed #fg-sb-toggle {
+    width: 2.5rem;
+    height: 1.85rem;
+  }
+  html.fg-sidebar-collapsed .fg-sb-user-row,
+  body.fg-sidebar-collapsed .fg-sb-user-row {
+    justify-content: center;
+  }
+  html.fg-sidebar-collapsed .fg-sb-text,
+  html.fg-sidebar-collapsed .fg-sb-section-title,
+  html.fg-sidebar-collapsed .fg-sb-user-meta,
+  html.fg-sidebar-collapsed .fg-sb-dot,
+  body.fg-sidebar-collapsed .fg-sb-text,
+  body.fg-sidebar-collapsed .fg-sb-section-title,
+  body.fg-sidebar-collapsed .fg-sb-user-meta,
+  body.fg-sidebar-collapsed .fg-sb-dot {
+    display: none;
+  }
+  html.fg-sidebar-collapsed .fg-nav-item,
+  body.fg-sidebar-collapsed .fg-nav-item {
+    justify-content: center;
+    margin: 0 0.5rem;
+    padding: 0.78rem 0.5rem;
+    border-radius: 14px;
+  }
+  html.fg-sidebar-collapsed .fg-nav-item.fg-nav-active::before,
+  body.fg-sidebar-collapsed .fg-nav-item.fg-nav-active::before {
+    display: none;
+  }
+}
+
+/* Tablet compact persistent rail (768px – 1023px) */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  body.fg-has-sidebar {
+    padding-left: var(--fg-sidebar-rail-w);
+  }
+  .fg-sidebar {
+    width: var(--fg-sidebar-rail-w);
+  }
+  .fg-sidebar.fg-tablet-expanded {
+    width: var(--fg-sidebar-w);
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.35);
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-header {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.85rem 0.5rem;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) #fg-sb-toggle {
+    width: 2.5rem;
+    height: 1.85rem;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-user-row {
+    justify-content: center;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-brand-text,
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-section-title,
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-user-meta,
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-dot {
+    display: none;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-nav-item {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.22rem;
+    margin: 0 0.45rem;
+    padding: 0.62rem 0.25rem;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-nav-item .fg-sb-text {
+    font-size: 10px;
+    line-height: 1.15;
+    max-width: 70px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-nav-item.fg-nav-active::before {
+    display: none;
+  }
+}
+
+/* Smartphone (< 768px): Hide left sidebar, show fixed bottom dock */
+@media (max-width: 767.98px) {
+  body.fg-has-sidebar {
+    padding-left: 0;
+    padding-bottom: 76px;
+  }
+  .fg-sidebar {
+    display: none;
+  }
+}
+
+/* Mobile Fixed Bottom Navigation Bar */
+.fg-bottom-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 45;
+  view-transition-name: fg-bottom-dock;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-top: 1px solid #e2e8f0;
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.08);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.fg-bottom-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.5rem 0.2rem 0.55rem;
+  gap: 0.18rem;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #64748b;
+  transition: color 0.18s ease;
+  text-decoration: none;
+}
+
+.fg-bottom-item.fg-bottom-active {
+  color: #059669;
+  font-weight: 800;
+}
+
+.fg-bottom-item.fg-bottom-active::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 22%;
+  right: 22%;
+  height: 3px;
+  border-radius: 0 0 4px 4px;
+  background: #10b981;
+}
+
+.fg-bottom-item.fg-bottom-active .fg-bottom-icon-pill {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);
+  transform: translateY(-2px) scale(1.06);
+}
+
+.fg-bottom-icon-pill {
+  width: 2.25rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+/* =====================================================
+   INTERACTIVE HERO AMBIENT MOTION (KEEPING EMERALD BG)
+   ===================================================== */
+@keyframes fgFloatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes fgPulseGlow {
+  0%, 100% { opacity: 0.35; transform: scale(1); }
+  50% { opacity: 0.6; transform: scale(1.08); }
+}
+
+.fg-float-slow {
+  animation: fgFloatSlow 5.5s ease-in-out infinite;
+}
+
+.fg-hero-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  pointer-events: none;
+  animation: fgPulseGlow 7s ease-in-out infinite;
+}
+
+.fg-ring-progress {
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fg-water-wave {
+  transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }

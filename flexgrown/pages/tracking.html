@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nhật ký Tracking Hằng ngày – FlexGrown</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
+</head>
+<body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen">
+
+  <div id="app-navbar"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+    <!-- Top Header + Date Switcher -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 flex items-center gap-2.5">
+          <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+            <i class="fas fa-calendar-check"></i>
+          </span>
+          Nhật ký Tracking Hằng ngày
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">1 nguồn dữ liệu duy nhất cho Ăn uống, Nước uống và Tập luyện – tự động tổng hợp Calo In/Out.</p>
+      </div>
+
+      <!-- Date Controls -->
+      <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-2xl p-1.5 shadow-sm self-start md:self-auto">
+        <button onclick="shiftDate(-1)" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center" title="Ngày trước">
+          <i class="fas fa-chevron-left"></i>
+        </button>
+        <input type="text" id="track-date" class="w-36 text-sm font-bold text-slate-800 px-2.5 py-1.5 rounded-xl focus:outline-none bg-transparent">
+        <button onclick="shiftDate(1)" class="w-9 h-9 rounded-xl hover:bg-slate-100 text-slate-600 flex items-center justify-center" title="Ngày sau">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+        <button onclick="goToday()" class="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold">Hôm nay</button>
+      </div>
+    </div>
+
+    <!-- Cutoff Reminder Banner (shown automatically if past cutoff time and not closed) -->
+    <div id="cutoff-alert" class="hidden mb-5 bg-amber-50 border border-amber-300 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <i class="fas fa-bell text-amber-500 text-xl mt-0.5"></i>
+        <div class="text-sm text-amber-900">
+          <strong>Đã đến giờ chốt ngày (<span id="alert-cutoff-time">22:00</span>)!</strong>
+          Hãy kiểm tra lại bữa ăn/buổi tập và bấm <strong>Chốt &amp; Lưu tổng kết</strong> để nhận đánh giá tiến độ hôm nay.
+        </div>
+      </div>
+      <button onclick="handleCloseDay()" class="btn-primary text-xs py-2 px-4 shrink-0 justify-center">Chốt ngay</button>
+    </div>
+
+    <!-- REAL-TIME ENERGY BALANCE (CALO IN vs OUT + MACRO + CUTOFF) -->
+    <section class="grid lg:grid-cols-12 gap-5 mb-6">
+      <!-- Left 8 cols: In / Out / Net + Macros -->
+      <div class="lg:col-span-8 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="grid sm:grid-cols-3 gap-3.5 mb-5">
+          <!-- Calo IN -->
+          <div class="rounded-2xl bg-amber-50/80 border border-amber-200/80 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-amber-700 mb-1">
+              <span><i class="fas fa-utensils mr-1"></i>TỔNG CALO NẠP (IN)</span>
+              <span id="sum-in-pct" class="text-[11px]">0%</span>
+            </div>
+            <div id="sum-calo-in" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0 <span class="text-xs font-semibold text-slate-500">kcal</span></div>
+            <div id="sum-in-detail" class="text-[11px] text-amber-800/80 mt-1">Bữa ăn: 0 · Đồ uống: 0</div>
+          </div>
+
+          <!-- Calo OUT -->
+          <div class="rounded-2xl bg-purple-50/80 border border-purple-200/80 p-4">
+            <div class="text-xs font-bold text-purple-700 mb-1"><i class="fas fa-fire-flame-curved mr-1"></i>TỔNG CALO ĐỐT (OUT)</div>
+            <div id="sum-calo-out" class="text-2xl sm:text-3xl font-extrabold text-slate-900">0 <span class="text-xs font-semibold text-slate-500">kcal</span></div>
+            <div id="sum-out-detail" class="text-[11px] text-purple-800/80 mt-1">TDEE nền: 0 + Tập: 0</div>
+          </div>
+
+          <!-- NET BALANCE -->
+          <div id="net-card" class="rounded-2xl bg-emerald-50/80 border border-emerald-200/80 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-emerald-700 mb-1">
+              <span><i class="fas fa-scale-balanced mr-1"></i>CHÊNH LỆCH (IN − OUT)</span>
+            </div>
+            <div id="sum-net" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">0</div>
+            <div id="sum-net-badge" class="text-[11px] font-bold text-emerald-800 mt-1">Đang cân bằng</div>
+          </div>
+        </div>
+
+        <!-- Target Progress & Macros (Cronometer Style) -->
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-slate-700">Tiến độ Calo Nạp so với Hạn mức Mục tiêu (<span id="sum-goal-label">Duy trì</span>)</span>
+              <span id="sum-target-text" class="text-amber-600">0 / 2.000 kcal</span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+              <div id="bar-calo-target" class="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="grid sm:grid-cols-3 gap-3 pt-1">
+            <!-- Protein -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-emerald-700">Protein (Đạm)</span>
+                <span id="macro-p-txt" class="text-slate-700">0 / 0g</span>
+              </div>
+              <div class="h-2 rounded-full bg-emerald-100 overflow-hidden">
+                <div id="bar-p" class="h-full bg-emerald-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+            <!-- Carb -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-blue-700">Carb (Tinh bột)</span>
+                <span id="macro-c-txt" class="text-slate-700">0 / 0g</span>
+              </div>
+              <div class="h-2 rounded-full bg-blue-100 overflow-hidden">
+                <div id="bar-c" class="h-full bg-blue-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+            <!-- Fat -->
+            <div class="bg-slate-50 rounded-xl p-3 border border-slate-100">
+              <div class="flex justify-between text-xs font-bold mb-1">
+                <span class="text-rose-700">Fat (Chất béo)</span>
+                <span id="macro-f-txt" class="text-slate-700">0 / 0g</span>
+              </div>
+              <div class="h-2 rounded-full bg-rose-100 overflow-hidden">
+                <div id="bar-f" class="h-full bg-rose-500 rounded-full transition-all" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 4 cols: Cutoff Time & Close Day Summary -->
+      <div class="lg:col-span-4 bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950 text-white rounded-3xl p-5 sm:p-6 shadow-lg flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-300"><i class="fas fa-moon mr-1"></i>Tổng kết cuối ngày</span>
+            <span id="day-status-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/15 text-amber-300">Đang ghi nhận</span>
+          </div>
+
+          <!-- Cutoff Time Config -->
+          <div class="bg-white/10 rounded-2xl p-3.5 mb-4">
+            <label class="block text-[11px] text-emerald-200 font-semibold mb-1.5">Khung giờ chốt ngày (ngưng ăn &amp; tập)</label>
+            <div class="flex items-center gap-2">
+              <input type="time" id="cutoff-time-input" value="22:00" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-1.5 text-sm font-bold text-white">
+              <button onclick="saveCutoffTime()" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold transition">Lưu giờ</button>
+            </div>
+          </div>
+
+          <!-- Feedback box -->
+          <div id="day-feedback-box" class="bg-white/5 border border-white/10 rounded-2xl p-3.5 text-xs text-slate-200 leading-relaxed mb-4">
+            Bấm nút bên dưới khi bạn đã hoàn tất ăn uống &amp; tập luyện trong ngày để lưu bản tổng kết vào lịch sử và xem nhận xét.
+          </div>
+        </div>
+
+        <button onclick="handleCloseDay()" id="close-day-btn" class="w-full py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm transition flex items-center justify-center gap-2 shadow-lg">
+          <i class="fas fa-flag-checkered"></i> Chốt &amp; Lưu tổng kết ngày này
+        </button>
+      </div>
+    </section>
+
+    <!-- MAIN 2-COLUMN UNIFIED LOGS -->
+    <div class="grid lg:grid-cols-12 gap-6 mb-6">
+      <!-- LEFT (7 cols): MEALS LOG BY 4 MEAL SLOTS -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-bowl-food text-amber-500"></i> Nhật ký Bữa ăn trong ngày
+              </h2>
+              <p class="text-xs text-slate-500">Mọi món từ Tìm kiếm, Tải ảnh AI hay Camera đều đổ về đây.</p>
+            </div>
+            <a href="nutrition.html" class="btn-primary text-xs py-2.5 px-4 bg-amber-500 hover:bg-amber-600">
+              <i class="fas fa-plus"></i> Thêm món (Search / Ảnh AI / Camera)
+            </a>
+          </div>
+
+          <div id="meals-by-slot" class="space-y-4"></div>
+        </div>
+
+        <!-- 7-Day Trend Chart -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-chart-column text-emerald-500"></i> So sánh Calo Nạp vs. Tiêu hao (7 ngày gần nhất)
+            </h2>
+            <div class="flex items-center gap-3 text-[11px] font-bold">
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span>Nạp (In)</span>
+              <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-500 inline-block"></span>Đốt (Out)</span>
+            </div>
+          </div>
+          <div id="history-chart" class="grid grid-cols-7 gap-2 items-end h-40 pt-4"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT (5 cols): WORKOUTS LOG + WATER TRACKER & REMINDER -->
+      <div class="lg:col-span-5 space-y-5">
+        <!-- Workout Logs Card -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-dumbbell text-purple-600"></i> Nhật ký Tập luyện
+              </h2>
+              <p class="text-xs text-slate-500">Sửa Set/Rep/Tạ/Phút sẽ tự tính lại Calo ngay.</p>
+            </div>
+            <a href="workouts.html" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shrink-0">
+              <i class="fas fa-plus mr-1"></i>Ghi bài tập
+            </a>
+          </div>
+          <div id="workout-logs-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Water & Sugary Drinks Card (FR09–FR11, BR05, BR06) -->
+        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-glass-water text-cyan-500"></i> Nước uống &amp; Calo đồ uống
+            </h2>
+            <span id="water-progress-txt" class="text-sm font-extrabold text-cyan-600">0 / 2.000 ml</span>
+          </div>
+
+          <div class="h-3 rounded-full bg-cyan-100 overflow-hidden mb-4">
+            <div id="bar-water" class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full transition-all duration-500" style="width:0%"></div>
+          </div>
+
+          <!-- Quick Add Drink -->
+          <div class="bg-cyan-50/70 border border-cyan-100 rounded-2xl p-3.5 mb-4 space-y-2.5">
+            <select id="water-bev-select" class="form-input text-sm bg-white"></select>
+            <div class="grid grid-cols-4 gap-2">
+              <button type="button" onclick="quickAddWater(200)" class="py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-200 text-xs font-extrabold text-cyan-800">+200ml</button>
+              <button type="button" onclick="quickAddWater(350)" class="py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-200 text-xs font-extrabold text-cyan-800">+350ml</button>
+              <button type="button" onclick="quickAddWater(500)" class="py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-200 text-xs font-extrabold text-cyan-800">+500ml</button>
+              <button type="button" onclick="customAddWater()" class="py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-xs font-bold text-white">Tùy nhập</button>
+            </div>
+          </div>
+
+          <div id="water-logs-list" class="space-y-2 mb-4 max-h-48 overflow-y-auto"></div>
+
+          <!-- Water Reminder Settings (FR11 / BR06) -->
+          <details class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200/70">
+            <summary class="text-xs font-bold text-slate-700 cursor-pointer flex items-center justify-between">
+              <span><i class="fas fa-clock text-cyan-500 mr-1.5"></i>Cài đặt khung giờ nhắc uống nước (FR11)</span>
+              <i class="fas fa-chevron-down text-slate-400"></i>
+            </summary>
+            <form onsubmit="saveWaterReminder(event)" class="mt-3 space-y-2.5">
+              <div class="grid grid-cols-3 gap-2">
+                <div>
+                  <label class="text-[11px] text-slate-500 font-semibold">Bắt đầu</label>
+                  <input type="time" id="rem-start" class="form-input text-xs py-1.5" value="07:30">
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-500 font-semibold">Kết thúc</label>
+                  <input type="time" id="rem-end" class="form-input text-xs py-1.5" value="21:30">
+                </div>
+                <div>
+                  <label class="text-[11px] text-slate-500 font-semibold">Chu kỳ (phút)</label>
+                  <input type="number" id="rem-interval" class="form-input text-xs py-1.5" value="90" min="15" max="360">
+                </div>
+              </div>
+              <div class="flex items-center justify-between">
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                  <input type="checkbox" id="rem-enabled" class="rounded text-cyan-600" checked> Bật nhắc uống nước
+                </label>
+                <button type="submit" class="px-3 py-1.5 rounded-lg bg-cyan-600 text-white text-xs font-bold">Lưu lịch nhắc</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: EDIT MEAL LOG -->
+  <div id="edit-meal-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeEditMeal()">
+      <div class="modal-content max-w-md w-full mx-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Chỉnh sửa dòng bữa ăn</h3>
+          <button onclick="closeEditMeal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-lg"></i></button>
+        </div>
+        <form onsubmit="submitEditMeal(event)" class="space-y-3">
+          <input type="hidden" id="em-id">
+          <div>
+            <label class="text-xs font-bold text-gray-700">Tên món ăn</label>
+            <input type="text" id="em-name" class="form-input text-sm" required>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-gray-700">Khẩu phần hiển thị</label>
+              <input type="text" id="em-unit" class="form-input text-sm">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-amber-700">Calo (kcal)</label>
+              <input type="number" id="em-kcal" class="form-input text-sm" min="0" step="0.5" required>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-xs font-bold text-emerald-700">Protein (g)</label>
+              <input type="number" id="em-p" class="form-input text-sm" min="0" step="0.1">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-blue-700">Carb (g)</label>
+              <input type="number" id="em-c" class="form-input text-sm" min="0" step="0.1">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-rose-700">Fat (g)</label>
+              <input type="number" id="em-f" class="form-input text-sm" min="0" step="0.1">
+            </div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeEditMeal()" class="btn-outline text-xs">Hủy</button>
+            <button type="submit" class="btn-primary text-xs"><i class="fas fa-save"></i> Cập nhật</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT WORKOUT LOG -->
+  <div id="edit-wk-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeEditWk()">
+      <div class="modal-content max-w-md w-full mx-4">
+        <div class="flex items-center justify-between mb-4">
+          <h3 id="ew-title" class="text-base font-extrabold text-slate-900">Chỉnh sửa buổi tập</h3>
+          <button onclick="closeEditWk()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-lg"></i></button>
+        </div>
+        <form onsubmit="submitEditWk(event)" class="space-y-3">
+          <input type="hidden" id="ew-id">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold text-gray-700">Số Set</label>
+              <input type="number" id="ew-sets" oninput="previewEditWk()" class="form-input text-sm" min="1" required>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">Số Rep</label>
+              <input type="number" id="ew-reps" oninput="previewEditWk()" class="form-input text-sm" min="1" required>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">Mức tạ (kg)</label>
+              <input type="number" id="ew-load" oninput="previewEditWk()" class="form-input text-sm" min="0" step="0.5" required>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-gray-700">Thời lượng (phút)</label>
+              <input type="number" id="ew-dur" oninput="previewEditWk()" class="form-input text-sm" min="1" required>
+            </div>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center justify-between">
+            <div class="text-xs text-amber-800">
+              <div class="font-bold">Calo ước tính mới</div>
+              <div id="ew-vol" class="text-[11px]">Volume: --</div>
+            </div>
+            <div id="ew-calo" class="text-xl font-extrabold text-amber-600">-- kcal</div>
+          </div>
+          <div>
+            <label class="text-xs font-bold text-gray-700">Ghi chú</label>
+            <input type="text" id="ew-notes" class="form-input text-sm">
+          </div>
+          <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeEditWk()" class="btn-outline text-xs">Hủy</button>
+            <button type="submit" class="btn-primary text-xs"><i class="fas fa-save"></i> Cập nhật</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/data.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/workout.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/chatbot.js"></script>
+  <script>
+    let trackState = null;
+    let editingWkMeta = null;
+
+    const MEAL_SLOTS = [
+      { key: 'Sang', label: 'Bữa Sáng', icon: 'fa-sun',        color: 'text-amber-600 bg-amber-50' },
+      { key: 'Trua', label: 'Bữa Trưa', icon: 'fa-cloud-sun',  color: 'text-emerald-600 bg-emerald-50' },
+      { key: 'Toi',  label: 'Bữa Tối',  icon: 'fa-moon',       color: 'text-indigo-600 bg-indigo-50' },
+      { key: 'Phu',  label: 'Bữa Phụ',  icon: 'fa-cookie-bite',color: 'text-rose-600 bg-rose-50' }
+    ];
+    const SOURCE_BADGES = {
+      search:    '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">Tìm kiếm</span>',
+      ai_image:  '<span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-semibold"><i class="fas fa-image mr-0.5"></i>Ảnh AI</span>',
+      ai_camera: '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-semibold"><i class="fas fa-camera mr-0.5"></i>Camera AI</span>',
+      custom:    '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px] font-semibold">Tùy chỉnh</span>'
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const mainEl = document.querySelector('main');
+      if (mainEl && !FlexAuth.isLoggedIn()) mainEl.style.opacity = '0';
+
+      const s = await FlexAuth.syncSession();
+      FlexUI.renderAppShell('tracking', s.user);
+      if (!s.user) {
+        FlexUI.renderFeatureLockGate('tracking', 'Nhật ký Tracking Hằng ngày');
+        if (mainEl) mainEl.style.opacity = '1';
+        return;
+      }
+      if (mainEl) mainEl.style.opacity = '1';
+
+      FlexUI.initDateVN('track-date', { onChange: () => loadTracking() });
+      FlexUI.setDateIso('track-date', FlexAPI.getTodayStr());
+      await loadTracking();
+    });
+
+    function shiftDate(days) {
+      const cur = FlexUI.getDateIso('track-date') || FlexAPI.getTodayStr();
+      const d = new Date(cur + 'T00:00:00');
+      d.setDate(d.getDate() + days);
+      const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+      FlexUI.setDateIso('track-date', `${y}-${m}-${day}`);
+      loadTracking();
+    }
+
+    function goToday() {
+      FlexUI.setDateIso('track-date', FlexAPI.getTodayStr());
+      loadTracking();
+    }
+
+    async function loadTracking() {
+      const date = FlexUI.getDateIso('track-date') || FlexAPI.getTodayStr();
+      const res = await FlexAPI.get('/tracking.php?date=' + encodeURIComponent(date));
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      trackState = res;
+      renderSummary();
+      renderMeals();
+      renderWorkouts();
+      renderWater();
+      renderHistoryChart();
+    }
+
+    function renderSummary() {
+      const s = trackState.summary;
+      const inKcal = Math.round(s.totalCaloriesIn || 0);
+      const outKcal = Math.round(s.totalCaloriesOut || 0);
+      const net = Math.round(s.netBalance || 0);
+      const target = Math.round(s.targetCalories || 2000);
+
+      document.getElementById('sum-calo-in').innerHTML = `${FlexUI.formatNumber(inKcal)} <span class="text-xs font-semibold text-slate-500">kcal</span>`;
+      document.getElementById('sum-in-detail').textContent = `Bữa ăn: ${FlexUI.formatNumber(Math.round(s.mealCalories))} · Nước có đường: ${FlexUI.formatNumber(Math.round(s.drinkCalories))}`;
+      document.getElementById('sum-in-pct').textContent = `${Math.round((inKcal / Math.max(1, target)) * 100)}% mục tiêu`;
+
+      document.getElementById('sum-calo-out').innerHTML = `${FlexUI.formatNumber(outKcal)} <span class="text-xs font-semibold text-slate-500">kcal</span>`;
+      document.getElementById('sum-out-detail').textContent = `TDEE nền: ${FlexUI.formatNumber(Math.round(s.tdeeBase))} + Tập: ${FlexUI.formatNumber(Math.round(s.workoutCaloriesBurned))}`;
+
+      const netEl = document.getElementById('sum-net');
+      const netBadge = document.getElementById('sum-net-badge');
+      const netCard = document.getElementById('net-card');
+      netEl.textContent = (net > 0 ? '+' : '') + FlexUI.formatNumber(net) + ' kcal';
+      if (net < -100) {
+        netCard.className = 'rounded-2xl bg-emerald-50 border border-emerald-200 p-4';
+        netEl.className = 'text-2xl sm:text-3xl font-extrabold text-emerald-700';
+        netBadge.textContent = `Thâm hụt ${FlexUI.formatNumber(Math.abs(net))} kcal`;
+      } else if (net > 100) {
+        netCard.className = 'rounded-2xl bg-orange-50 border border-orange-200 p-4';
+        netEl.className = 'text-2xl sm:text-3xl font-extrabold text-orange-700';
+        netBadge.textContent = `Dư thừa +${FlexUI.formatNumber(net)} kcal`;
+      } else {
+        netCard.className = 'rounded-2xl bg-blue-50 border border-blue-200 p-4';
+        netEl.className = 'text-2xl sm:text-3xl font-extrabold text-blue-700';
+        netBadge.textContent = 'Cân bằng năng lượng';
+      }
+
+      const goalLabels = { GiamCan: 'Giảm mỡ', DuyTri: 'Duy trì', TangCo: 'Tăng cơ' };
+      document.getElementById('sum-goal-label').textContent = goalLabels[s.goalType] || 'Duy trì';
+      document.getElementById('sum-target-text').textContent = `${FlexUI.formatNumber(inKcal)} / ${FlexUI.formatNumber(target)} kcal`;
+      document.getElementById('bar-calo-target').style.width = Math.min(100, Math.round((inKcal / Math.max(1, target)) * 100)) + '%';
+
+      // Macros
+      const setBar = (idTxt, idBar, val, tgt) => {
+        document.getElementById(idTxt).textContent = `${Math.round(val)} / ${Math.round(tgt)}g`;
+        document.getElementById(idBar).style.width = Math.min(100, Math.round((val / Math.max(1, tgt)) * 100)) + '%';
+      };
+      setBar('macro-p-txt', 'bar-p', s.proteinG, s.targetProteinG);
+      setBar('macro-c-txt', 'bar-c', s.carbG, s.targetCarbG);
+      setBar('macro-f-txt', 'bar-f', s.fatG, s.targetFatG);
+
+      // Cutoff & Close status
+      const cutoff = s.cutoffTime || '22:00';
+      document.getElementById('cutoff-time-input').value = cutoff;
+      document.getElementById('alert-cutoff-time').textContent = cutoff;
+
+      const pill = document.getElementById('day-status-pill');
+      const fbBox = document.getElementById('day-feedback-box');
+      const closeBtn = document.getElementById('close-day-btn');
+      if (s.isClosed) {
+        pill.textContent = 'Đã chốt ngày';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/25 text-emerald-300';
+        fbBox.innerHTML = `<div class="font-bold text-emerald-300 mb-1"><i class="fas fa-check-circle mr-1"></i>Đánh giá tổng kết ngày:</div>${FlexUI.escapeHtml(s.feedback || 'Đã lưu tổng kết.')}`;
+        closeBtn.innerHTML = '<i class="fas fa-rotate"></i> Cập nhật &amp; Chốt lại tổng kết ngày';
+      } else {
+        pill.textContent = 'Đang ghi nhận';
+        pill.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/25 text-amber-300';
+        fbBox.textContent = `Khung giờ chốt ngày hiện tại: ${cutoff}. Bạn có thể bấm chốt bất cứ lúc nào sau khi ăn xong bữa cuối và tập xong.`;
+        closeBtn.innerHTML = '<i class="fas fa-flag-checkered"></i> Chốt &amp; Lưu tổng kết ngày này';
+      }
+
+      // Check if today & past cutoff & not closed
+      const now = new Date();
+      const nowHHMM = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      const isToday = trackState.date === FlexAPI.getTodayStr();
+      document.getElementById('cutoff-alert').classList.toggle('hidden', !(isToday && !s.isClosed && nowHHMM >= cutoff));
+    }
+
+    function renderMeals() {
+      const esc = FlexUI.escapeHtml;
+      const box = document.getElementById('meals-by-slot');
+      box.innerHTML = MEAL_SLOTS.map(slot => {
+        const items = (trackState.meals || []).filter(m => m.mealType === slot.key);
+        const slotKcal = items.reduce((sum, x) => sum + Number(x.calories || 0), 0);
+        return `
+          <div class="rounded-2xl border border-slate-200/80 overflow-hidden">
+            <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg ${slot.color} flex items-center justify-center text-xs"><i class="fas ${slot.icon}"></i></span>
+                <span class="font-extrabold text-sm text-slate-900">${slot.label}</span>
+                <span class="text-xs text-slate-400">(${items.length} món)</span>
+              </div>
+              <span class="text-xs font-extrabold text-amber-600">${FlexUI.formatNumber(Math.round(slotKcal))} kcal</span>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${items.length ? items.map(m => `
+                <div class="px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50/70">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-bold text-sm text-slate-900">${esc(m.name)}</span>
+                      ${SOURCE_BADGES[m.source] || ''}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-0.5">
+                      ${esc(m.unit)} · <span class="text-emerald-700 font-semibold">P ${m.protein}g</span> · <span class="text-blue-700 font-semibold">C ${m.carb}g</span> · <span class="text-rose-700 font-semibold">F ${m.fat}g</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0">
+                    <span class="font-extrabold text-sm text-amber-600">${Math.round(m.calories)} kcal</span>
+                    <button onclick="openEditMeal(${m.id})" class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 flex items-center justify-center text-xs" title="Sửa"><i class="fas fa-pen"></i></button>
+                    <button onclick="deleteMeal(${m.id})" class="w-8 h-8 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 flex items-center justify-center text-xs" title="Xóa"><i class="fas fa-trash"></i></button>
+                  </div>
+                </div>`).join('')
+                : `<div class="px-4 py-3 text-xs text-slate-400 italic">Chưa ghi món nào cho ${slot.label.toLowerCase()}.</div>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderWorkouts() {
+      const esc = FlexUI.escapeHtml;
+      const list = trackState.workouts || [];
+      const box = document.getElementById('workout-logs-list');
+      if (!list.length) {
+        box.innerHTML = '<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Chưa có buổi tập nào trong ngày. Bấm <strong>+ Ghi bài tập</strong> để ghi nhận!</div>';
+        return;
+      }
+      box.innerHTML = list.map(w => `
+        <div class="p-3.5 rounded-2xl bg-purple-50/50 border border-purple-100 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-extrabold text-sm text-slate-900 truncate">${esc(w.workoutName)}</div>
+            <div class="text-xs text-slate-600 mt-1 flex flex-wrap gap-x-2.5 gap-y-1">
+              <span><strong>${w.sets}</strong> set × <strong>${w.reps}</strong> rep</span>
+              <span>${w.weightKg > 0 ? `<strong>${w.weightKg} kg</strong> (Vol: ${FlexUI.formatNumber(w.totalVolumeKg)} kg)` : '<strong>Bodyweight</strong>'}</span>
+              <span>${w.durationMin} phút</span>
+              <span class="text-emerald-700 font-semibold">×${w.intensityFactor}</span>
+            </div>
+            ${w.notes ? `<div class="text-[11px] text-slate-400 mt-1 italic">${esc(w.notes)}</div>` : ''}
+          </div>
+          <div class="flex flex-col items-end gap-1.5 shrink-0">
+            <span class="font-extrabold text-sm text-orange-600">−${w.caloriesBurned} kcal</span>
+            <div class="flex gap-1">
+              <button onclick="openEditWk(${w.id})" class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-blue-600 hover:bg-blue-50 text-xs flex items-center justify-center"><i class="fas fa-pen"></i></button>
+              <button onclick="deleteWorkout(${w.id})" class="w-7 h-7 rounded-lg bg-white border border-purple-200 text-red-600 hover:bg-red-50 text-xs flex items-center justify-center"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderWater() {
+      const esc = FlexUI.escapeHtml;
+      const s = trackState.summary;
+      document.getElementById('water-progress-txt').textContent = `${FlexUI.formatNumber(s.waterMl)} / ${FlexUI.formatNumber(s.targetWaterMl)} ml`;
+      document.getElementById('bar-water').style.width = Math.min(100, Math.round((s.waterMl / Math.max(1, s.targetWaterMl)) * 100)) + '%';
+
+      const sel = document.getElementById('water-bev-select');
+      if (!sel.options.length) {
+        sel.innerHTML = (trackState.beverages || []).map(b =>
+          `<option value="${b.id}">${esc(b.name)} (${Number(b.kcalPer100ml) > 0 ? b.kcalPer100ml + ' kcal/100ml' : '0 kcal'})</option>`
+        ).join('');
+      }
+
+      const list = trackState.waters || [];
+      document.getElementById('water-logs-list').innerHTML = list.length
+        ? list.map(w => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+            <div>
+              <span class="font-bold text-slate-800">${esc(w.beverageName)}</span>
+              <span class="text-cyan-700 font-bold ml-1">+${w.ml}ml</span>
+              ${w.calories > 0 ? `<span class="ml-1 text-amber-600 font-bold">(+${w.calories} kcal)</span>` : ''}
+            </div>
+            <button onclick="deleteWater(${w.id})" class="text-red-500 hover:text-red-700 px-1.5"><i class="fas fa-trash"></i></button>
+          </div>`).join('')
+        : '<div class="text-xs text-slate-400 text-center py-2">Chưa ghi nước uống hôm nay.</div>';
+
+      if (trackState.waterReminder) {
+        document.getElementById('rem-start').value = trackState.waterReminder.startTime || '07:30';
+        document.getElementById('rem-end').value = trackState.waterReminder.endTime || '21:30';
+        document.getElementById('rem-interval').value = trackState.waterReminder.intervalMin || 90;
+        document.getElementById('rem-enabled').checked = !!trackState.waterReminder.enabled;
+      }
+    }
+
+    function renderHistoryChart() {
+      const hist = trackState.history7d || [];
+      const box = document.getElementById('history-chart');
+      if (!hist.length) {
+        box.innerHTML = '<div class="col-span-7 text-center text-xs text-slate-400 self-center">Chưa có dữ liệu lịch sử 7 ngày.</div>';
+        return;
+      }
+      const maxVal = Math.max(2200, ...hist.flatMap(h => [Number(h.caloriesIn) || 0, Number(h.caloriesOut) || 0]));
+      box.innerHTML = hist.map(h => {
+        const hIn = Math.max(4, Math.round(((Number(h.caloriesIn) || 0) / maxVal) * 100));
+        const hOut = Math.max(4, Math.round(((Number(h.caloriesOut) || 0) / maxVal) * 100));
+        const fullVN = FlexUI.formatDateVN(h.date);
+        const shortDate = fullVN.slice(0, 5);
+        return `
+          <div class="flex flex-col items-center gap-1 h-full justify-end" title="${FlexUI.escapeHtml(fullVN)}">
+            <div class="flex items-end gap-1 h-28 w-full justify-center">
+              <div class="w-3 sm:w-4 rounded-t-md bg-amber-400 transition-all" style="height:${hIn}%" title="${FlexUI.escapeHtml(fullVN)} · Nạp: ${Math.round(h.caloriesIn)} kcal"></div>
+              <div class="w-3 sm:w-4 rounded-t-md bg-purple-500 transition-all" style="height:${hOut}%" title="${FlexUI.escapeHtml(fullVN)} · Đốt: ${Math.round(h.caloriesOut)} kcal"></div>
+            </div>
+            <div class="text-[10px] font-bold text-slate-500">${FlexUI.escapeHtml(shortDate)} ${Number(h.isClosed) ? '✓' : ''}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ---- Actions ----
+    async function quickAddWater(ml) {
+      const beverageId = Number(document.getElementById('water-bev-select').value) || 1;
+      const res = await FlexAPI.post('/tracking.php?action=log_water', {
+        date: FlexUI.getDateIso('track-date') || FlexAPI.getTodayStr(),
+        beverageId,
+        ml
+      });
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    function customAddWater() {
+      const val = prompt('Nhập dung tích nước đã uống (ml):', '300');
+      const ml = parseInt(val, 10);
+      if (ml > 0) quickAddWater(ml);
+    }
+
+    async function deleteWater(id) {
+      const res = await FlexAPI.del('/tracking.php?action=delete_water&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    async function saveWaterReminder(e) {
+      e.preventDefault();
+      const payload = {
+        startTime: document.getElementById('rem-start').value,
+        endTime: document.getElementById('rem-end').value,
+        intervalMin: Number(document.getElementById('rem-interval').value),
+        enabled: document.getElementById('rem-enabled').checked
+      };
+      const res = await FlexAPI.post('/tracking.php?action=save_water_reminder', payload);
+      if (res.ok) {
+        localStorage.setItem('fg_water_reminder', JSON.stringify(payload));
+        FlexUI.toast(res.message, 'success');
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    // Edit/Delete Meals
+    function openEditMeal(id) {
+      const m = (trackState.meals || []).find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('em-id').value = m.id;
+      document.getElementById('em-name').value = m.name;
+      document.getElementById('em-unit').value = m.unit;
+      document.getElementById('em-kcal').value = m.calories;
+      document.getElementById('em-p').value = m.protein;
+      document.getElementById('em-c').value = m.carb;
+      document.getElementById('em-f').value = m.fat;
+      document.getElementById('edit-meal-modal').classList.remove('hidden');
+    }
+    function closeEditMeal() { document.getElementById('edit-meal-modal').classList.add('hidden'); }
+
+    async function submitEditMeal(e) {
+      e.preventDefault();
+      const res = await FlexAPI.put('/tracking.php?action=update_meal', {
+        id: Number(document.getElementById('em-id').value),
+        name: document.getElementById('em-name').value.trim(),
+        unit: document.getElementById('em-unit').value.trim(),
+        calories: parseFloat(document.getElementById('em-kcal').value),
+        protein: parseFloat(document.getElementById('em-p').value) || 0,
+        carb: parseFloat(document.getElementById('em-c').value) || 0,
+        fat: parseFloat(document.getElementById('em-f').value) || 0
+      });
+      if (res.ok) { FlexUI.toast(res.message, 'success'); closeEditMeal(); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    async function deleteMeal(id) {
+      if (!confirm('Xóa món ăn này khỏi nhật ký?')) return;
+      const res = await FlexAPI.del('/tracking.php?action=delete_meal&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    // Edit/Delete Workouts
+    function openEditWk(id) {
+      const w = (trackState.workouts || []).find(x => x.id === id);
+      if (!w) return;
+      editingWkMeta = w;
+      document.getElementById('ew-title').textContent = 'Sửa: ' + w.workoutName;
+      document.getElementById('ew-id').value = w.id;
+      document.getElementById('ew-sets').value = w.sets;
+      document.getElementById('ew-reps').value = w.reps;
+      document.getElementById('ew-load').value = w.weightKg;
+      document.getElementById('ew-dur').value = w.durationMin;
+      document.getElementById('ew-notes').value = w.notes || '';
+      previewEditWk();
+      document.getElementById('edit-wk-modal').classList.remove('hidden');
+    }
+    function closeEditWk() { document.getElementById('edit-wk-modal').classList.add('hidden'); }
+
+    function previewEditWk() {
+      if (!editingWkMeta) return;
+      const r = FlexWorkout.calcDynamicCalories({
+        mets: editingWkMeta.mets,
+        bodyWeightKg: trackState.summary.userWeightKg || 68,
+        durationMin: parseFloat(document.getElementById('ew-dur').value) || 1,
+        sets: parseInt(document.getElementById('ew-sets').value, 10) || 1,
+        reps: parseInt(document.getElementById('ew-reps').value, 10) || 1,
+        weightKg: parseFloat(document.getElementById('ew-load').value) || 0
+      });
+      document.getElementById('ew-calo').textContent = r.caloriesBurned + ' kcal';
+      document.getElementById('ew-vol').textContent = r.mode === 'weighted'
+        ? `Volume: ${FlexUI.formatNumber(r.totalVolumeKg)} kg · ×${r.intensityFactor}`
+        : `Bodyweight · ${r.totalReps} reps · ×${r.intensityFactor}`;
+    }
+
+    async function submitEditWk(e) {
+      e.preventDefault();
+      const res = await FlexAPI.put('/tracking.php?action=update_workout', {
+        id: Number(document.getElementById('ew-id').value),
+        sets: parseInt(document.getElementById('ew-sets').value, 10),
+        reps: parseInt(document.getElementById('ew-reps').value, 10),
+        weightKg: parseFloat(document.getElementById('ew-load').value) || 0,
+        durationMin: parseFloat(document.getElementById('ew-dur').value),
+        notes: document.getElementById('ew-notes').value.trim()
+      });
+      if (res.ok) { FlexUI.toast(res.message, 'success'); closeEditWk(); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    async function deleteWorkout(id) {
+      if (!confirm('Xóa bài tập này khỏi nhật ký?')) return;
+      const res = await FlexAPI.del('/tracking.php?action=delete_workout&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    // Cutoff & Close Day
+    async function saveCutoffTime() {
+      const cutoffTime = document.getElementById('cutoff-time-input').value || '22:00';
+      const res = await FlexAPI.post('/tracking.php?action=update_cutoff', {
+        cutoffTime,
+        date: FlexUI.getDateIso('track-date') || FlexAPI.getTodayStr()
+      });
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadTracking(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    async function handleCloseDay() {
+      const res = await FlexAPI.post('/tracking.php?action=close_day', {
+        date: FlexUI.getDateIso('track-date') || FlexAPI.getTodayStr()
+      });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success', 4500);
+        loadTracking();
+      } else FlexUI.toast(res.error, 'error');
+    }
+  </script>
+</body>
+</html>

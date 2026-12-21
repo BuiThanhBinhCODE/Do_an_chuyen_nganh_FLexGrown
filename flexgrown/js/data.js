@@ -288,7 +288,7 @@ const FlexData = (() => {
       }
     },
     {
-      id: 'bt003', name: 'Deadlift (Kéo xô)',
+      id: 'bt003', name: 'Deadlift (Nâng tạ đòn từ sàn)',
       muscleGroup: 'Lưng', goals: ['Tăng cơ', 'Tăng sức bền'],
       ageGroups: ['16-25', '26-35'],
       mets: 6.0, difficulty: 'Khó',
@@ -669,21 +669,37 @@ const FlexData = (() => {
   }
 
   /* ---------- INIT – Seed data nếu chưa có ---------- */
+      /* ---------- INIT – Seed data nếu chưa có ---------- */
   function init() {
     if (!localStorage.getItem('fg_workouts')) {
       _set('fg_workouts', WORKOUTS);
     } else {
-      // Loại bỏ dữ liệu cũ không tương thích schema và đồng bộ thumbnail mới
+      // Loại bỏ bản ghi cũ/trùng id (ví dụ bt014 cũ), đồng bộ dữ liệu chuẩn và giữ đúng thứ tự
+      const seen = new Set();
       const byId = new Map(WORKOUTS.map(w => [w.id, w]));
       const stored = _get('fg_workouts', [])
-        .filter(w => w && w.name && Array.isArray(w.goals))
+        .filter(w => w && w.id && w.name && Array.isArray(w.goals) && !seen.has(w.id) && seen.add(w.id))
         .map(w => {
           const ref = byId.get(w.id);
-          return ref ? { ...w, thumbnail: ref.thumbnail } : w;
+          return ref ? {
+            ...w,
+            name: ref.name,
+            thumbnail: ref.thumbnail,
+            description: ref.description,
+            instructions: ref.instructions,
+            tips: ref.tips,
+            bakiReview: ref.bakiReview,
+            ...(ref.motionKey ? { motionKey: ref.motionKey } : {})
+          } : w;
         });
+
       const have = new Set(stored.map(w => w.id));
       const missing = WORKOUTS.filter(w => !have.has(w.id));
-      _set('fg_workouts', stored.concat(missing));
+      const order = new Map(WORKOUTS.map((w, i) => [w.id, i]));
+      const merged = stored.concat(missing)
+        .sort((a, b) => (order.get(a.id) ?? 999) - (order.get(b.id) ?? 999));
+
+      _set('fg_workouts', merged);
     }
     if (!localStorage.getItem('fg_users')) {
       _set('fg_users', [
@@ -735,5 +751,4 @@ const FlexData = (() => {
   };
 })();
 
-// Khởi tạo dữ liệu khi load
 FlexData.init();

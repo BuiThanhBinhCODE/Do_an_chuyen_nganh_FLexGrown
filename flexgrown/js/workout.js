@@ -749,13 +749,30 @@ const FlexWorkout = (() => {
     return getAll().filter(w => Boolean(getAnimationSpec(w)));
   }
 
+  let _cachedWorkouts = null;
+
+  /* ---------- Tải danh sách bài tập từ MySQL API (fallback FlexData) ---------- */
+  async function loadAll(dateStr) {
+    if (typeof FlexAPI !== 'undefined') {
+      const q = dateStr ? ('?date=' + encodeURIComponent(dateStr)) : '';
+      const res = await FlexAPI.get('/workouts.php' + q);
+      if (res.ok && Array.isArray(res.workouts)) {
+        _cachedWorkouts = res.workouts;
+        return res.workouts;
+      }
+    }
+    _cachedWorkouts = FlexData.get(WORKOUTS_KEY, FlexData.WORKOUTS);
+    return _cachedWorkouts;
+  }
+
   /* ---------- Lấy danh sách bài tập ---------- */
   function getAll() {
+    if (Array.isArray(_cachedWorkouts) && _cachedWorkouts.length) return _cachedWorkouts;
     return FlexData.get(WORKOUTS_KEY, FlexData.WORKOUTS);
   }
 
   function getById(id) {
-    return getAll().find(w => w.id === id) || null;
+    return getAll().find(w => String(w.id) === String(id) || String(w.code) === String(id)) || null;
   }
 
   /* ---------- Thống kê số lượng cho bộ lọc ---------- */
@@ -817,46 +834,72 @@ const FlexWorkout = (() => {
     return list;
   }
 
-  /* ---------- Tính Calo tiêu hao theo METs (FR14 / BR07) ---------- */
-  function calcCaloriesBurned(mets, weightKg, durationMinutes) {
-    const hours = durationMinutes / 60;
-    return Math.round(mets * weightKg * hours);
+  /* ---------- CÔNG THỨC TÍNH CALO ĐỘNG (Giai đoạn 2 – Đồng bộ 100% với PHP Backend) ----------
+     Kết hợp: Base (METs × Cân nặng × Phút/60) × Hệ số cường độ theo Total Volume / Set / Rep / Mức tạ
+     Có nhánh riêng xử lý Bodyweight khi Mức tạ = 0 kg. */
+  function calcDynamicCalories({ mets, bodyWeightKg, durationMin, sets, reps, weightKg = 0 }) {
+    const m = Math.max(0.5, parseFloat(mets) || 5.0);
+    const bw = (parseFloat(bodyWeightKg) > 0) ? parseFloat(bodyWeightKg) : 68;
+    const dur = Math.max(1, parseFloat(durationMin) || 0);
+    const s = Math.max(1, parseInt(sets, 10) || 1);
+    const r = Math.max(1, parseInt(reps, 10) || 1);
+    const load = Math.max(0, parseFloat(weightKg) || 0);
+
+    const baseKcal = m * bw * (dur / 60);
+    const totalReps = s * r;
+    const totalVolumeKg = Math.round(s * r * load * 10) / 10;
+
+    let intensityFactor = 1.0;
+    let mode = 'weighted';
+    if (load > 0) {
+      const workDensityFactor = Math.min(0.55, (totalVolumeKg / Math.max(1, bw * 60)) * 0.28);
+      const repSetFactor = Math.min(0.25, (totalReps / 100) * 0.14);
+      const loadRatioFactor = Math.min(0.30, (load / Math.max(20, bw)) * 0.18);
+      intensityFactor = Math.round(Math.max(0.85, Math.min(1.85, 0.85 + workDensityFactor + repSetFactor + loadRatioFactor)) * 1000) / 1000;
+      mode = 'weighted';
+    } else {
+      const setFactor = Math.min(0.35, (s / 10) * 0.25);
+      const repDensity = totalReps / dur;
+      const repFactor = Math.min(0.45, (totalReps / 120) * 0.30 + Math.min(0.15, (repDensity / 20) * 0.15));
+      intensityFactor = Math.round(Math.max(0.82, Math.min(1.65, 0.82 + setFactor + repFactor)) * 1000) / 1000;
+      mode = 'bodyweight';
+    }
+
+    const caloriesBurned = Math.round(baseKcal * intensityFactor);
+    return {
+      baseKcal: Math.round(baseKcal * 10) / 10,
+      totalReps,
+      totalVolumeKg,
+      intensityFactor,
+      caloriesBurned,
+      mode
+    };
   }
 
-  /* ---------- Ghi nhật ký buổi tập (FR13, FR14) ---------- */
-  function logWorkout(userId, { workoutId, workoutName, sets, reps, weightKg, durationMin, mets, caloriesBurned, notes }) {
-    const logs = FlexData.get(LOGS_KEY, []);
-    const entry = {
-      id: 'wl' + Date.now().toString(36),
-      userId,
-      workoutId,
-      workoutName,
+  /* Backward-compatible wrapper */
+  function calcCaloriesBurned(mets, weightKg, durationMinutes, sets = 3, reps = 10, loadKg = 0) {
+    return calcDynamicCalories({
+      mets,
+      bodyWeightKg: weightKg,
+      durationMin: durationMinutes,
+      sets,
+      reps,
+      weightKg: loadKg
+    }).caloriesBurned;
+  }
+
+  /* ---------- Ghi nhật ký buổi tập vào Single Source of Truth (MySQL API) ---------- */
+  async function logWorkoutToApi({ workoutId, sets, reps, weightKg, durationMin, notes = '', date = null }) {
+    const payload = {
+      workoutId: Number(workoutId),
       sets: parseInt(sets, 10) || 0,
       reps: parseInt(reps, 10) || 0,
       weightKg: parseFloat(weightKg) || 0,
       durationMin: parseFloat(durationMin) || 0,
-      mets: parseFloat(mets) || 0,
-      caloriesBurned: parseInt(caloriesBurned, 10) || 0,
-      notes: notes || '',
-      date: new Date().toISOString().slice(0, 10),
-      createdAt: new Date().toISOString()
+      notes,
+      date: date || (typeof FlexAPI !== 'undefined' ? FlexAPI.getTodayStr() : new Date().toISOString().slice(0, 10))
     };
-    logs.push(entry);
-    FlexData.set(LOGS_KEY, logs);
-    return entry;
-  }
-
-  /* ---------- Lấy log theo user & ngày ---------- */
-  function getLogs(userId, date) {
-    const logs = FlexData.get(LOGS_KEY, []);
-    return logs.filter(l => l.userId === userId && (!date || l.date === date));
-  }
-
-  /* ---------- Tổng calo tiêu hao hôm nay ---------- */
-  function todayCaloriesBurned(userId) {
-    const today = new Date().toISOString().slice(0, 10);
-    const logs = getLogs(userId, today);
-    return logs.reduce((sum, l) => sum + (l.caloriesBurned || 0), 0);
+    return await FlexAPI.post('/tracking.php?action=log_workout', payload);
   }
 
   /* ---------- Validate log ---------- */
@@ -866,10 +909,13 @@ const FlexWorkout = (() => {
       errors.push('Thời lượng tập phải > 0 phút.');
     }
     if (!data.sets || parseInt(data.sets, 10) <= 0) {
-      errors.push('Số set phải > 0.');
+      errors.push('Số Set phải > 0.');
     }
     if (!data.reps || parseInt(data.reps, 10) <= 0) {
-      errors.push('Số rep phải > 0.');
+      errors.push('Số Rep phải > 0.');
+    }
+    if (parseFloat(data.weightKg) < 0) {
+      errors.push('Mức tạ không được âm (nhập 0 nếu là bài Bodyweight).');
     }
     return errors;
   }
@@ -879,14 +925,14 @@ const FlexWorkout = (() => {
     ANIMATION_REGISTRY,
     getAnimationSpec,
     getDemoWorkouts,
+    loadAll,
     getAll,
     getById,
     getCounts,
     filter,
+    calcDynamicCalories,
     calcCaloriesBurned,
-    logWorkout,
-    getLogs,
-    todayCaloriesBurned,
+    logWorkoutToApi,
     validateLog
   };
 })();

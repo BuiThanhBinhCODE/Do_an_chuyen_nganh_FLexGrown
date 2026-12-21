@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bạn &amp; Cài đặt – FlexGrown</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css">
+  <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
+</head>
+
+<body class="fg-has-sidebar bg-slate-50 font-sans antialiased">
+
+  <div id="app-navbar"></div>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+
+    <!-- ==================== PROFILE BANNER ("BẠN" HEADER) ==================== -->
+    <section class="bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-700 text-white rounded-3xl p-5 sm:p-7 shadow-xl relative overflow-hidden">
+      <div class="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="flex items-center gap-4 sm:gap-5 min-w-0">
+          <!-- Clickable Avatar with Camera Overlay + Coach Crown Badge -->
+          <div class="relative shrink-0 group cursor-pointer" onclick="switchAccountTab('profile'); document.getElementById('avatar-file-input').click();" title="Bấm để thay đổi ảnh đại diện">
+            <div id="acc-header-avatar" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-white/20 border-4 border-white/30 flex items-center justify-center text-3xl font-extrabold overflow-hidden shadow-lg">
+              ?
+            </div>
+            <span id="acc-coach-avatar-badge" title="Huy hiệu Coach / PT chính thức" class="hidden absolute -top-1 -right-1 w-8 h-8 rounded-full bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-500 text-slate-950 border-2 border-white shadow-lg flex items-center justify-center text-sm">
+              <i class="fas fa-crown"></i>
+            </span>
+            <span class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-white text-emerald-700 shadow-md flex items-center justify-center text-xs group-hover:scale-110 transition">
+              <i class="fas fa-camera"></i>
+            </span>
+          </div>
+
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="acc-name" class="text-xl sm:text-2xl font-extrabold truncate">Đang tải...</h1>
+              <span id="acc-role-badge"></span>
+              <span id="acc-title-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400/20 text-amber-200 border border-amber-300/40"></span>
+            </div>
+            <div id="acc-email" class="text-xs sm:text-sm text-emerald-200 truncate mt-0.5">--</div>
+            <p id="acc-bio-text" class="text-xs text-emerald-100/90 mt-1.5 line-clamp-2 max-w-xl">Thêm tiểu sử hoặc mục tiêu cá nhân của bạn trong phần Chỉnh sửa hồ sơ.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button type="button" onclick="switchAccountTab('profile')" class="px-4 py-2.5 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 text-xs sm:text-sm font-extrabold shadow transition">
+            <i class="fas fa-user-pen mr-1.5"></i>Chỉnh sửa hồ sơ
+          </button>
+          <button type="button" onclick="switchAccountTab('settings')" class="px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-xs sm:text-sm font-bold transition">
+            <i class="fas fa-gear mr-1.5"></i>Cài đặt
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 Quick Stats Strip -->
+      <div class="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-5 border-t border-white/15">
+        <div class="bg-black/15 rounded-2xl px-4 py-3 border border-white/10">
+          <div class="text-[11px] text-emerald-200 font-semibold">Tổng buổi tập</div>
+          <div id="stat-sessions" class="text-xl sm:text-2xl font-extrabold mt-0.5">0</div>
+        </div>
+        <div class="bg-black/15 rounded-2xl px-4 py-3 border border-white/10">
+          <div class="text-[11px] text-emerald-200 font-semibold">Tổng khối lượng tạ</div>
+          <div id="stat-volume" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">0 kg</div>
+        </div>
+        <div class="bg-black/15 rounded-2xl px-4 py-3 border border-white/10">
+          <div class="text-[11px] text-emerald-200 font-semibold">Chuỗi tập liên tiếp</div>
+          <div id="stat-streak" class="text-xl sm:text-2xl font-extrabold text-orange-300 mt-0.5">0 tuần</div>
+        </div>
+        <div class="bg-black/15 rounded-2xl px-4 py-3 border border-white/10">
+          <div class="text-[11px] text-emerald-200 font-semibold">Kỷ lục cá nhân (PR)</div>
+          <div id="stat-prs" class="text-xl sm:text-2xl font-extrabold text-sky-300 mt-0.5">0 bài</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5 NAVIGATION TABS (LYFTA INSPIRED) ==================== -->
+    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-1">
+      <button type="button" data-acc-tab="overview" onclick="switchAccountTab('overview')"
+        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+        <i class="fas fa-chart-pie mr-1.5"></i>Tổng quan
+      </button>
+      <button type="button" data-acc-tab="measurements" onclick="switchAccountTab('measurements')"
+        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        <i class="fas fa-ruler-combined mr-1.5"></i>Sinh trắc &amp; Số đo
+      </button>
+      <button type="button" data-acc-tab="photos" onclick="switchAccountTab('photos')"
+        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        <i class="fas fa-images mr-1.5"></i>Ảnh tiến độ
+      </button>
+      <button type="button" data-acc-tab="profile" onclick="switchAccountTab('profile')"
+        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        <i class="fas fa-id-card mr-1.5"></i>Hồ sơ &amp; Avatar
+      </button>
+      <button type="button" data-acc-tab="settings" onclick="switchAccountTab('settings')"
+        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        <i class="fas fa-gear mr-1.5"></i>Cài đặt &amp; Tài khoản
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: TỔNG QUAN ==================== -->
+    <section id="pane-overview" class="space-y-6">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Monthly Workout Calendar (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-calendar-days text-emerald-500"></i> Lịch tập luyện
+              </h2>
+              <p id="cal-month-summary" class="text-xs text-slate-500 mt-0.5">-- buổi tập trong tháng</p>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="shiftCalMonth(-1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+              <span id="cal-month-label" class="px-2.5 text-xs font-extrabold text-slate-800 whitespace-nowrap">--</span>
+              <button type="button" onclick="shiftCalMonth(1)" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs flex items-center justify-center"><i class="fas fa-chevron-right"></i></button>
+            </div>
+          </div>
+          <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-400 mb-2">
+            <span>T2</span><span>T3</span><span>T4</span><span>T5</span><span>T6</span><span>T7</span><span>CN</span>
+          </div>
+          <div id="workout-calendar-grid" class="grid grid-cols-7 gap-1.5 text-center text-xs"></div>
+        </div>
+
+        <!-- Weekly Progress Chart + Metric Switcher (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+                  <i class="fas fa-chart-column text-emerald-500"></i> Tiến độ 7 ngày gần nhất
+                </h2>
+                <p id="chart-total-label" class="text-xs text-slate-500 mt-0.5">--</p>
+              </div>
+              <div class="flex bg-slate-100 p-1 rounded-xl gap-1">
+                <button type="button" data-chart-mode="volumeKg" onclick="switchChartMode('volumeKg')" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm">Khối lượng</button>
+                <button type="button" data-chart-mode="minutes" onclick="switchChartMode('minutes')" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500">Thời lượng</button>
+                <button type="button" data-chart-mode="sessions" onclick="switchChartMode('sessions')" class="chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500">Buổi tập</button>
+              </div>
+            </div>
+            <div id="weekly-progress-bars" class="grid grid-cols-7 gap-2 items-end h-44 pt-4"></div>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+            <span>Dữ liệu tổng hợp tự động từ Nhật ký Tracking hằng ngày.</span>
+            <a href="tracking.html" class="font-bold text-emerald-600 hover:underline">Mở Tracking →</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Muscle Recovery (Lyfta #15/#29) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-heart-pulse text-emerald-500"></i> Phục hồi cơ bắp
+            </h2>
+            <span class="text-[11px] font-semibold text-slate-400">Chu kỳ 48 giờ</span>
+          </div>
+          <div id="muscle-recovery-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Personal Records 1RM (Lyfta #1/#23) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-medal text-amber-500"></i> Kỷ lục cá nhân (Ước tính 1RM)
+            </h2>
+            <a href="workouts.html" class="text-xs font-bold text-emerald-600 hover:underline">+ Tập thêm bài</a>
+          </div>
+          <div id="pr-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Achievements / Milestones (Lyfta #16/#30) + 8/8 Coach Key Promotion -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+            <i class="fas fa-trophy text-amber-500"></i> Thành tích &amp; Cột mốc quan trọng
+          </h2>
+          <span id="ach-count-badge" class="badge bg-amber-100 text-amber-800">0 / 8 đã mở</span>
+        </div>
+        <div id="achievements-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+        <!-- Privilege Card: Unlock 8/8 Achievements -> Title + Coach Key -> Become Coach -->
+        <div id="coach-promo-card" class="rounded-2xl border p-4 sm:p-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SINH TRẮC HỌC & SỐ ĐO CƠ THỂ ==================== -->
+    <section id="pane-measurements" class="hidden space-y-6">
+      <!-- Biometrics Quick Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-bold uppercase tracking-wide text-emerald-600">Chỉ số Sinh trắc học hiện tại</div>
+          <div id="bio-quick-summary" class="flex flex-wrap items-center gap-3 text-sm text-slate-700 mt-1">
+            Chưa có dữ liệu sinh trắc học.
+          </div>
+        </div>
+        <a href="profile.html" class="btn-primary text-xs sm:text-sm py-2.5 px-5 shrink-0 justify-center">
+          <i class="fas fa-calculator"></i> Mở trang Tính BMI / BMR / TDEE &amp; Mục tiêu
+        </a>
+      </div>
+
+      <!-- Body Measurements Form + History (Lyfta "Số đo" #3-#5) -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <h2 class="font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+            <i class="fas fa-ruler text-emerald-500"></i> Ghi nhận Số đo cơ thể (cm / %)
+          </h2>
+          <p class="text-xs text-slate-500 mb-4">Điền các vòng bạn muốn theo dõi (không cần nhập hết mọi ô).</p>
+
+          <form id="measurement-form" onsubmit="handleSaveMeasurement(event)" class="space-y-3">
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-700">Ngày đo (dd/MM/yyyy)</label>
+                <input type="text" id="ms-date" class="form-input text-sm">
+              </div>
+              <div>
+                <label class="text-xs font-bold text-amber-700">Mỡ cơ thể (%)</label>
+                <input type="number" id="ms-bf" step="0.1" min="2" max="70" placeholder="VD: 16.5" class="form-input text-sm">
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5">
+              <div><label class="text-[11px] font-bold text-slate-600">Cổ (cm)</label><input type="number" id="ms-neck" step="0.1" placeholder="37" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Vai (cm)</label><input type="number" id="ms-shoulder" step="0.1" placeholder="115" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Ngực (cm)</label><input type="number" id="ms-chest" step="0.1" placeholder="96" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Vòng eo (cm)</label><input type="number" id="ms-waist" step="0.1" placeholder="78" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Hông (cm)</label><input type="number" id="ms-hip" step="0.1" placeholder="95" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Bắp chân (cm)</label><input type="number" id="ms-calf" step="0.1" placeholder="36" class="form-input text-sm"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div><label class="text-[11px] font-bold text-slate-600">Bắp tay trái (cm)</label><input type="number" id="ms-larm" step="0.1" placeholder="34" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Bắp tay phải (cm)</label><input type="number" id="ms-rarm" step="0.1" placeholder="34.5" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Đùi trái (cm)</label><input type="number" id="ms-lthigh" step="0.1" placeholder="55" class="form-input text-sm"></div>
+              <div><label class="text-[11px] font-bold text-slate-600">Đùi phải (cm)</label><input type="number" id="ms-rthigh" step="0.1" placeholder="55.5" class="form-input text-sm"></div>
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700">Ghi chú</label>
+              <input type="text" id="ms-note" class="form-input text-sm" placeholder="VD: Đo buổi sáng sau khi ngủ dậy">
+            </div>
+            <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-sm justify-center">
+              <i class="fas fa-plus-circle"></i> Lưu lần đo này
+            </button>
+          </form>
+        </div>
+
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <h2 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-clock-rotate-left text-emerald-500"></i> Lịch sử số đo cơ thể
+          </h2>
+          <div id="measurements-history" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ẢNH TIẾN ĐỘ (LYFTA "ẢNH THAY ĐỔI") ==================== -->
+    <section id="pane-photos" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+        <h2 class="font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+          <i class="fas fa-camera-retro text-emerald-500"></i> Thêm Ảnh tiến độ vóc dáng
+        </h2>
+        <p class="text-xs text-slate-500 mb-4">Mẹo: Chụp ảnh hàng tuần từ cùng một góc độ và ánh sáng để thấy rõ sự thay đổi.</p>
+        <form onsubmit="handleUploadProgressPhoto(event)" class="grid sm:grid-cols-12 gap-3 items-end">
+          <div class="sm:col-span-4">
+            <label class="text-xs font-bold text-slate-700 block mb-1">Chọn ảnh (JPG/PNG/WebP)</label>
+            <input type="file" id="prog-file" accept="image/*" class="form-input text-xs py-2" required>
+          </div>
+          <div class="sm:col-span-3">
+            <label class="text-xs font-bold text-slate-700 block mb-1">Ngày chụp (dd/MM/yyyy)</label>
+            <input type="text" id="prog-date" class="form-input text-sm">
+          </div>
+          <div class="sm:col-span-2">
+            <label class="text-xs font-bold text-slate-700 block mb-1">Cân nặng (kg)</label>
+            <input type="number" id="prog-weight" step="0.1" placeholder="68" class="form-input text-sm">
+          </div>
+          <div class="sm:col-span-3">
+            <button type="submit" id="prog-upload-btn" class="btn-primary w-full py-2.5 rounded-xl text-sm justify-center">
+              <i class="fas fa-cloud-arrow-up"></i> Tải ảnh lên
+            </button>
+          </div>
+          <div class="sm:col-span-12">
+            <input type="text" id="prog-note" class="form-input text-sm" placeholder="Ghi chú (VD: Tuần 4 – siết mỡ bụng tốt hơn)...">
+          </div>
+        </form>
+      </div>
+
+      <div id="progress-photos-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: HỒ SƠ & AVATAR ==================== -->
+    <section id="pane-profile" class="hidden grid lg:grid-cols-12 gap-6">
+      <!-- Avatar Upload Card (5 cols) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 text-center space-y-4">
+        <h2 class="font-extrabold text-slate-900 text-left flex items-center gap-2">
+          <i class="fas fa-image-portrait text-emerald-500"></i> Ảnh đại diện (Avatar)
+        </h2>
+        <div class="flex flex-col items-center">
+          <div id="avatar-preview-box" class="w-32 h-32 rounded-full bg-emerald-100 text-emerald-700 border-4 border-emerald-200 flex items-center justify-center text-4xl font-extrabold overflow-hidden shadow-inner">
+            ?
+          </div>
+          <p class="text-xs text-slate-500 mt-3">Hỗ trợ JPG, PNG, WebP (tối đa 3MB). Ảnh tự động cắt vuông sắc nét 320×320px.</p>
+        </div>
+
+        <input type="file" id="avatar-file-input" accept="image/jpeg,image/png,image/webp" class="hidden" onchange="handleAvatarFileChosen(this)">
+
+        <div class="flex flex-col gap-2.5 pt-2">
+          <button type="button" onclick="document.getElementById('avatar-file-input').click()" class="btn-outline w-full py-2.5 rounded-xl text-sm justify-center">
+            <i class="fas fa-upload"></i> Chọn ảnh từ máy tính / điện thoại
+          </button>
+          <button type="button" id="btn-save-avatar" onclick="submitAvatarUpload()" disabled
+            class="btn-primary w-full py-2.5 rounded-xl text-sm justify-center disabled:opacity-45 disabled:pointer-events-none">
+            <i class="fas fa-check"></i> Lưu Avatar mới
+          </button>
+          <button type="button" id="btn-remove-avatar" onclick="handleRemoveAvatar()"
+            class="text-xs font-bold text-red-500 hover:text-red-700 py-1">
+            Gỡ ảnh đại diện (dùng chữ cái mặc định)
+          </button>
+        </div>
+      </div>
+
+      <!-- Edit Profile + Change Password (7 cols) -->
+      <div class="lg:col-span-7 space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+          <h2 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-user-pen text-emerald-500"></i> Chỉnh sửa thông tin cá nhân
+          </h2>
+          <form onsubmit="handleUpdateProfileInfo(event)" class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Họ và tên *</label>
+                <input type="text" id="ep-name" class="form-input text-sm" required>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Email đăng nhập</label>
+                <input type="email" id="ep-email" class="form-input text-sm bg-slate-100 text-slate-500" disabled>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Giới tính</label>
+                <select id="ep-gender" class="form-input text-sm">
+                  <option value="Nam">Nam</option>
+                  <option value="Nữ">Nữ</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Ngày sinh (dd/MM/yyyy)</label>
+                <input type="text" id="ep-birth" class="form-input text-sm">
+              </div>
+            </div>
+            <div id="ep-specialty-wrap" class="hidden">
+              <label class="text-xs font-bold text-indigo-700 block mb-1">Chuyên môn Coach / PT</label>
+              <input type="text" id="ep-specialty" class="form-input text-sm" placeholder="VD: Giảm mỡ & Tăng cơ tự nhiên">
+            </div>
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Tiểu sử / Ghi chú cá nhân</label>
+              <textarea id="ep-bio" rows="2" maxlength="280" class="form-input text-sm" placeholder="VD: Mục tiêu giảm 5kg mỡ trong 10 tuần..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary py-2.5 px-6 rounded-xl text-sm">
+              <i class="fas fa-save"></i> Lưu thông tin hồ sơ
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+          <h2 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-key text-amber-500"></i> Đổi mật khẩu
+          </h2>
+          <form id="pw-form" onsubmit="handleChangePassword(event)" class="space-y-3">
+            <div>
+              <label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu hiện tại</label>
+              <div class="relative">
+                <input type="password" id="pw-cur" class="form-input text-sm pr-10" required>
+                <button type="button" onclick="toggleAccPw('pw-cur', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-eye"></i></button>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Mật khẩu mới (≥6 ký tự, chữ &amp; số)</label>
+                <div class="relative">
+                  <input type="password" id="pw-new" class="form-input text-sm pr-10" required>
+                  <button type="button" onclick="toggleAccPw('pw-new', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-eye"></i></button>
+                </div>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Nhập lại mật khẩu mới</label>
+                <div class="relative">
+                  <input type="password" id="pw-confirm" class="form-input text-sm pr-10" required>
+                  <button type="button" onclick="toggleAccPw('pw-confirm', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-eye"></i></button>
+                </div>
+              </div>
+            </div>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">
+              <i class="fas fa-shield-halved mr-1.5"></i>Cập nhật mật khẩu
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: CÀI ĐẶT & XÓA TÀI KHOẢN (CÓ XÁC THỰC EMAIL) ==================== -->
+    <section id="pane-settings" class="hidden space-y-6">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- App Preferences (Lyfta #12) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6">
+          <h2 class="font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+            <i class="fas fa-sliders text-emerald-500"></i> Tùy chọn hệ thống
+          </h2>
+          <form onsubmit="handleSavePreferences(event)" class="space-y-4">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Hệ đơn vị đo</label>
+                <select id="pref-unit" class="form-input text-sm">
+                  <option value="metric">Hệ mét (kg / cm / ml)</option>
+                  <option value="imperial">Hệ Anh (lb / in / oz)</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Ngày đầu tuần trên Lịch</label>
+                <select id="pref-week" class="form-input text-sm">
+                  <option value="mon">Thứ Hai (T2)</option>
+                  <option value="sun">Chủ Nhật (CN)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <label class="text-xs font-bold text-slate-700 block mb-1">Giờ chốt ngày Tracking mặc định</label>
+                <input type="time" id="pref-cutoff" class="form-input text-sm" value="22:00">
+              </div>
+              <div class="pt-4">
+                <label class="inline-flex items-center gap-2.5 cursor-pointer text-sm font-semibold text-slate-700">
+                  <input type="checkbox" id="pref-water-rem" class="w-4 h-4 accent-emerald-600 rounded">
+                  Bật nhắc nhở uống nước hằng ngày
+                </label>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
+              <button type="submit" class="btn-primary py-2.5 px-6 rounded-xl text-sm">
+                <i class="fas fa-save"></i> Lưu tùy chọn
+              </button>
+              <button type="button" onclick="handleExportMyData()" class="px-4 py-2.5 rounded-xl border border-slate-300 hover:border-emerald-400 text-slate-700 text-xs font-bold transition">
+                <i class="fas fa-download mr-1.5 text-emerald-600"></i>Xuất dữ liệu cá nhân (.JSON)
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Danger Zone: Delete Account with Email Verification -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border-2 border-red-200 shadow-sm p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2.5 mb-2">
+              <span class="w-10 h-10 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-lg">
+                <i class="fas fa-triangle-exclamation"></i>
+              </span>
+              <div>
+                <h2 class="font-extrabold text-red-700">Vùng nguy hiểm</h2>
+                <p class="text-xs text-slate-500">Xóa vĩnh viễn tài khoản của bạn</p>
+              </div>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed mt-3">
+              Khi xóa tài khoản, toàn bộ hồ sơ sinh trắc học, số đo cơ thể, ảnh tiến độ và nhật ký Tracking của bạn sẽ bị xóa vĩnh viễn.
+              Để đảm bảo an toàn, hệ thống sẽ <strong>gửi email xác nhận (mã 6 số &amp; nút xác nhận)</strong> tới địa chỉ email đăng ký của bạn trước khi thực hiện xóa.
+            </p>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-red-100 space-y-2.5">
+            <button type="button" id="btn-open-delete-flow" onclick="openDeleteStep1()"
+              class="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold flex items-center justify-center gap-2 shadow transition">
+              <i class="fas fa-user-slash"></i> Xóa tài khoản của bạn
+            </button>
+            <button type="button" onclick="FlexAuth.logout('../index.html')"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              <i class="fas fa-sign-out-alt mr-1.5"></i>Đăng xuất khỏi thiết bị này
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: USER SELF-DELETE ACCOUNT (2 BƯỚC + EMAIL VERIFY) ==================== -->
+  <div id="delete-account-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeDeleteModal()">
+      <div class="modal-content max-w-md w-full mx-4">
+        <!-- STEP 1: Confirm Intent -->
+        <div id="del-step-1" class="text-center space-y-4">
+          <div class="w-16 h-16 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-3xl mx-auto">
+            <i class="fas fa-user-xmark"></i>
+          </div>
+          <h3 class="text-xl font-extrabold text-slate-900">Bạn có muốn xóa tài khoản không?</h3>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Hành động này sẽ xóa vĩnh viễn toàn bộ dữ liệu sinh trắc học, số đo, ảnh tiến độ và nhật ký ăn uống / tập luyện của bạn.
+          </p>
+          <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 text-left">
+            <i class="fas fa-envelope-circle-check mr-1.5 text-amber-600"></i>
+            Nếu chọn <strong>Có</strong>, hệ thống sẽ gửi <strong>Email xác nhận</strong> tới <strong id="del-confirm-email">--</strong>. Chỉ khi bạn bấm xác nhận (hoặc nhập mã 6 số từ email) tài khoản mới bị xóa.
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+            <button type="button" onclick="closeDeleteModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-50">
+              Không, giữ tài khoản
+            </button>
+            <button type="button" id="btn-send-delete-email" onclick="sendDeleteVerifyEmail()"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-sm shadow">
+              Có, gửi xác nhận Email
+            </button>
+          </div>
+        </div>
+
+        <!-- STEP 2: Email Sent -> Enter 6-digit OTP or Click Link in Email -->
+        <div id="del-step-2" class="hidden space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                <i class="fas fa-envelope-open-text"></i>
+              </span>
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">Xác nhận qua Email</h3>
+                <p id="del-sent-sub" class="text-xs text-slate-500">Kiểm tra hộp thư của bạn</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeDeleteModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-lg"></i></button>
+          </div>
+
+          <div id="del-smtp-sent-banner" class="hidden rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-900">
+            <i class="fas fa-circle-check text-emerald-600 mr-1"></i>
+            <strong>Đã gửi mã OTP thật qua Email!</strong> Vui lòng mở hộp thư của bạn để lấy mã 6 số <em>(kiểm tra thêm mục Thư rác / Spam nếu chưa thấy ở Hộp thư đến)</em>.
+          </div>
+
+          <div id="del-local-mail-banner" class="hidden rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900 space-y-2">
+            <div><i class="fas fa-inbox mr-1 text-blue-600"></i><strong>Chế độ Local (chưa điền SMTP trong .env):</strong> Email xác nhận đã được lưu sẵn vào Hộp thư Local. Bạn bấm nút dưới để mở xem Email và lấy mã 6 số hoặc bấm thẳng nút xác nhận trong Email!</div>
+            <button type="button" id="btn-open-local-verify-mail" onclick="openUserMailPreview()"
+              class="w-full py-2 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs transition">
+              <i class="fas fa-envelope-open mr-1"></i> Mở xem Email xác nhận ngay
+            </button>
+          </div>
+
+          <form onsubmit="submitDeleteOtp(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nhập mã xác nhận 6 số trong Email</label>
+              <input type="text" id="del-otp-input" maxlength="6" inputmode="numeric" placeholder="VD: 123456"
+                class="form-input text-center text-2xl font-mono font-extrabold tracking-[0.4em] py-3" required>
+            </div>
+            <button type="submit" id="btn-confirm-delete-otp"
+              class="w-full py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold shadow">
+              <i class="fas fa-check-circle mr-1"></i> Xác nhận xóa vĩnh viễn tài khoản
+            </button>
+          </form>
+
+          <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+            <button type="button" id="btn-resend-delete-email" onclick="sendDeleteVerifyEmail()" class="text-emerald-600 hover:underline font-bold">Gửi lại mã OTP</button>
+            <button type="button" onclick="closeDeleteModal()" class="text-slate-400 hover:text-slate-600 font-semibold">Hủy bỏ</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: LOCAL EMAIL PREVIEW (cho phép bấm trực tiếp link xác nhận trong Email!) -->
+  <div id="user-mail-preview-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('user-mail-preview-modal').classList.add('hidden')">
+      <div class="modal-content max-w-2xl w-full mx-4">
+        <div class="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <div id="ump-meta" class="text-xs text-slate-500"></div>
+            <h3 id="ump-subject" class="text-base font-extrabold text-slate-900">Email xác nhận xóa tài khoản</h3>
+          </div>
+          <button type="button" onclick="document.getElementById('user-mail-preview-modal').classList.add('hidden')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <iframe id="ump-iframe" class="w-full h-[460px] rounded-xl border border-slate-200 bg-slate-50"></iframe>
+        <p class="text-[11px] text-slate-500 mt-2">Bạn có thể copy mã 6 số hoặc bấm thẳng nút đỏ <strong>"Xác nhận xóa tài khoản vĩnh viễn"</strong> bên trong email.</p>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="acc-img-canvas" class="hidden"></canvas>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/auth.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/chatbot.js"></script>
+  <script>
+    const esc = FlexUI.escapeHtml;
+    let accData = null;
+    let activeCalMonth = new Date().toISOString().slice(0, 7);
+    let activeChartMode = 'volumeKg';
+    let pendingAvatarDataUrl = null;
+    let lastVerifyMailId = 0;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const mainEl = document.querySelector('main');
+      if (mainEl && !FlexAuth.isLoggedIn()) mainEl.style.opacity = '0';
+
+      const s = await FlexAuth.syncSession();
+      FlexUI.renderAppShell('account', s.user);
+      if (!s.user) {
+        FlexUI.renderFeatureLockGate('account', 'Bạn & Cài đặt tài khoản');
+        if (mainEl) mainEl.style.opacity = '1';
+        return;
+      }
+      if (mainEl) mainEl.style.opacity = '1';
+
+      const today = FlexAPI.getTodayStr();
+      FlexUI.initDateVN('ms-date');
+      FlexUI.initDateVN('prog-date');
+      FlexUI.initDateVN('ep-birth');
+      FlexUI.setDateIso('ms-date', today);
+      FlexUI.setDateIso('prog-date', today);
+
+      // Support URL hash like account.html#settings or #profile
+      const hashTab = window.location.hash.replace('#', '');
+      if (['overview', 'measurements', 'photos', 'profile', 'settings'].includes(hashTab)) {
+        switchAccountTab(hashTab);
+      }
+
+      await loadAccountOverview();
+    });
+
+    function switchAccountTab(tab) {
+      ['overview', 'measurements', 'photos', 'profile', 'settings'].forEach(t => {
+        document.getElementById('pane-' + t)?.classList.toggle('hidden', t !== tab);
+      });
+      document.querySelectorAll('.acc-tab').forEach(btn => {
+        const active = btn.getAttribute('data-acc-tab') === tab;
+        btn.className = active
+          ? 'acc-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm'
+          : 'acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
+      });
+    }
+
+    async function loadAccountOverview() {
+      const res = await FlexAPI.get('/account.php?action=overview&month=' + encodeURIComponent(activeCalMonth));
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      accData = res;
+
+      // Sync cached user in sidebar & sessionStorage
+      if (res.user) {
+        FlexUI.renderAppShell('account', res.user);
+      }
+      renderHeader();
+      renderCalendar();
+      renderWeeklyChart();
+      renderMuscleRecovery();
+      renderPRs();
+      renderAchievements();
+      renderBiometricsAndMeasurements();
+      renderProgressPhotos();
+      fillProfileAndSettingsForms();
+    }
+
+    function renderAvatarContent(el, user, textClass = 'text-3xl') {
+      if (user.avatarUrl) {
+        el.innerHTML = `<img src="${esc(user.avatarUrl)}" alt="${esc(user.name)}" class="w-full h-full object-cover">`;
+      } else {
+        const initial = esc((user.name || 'U').trim().charAt(0).toUpperCase() || 'U');
+        el.innerHTML = `<span class="${textClass} font-extrabold">${initial}</span>`;
+      }
+    }
+
+    function renderHeader() {
+      const u = accData.user;
+      const st = accData.stats;
+      renderAvatarContent(document.getElementById('acc-header-avatar'), u, 'text-3xl');
+      renderAvatarContent(document.getElementById('avatar-preview-box'), u, 'text-4xl');
+
+      document.getElementById('acc-name').textContent = u.name;
+      document.getElementById('acc-role-badge').innerHTML = FlexUI.roleBadge(u.role);
+      const coachAvBadge = document.getElementById('acc-coach-avatar-badge');
+      const headerAvBox = document.getElementById('acc-header-avatar');
+      if (coachAvBadge) coachAvBadge.classList.toggle('hidden', u.role !== 'coach');
+      if (headerAvBox) {
+        headerAvBox.classList.toggle('border-amber-300', u.role === 'coach');
+        headerAvBox.classList.toggle('ring-4', u.role === 'coach');
+        headerAvBox.classList.toggle('ring-amber-400/40', u.role === 'coach');
+      }
+      const titleBadge = document.getElementById('acc-title-badge');
+      if (titleBadge) {
+        if (u.title) {
+          titleBadge.innerHTML = `<i class="fas fa-award text-amber-300"></i> ${esc(u.title)}`;
+          titleBadge.classList.remove('hidden');
+        } else {
+          titleBadge.classList.add('hidden');
+        }
+      }
+      document.getElementById('acc-email').textContent = u.email;
+      document.getElementById('acc-bio-text').textContent = u.bioText || 'Thêm tiểu sử hoặc mục tiêu thể hình của bạn ở mục Chỉnh sửa hồ sơ.';
+
+      document.getElementById('stat-sessions').textContent = FlexUI.formatNumber(st.totalSessions);
+      document.getElementById('stat-volume').textContent = FlexUI.formatNumber(st.totalVolumeKg) + ' kg';
+      document.getElementById('stat-streak').textContent = (st.dayStreak > 0 ? `${st.dayStreak} ngày` : `${st.weeklyStreak} tuần`);
+      document.getElementById('stat-prs').textContent = st.prCount + ' bài';
+
+      // Hide self-delete button for Admin
+      if (u.role === 'admin') {
+        const btn = document.getElementById('btn-open-delete-flow');
+        btn.disabled = true;
+        btn.classList.add('opacity-50', 'cursor-not-allowed');
+        btn.innerHTML = '<i class="fas fa-shield-halved"></i> Tài khoản Admin không tự xóa tại đây';
+      }
+    }
+
+    function shiftCalMonth(delta) {
+      const [y, m] = activeCalMonth.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1);
+      activeCalMonth = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      loadAccountOverview();
+    }
+
+    function renderCalendar() {
+      const [y, m] = activeCalMonth.split('-').map(Number);
+      document.getElementById('cal-month-label').textContent = `Tháng ${m}/${y}`;
+      const daysMap = {};
+      (accData.calendarDays || []).forEach(d => { daysMap[d.date] = d; });
+      document.getElementById('cal-month-summary').textContent = `${Object.keys(daysMap).length} buổi tập trong tháng ${m}/${y}`;
+
+      const firstDay = new Date(y, m - 1, 1);
+      const totalDays = new Date(y, m, 0).getDate();
+      const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+      const todayStr = FlexAPI.getTodayStr();
+
+      let html = '';
+      for (let i = 0; i < startOffset; i++) html += '<div></div>';
+      for (let day = 1; day <= totalDays; day++) {
+        const ds = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const hit = daysMap[ds];
+        const isToday = ds === todayStr;
+        const cls = hit
+          ? 'bg-emerald-600 text-white font-extrabold shadow-sm ring-2 ring-emerald-200'
+          : isToday
+            ? 'border-2 border-emerald-500 text-emerald-700 font-extrabold bg-emerald-50'
+            : 'text-slate-600 hover:bg-slate-100';
+        const tip = hit ? `${hit.exercises} bài · ${Math.round(hit.minutes)} phút · ${Math.round(hit.kcal)} kcal` : '';
+        html += `<div title="${esc(tip)}" class="h-9 rounded-xl flex flex-col items-center justify-center ${cls}">
+          <span>${day}</span>
+          ${hit ? '<span class="w-1 h-1 rounded-full bg-amber-300 mt-0.5"></span>' : ''}
+        </div>`;
+      }
+      document.getElementById('workout-calendar-grid').innerHTML = html;
+    }
+
+    function switchChartMode(mode) {
+      activeChartMode = mode;
+      document.querySelectorAll('.chart-mode-btn').forEach(b => {
+        const active = b.getAttribute('data-chart-mode') === mode;
+        b.className = active
+          ? 'chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm'
+          : 'chart-mode-btn px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-500';
+      });
+      renderWeeklyChart();
+    }
+
+    function renderWeeklyChart() {
+      const list = accData.weeklyChart || [];
+      const unitMap = { volumeKg: 'kg', minutes: 'phút', sessions: 'buổi' };
+      const sum = list.reduce((s, x) => s + (Number(x[activeChartMode]) || 0), 0);
+      document.getElementById('chart-total-label').textContent = `Tổng 7 ngày: ${FlexUI.formatNumber(sum)} ${unitMap[activeChartMode]}`;
+      const maxVal = Math.max(1, ...list.map(x => Number(x[activeChartMode]) || 0));
+
+      document.getElementById('weekly-progress-bars').innerHTML = list.map(x => {
+        const v = Number(x[activeChartMode]) || 0;
+        const pct = v > 0 ? Math.max(12, Math.round((v / maxVal) * 100)) : 5;
+        return `
+          <div class="flex flex-col items-center justify-end h-full gap-1.5">
+            <div class="text-[10px] font-bold ${v > 0 ? 'text-emerald-700' : 'text-slate-300'}">${v > 0 ? FlexUI.formatNumber(v) : '0'}</div>
+            <div class="w-full max-w-[34px] h-28 bg-slate-100 rounded-xl flex items-end overflow-hidden p-0.5">
+              <div class="w-full rounded-lg transition-all duration-500 ${v > 0 ? 'bg-gradient-to-t from-emerald-600 to-teal-400' : 'bg-slate-200'}" style="height:${pct}%"></div>
+            </div>
+            <div class="text-[10px] font-semibold text-slate-500">${esc(x.label)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderMuscleRecovery() {
+      const list = accData.muscleRecovery || [];
+      document.getElementById('muscle-recovery-list').innerHTML = list.map(m => {
+        const col = m.recoveryPct >= 90 ? 'bg-emerald-500' : m.recoveryPct >= 60 ? 'bg-amber-400' : 'bg-rose-500';
+        const txtCol = m.recoveryPct >= 90 ? 'text-emerald-700' : m.recoveryPct >= 60 ? 'text-amber-700' : 'text-rose-700';
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-bold text-slate-800">${esc(m.name)}</span>
+              <span class="font-bold ${txtCol}">${m.recoveryPct}% · ${esc(m.status)}</span>
+            </div>
+            <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
+              <div class="h-full ${col} rounded-full transition-all" style="width:${m.recoveryPct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderPRs() {
+      const list = accData.personalRecords || [];
+      const box = document.getElementById('pr-list');
+      if (!list.length) {
+        box.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Chưa có bản ghi buổi tập nào. Hãy ghi buổi tập ở Thư viện Bài tập để hệ thống tự tính Kỷ lục 1RM!</div>';
+        return;
+      }
+      box.innerHTML = list.map(pr => `
+        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-slate-900 truncate">${esc(pr.name)}</div>
+            <div class="text-[11px] text-slate-500">${esc(pr.muscleGroup)} · Tập ${pr.timesLogged} lần · Gần nhất ${esc(FlexUI.formatDateVN(pr.lastDate))}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-sm font-extrabold text-emerald-700">${Number(pr.maxWeightKg) > 0 ? `${pr.est1RM} kg (1RM)` : `${pr.maxReps} reps`}</div>
+            <div class="text-[11px] text-slate-400">${Number(pr.maxWeightKg) > 0 ? `Tạ max: ${pr.maxWeightKg} kg` : 'Bodyweight'}</div>
+          </div>
+        </div>`).join('');
+    }
+
+    function renderAchievements() {
+      const list = accData.achievements || [];
+      const unlockedCount = list.filter(a => a.unlocked).length;
+      document.getElementById('ach-count-badge').textContent = `${unlockedCount} / ${list.length} đã mở`;
+      document.getElementById('achievements-grid').innerHTML = list.map(a => `
+        <div class="rounded-2xl p-4 border text-center transition ${a.unlocked ? 'bg-gradient-to-b from-amber-50 to-white border-amber-300 shadow-sm' : 'bg-slate-50 border-slate-200/70 opacity-65'}">
+          <div class="w-12 h-12 rounded-2xl mx-auto mb-2 flex items-center justify-center text-xl ${a.unlocked ? 'bg-amber-400 text-white shadow' : 'bg-slate-200 text-slate-400'}">
+            <i class="fas ${esc(a.icon)}"></i>
+          </div>
+          <div class="font-extrabold text-xs text-slate-900">${esc(a.title)}</div>
+          <div class="text-[10px] text-slate-500 mt-0.5">${esc(a.desc)}</div>
+          <div class="mt-2 inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${a.unlocked ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">
+            ${a.unlocked ? '✓ Đạt được' : esc(a.progress)}
+          </div>
+        </div>`).join('');
+
+      renderCoachPromotionCard();
+    }
+
+    function renderCoachPromotionCard() {
+      const box = document.getElementById('coach-promo-card');
+      const promo = accData?.coachPromotion;
+      const u = accData?.user;
+      if (!box || !promo || !u) return;
+
+      const pct = Math.min(100, Math.round((promo.unlockedCount / Math.max(1, promo.requiredCount)) * 100));
+
+      if (u.role === 'coach') {
+        box.className = 'rounded-2xl border border-amber-300 bg-gradient-to-r from-indigo-950 via-indigo-900 to-amber-900 text-white p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-md';
+        box.innerHTML = `
+          <div class="flex items-start gap-3.5">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-yellow-500 text-slate-950 flex items-center justify-center text-xl shrink-0 shadow">
+              <i class="fas fa-crown"></i>
+            </div>
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                <i class="fas fa-circle-check"></i> Tài khoản Coach / PT Chính thức
+              </div>
+              <h3 class="text-base font-extrabold mt-0.5">Huy hiệu Coach đã hiển thị ngay kề Avatar của bạn</h3>
+              <p class="text-xs text-indigo-100/90 mt-1">
+                ${u.title ? `Danh hiệu: <strong class="text-amber-300">${esc(u.title)}</strong> · ` : ''}
+                Giữ chuỗi tập (Streak) đều đặn và thu hút đánh giá 5★ từ học viên &amp; đồng nghiệp để leo Hạng trên Bảng xếp hạng Coach!
+              </p>
+            </div>
+          </div>
+          <a href="coaches-rank.html" onclick="return FlexUI.openBxhOrComingSoon(event)" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm whitespace-nowrap shadow transition inline-flex items-center justify-center gap-1.5">
+            <i class="fas fa-trophy"></i> BXH Coach <span class="px-1.5 py-0.5 rounded bg-slate-900/15 text-[10px]">Soon</span>
+          </a>`;
+        return;
+      }
+
+      if (u.role === 'admin') {
+        box.className = 'hidden';
+        return;
+      }
+
+      if (promo.eligible) {
+        const hasKey = !!promo.rewardCoachCode;
+        box.className = 'rounded-2xl border-2 border-amber-400 bg-gradient-to-br from-amber-50 via-yellow-50 to-white p-5 space-y-4 shadow-md';
+        box.innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="flex items-start gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center text-xl shrink-0 shadow">
+                <i class="fas fa-crown"></i>
+              </div>
+              <div>
+                <span class="badge bg-amber-200 text-amber-900 font-extrabold">🎉 ĐÃ ĐẠT FULL ${promo.unlockedCount}/${promo.requiredCount} THÀNH TÍCH!</span>
+                <h3 class="text-base font-extrabold text-slate-900 mt-1">Đặc quyền Thăng cấp lên Coach / PT + Danh hiệu &amp; Coach Key</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Bạn đã đủ điều kiện nhận Danh hiệu <strong>${esc(promo.rewardTitle)}</strong> và Mã Coach Key cá nhân để sở hữu Huy hiệu Coach ngay kề Avatar và tham gia Bảng xếp hạng Coach!</p>
+              </div>
+            </div>
+            ${!hasKey ? `
+              <button type="button" id="btn-claim-coach-reward" onclick="claimCoachReward()" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-extrabold text-xs sm:text-sm shadow whitespace-nowrap">
+                <i class="fas fa-gift mr-1.5"></i>Nhận Danh hiệu &amp; Coach Key
+              </button>` : ''}
+          </div>
+          ${hasKey ? `
+            <div class="bg-white rounded-xl border border-amber-200 p-4 grid md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-4">
+                <div class="text-[11px] font-bold text-amber-700 uppercase">Mã Coach Key cá nhân của bạn</div>
+                <div class="mt-1 px-3 py-2 rounded-lg bg-amber-50 border border-amber-300 font-mono font-extrabold text-sm text-amber-900 select-all">${esc(promo.rewardCoachCode)}</div>
+              </div>
+              <div class="md:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Chuyên môn Coach bạn muốn hiển thị</label>
+                <input type="text" id="promo-specialty" class="form-input text-xs py-2" placeholder="VD: Tăng cơ & Sức mạnh / Giảm mỡ chuẩn Việt">
+              </div>
+              <div class="md:col-span-3">
+                <button type="button" id="btn-upgrade-coach" onclick="upgradeToCoach('${esc(promo.rewardCoachCode)}')" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-xs shadow">
+                  <i class="fas fa-crown mr-1"></i>Thăng cấp Coach ngay
+                </button>
+              </div>
+            </div>` : ''}`;
+      } else {
+        box.className = 'rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/70 via-white to-amber-50/70 p-4 sm:p-5 space-y-3';
+        box.innerHTML = `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-11 h-11 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-lg shrink-0">
+                <i class="fas fa-crown"></i>
+              </div>
+              <div>
+                <h3 class="text-sm font-extrabold text-slate-900">Đặc quyền mở khóa đủ ${promo.requiredCount}/${promo.requiredCount} Thành tích → Nhận Danh hiệu &amp; Coach Key</h3>
+                <p class="text-xs text-slate-600 mt-0.5">Hoàn thành đủ 8 thành tích trên để được trao Danh hiệu <strong>${esc(promo.rewardTitle)}</strong> + cấp miễn phí <strong>Coach Key</strong> thăng cấp lên Coach/PT (gắn Huy hiệu Coach ngay kề Avatar &amp; lên BXH Coach).</p>
+              </div>
+            </div>
+            <a href="coaches-rank.html" onclick="return FlexUI.openBxhOrComingSoon(event)" class="px-3.5 py-2 rounded-xl bg-white border border-indigo-200 hover:bg-indigo-50 text-indigo-700 font-bold text-xs whitespace-nowrap self-start sm:self-center">
+              <i class="fas fa-lock mr-1 text-amber-500"></i>BXH Coach (Soon)
+            </a>
+          </div>
+          <div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-600 mb-1">
+              <span>Tiến độ mở khóa Coach Key</span>
+              <span class="text-indigo-700">${promo.unlockedCount} / ${promo.requiredCount} thành tích (${pct}%)</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-amber-400 transition-all duration-500" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }
+    }
+
+    async function claimCoachReward() {
+      const btn = document.getElementById('btn-claim-coach-reward');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Đang cấp mã...'; }
+      const res = await FlexAPI.post('/account.php?action=claim_coach_reward', {});
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success', 5500);
+        await FlexAuth.syncSession();
+        await loadAccountOverview();
+      } else {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-gift mr-1.5"></i>Nhận Danh hiệu &amp; Coach Key'; }
+        FlexUI.toast(res.error, 'error');
+      }
+    }
+
+    async function upgradeToCoach(code) {
+      const specialty = document.getElementById('promo-specialty')?.value.trim() || '';
+      const btn = document.getElementById('btn-upgrade-coach');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Đang thăng cấp...'; }
+      const res = await FlexAPI.post('/account.php?action=upgrade_to_coach', { coachCode: code, specialty });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success', 6000);
+        await FlexAuth.syncSession();
+        await loadAccountOverview();
+      } else {
+        if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-crown mr-1"></i>Thăng cấp Coach ngay'; }
+        FlexUI.toast(res.error, 'error');
+      }
+    }
+
+    function renderBiometricsAndMeasurements() {
+      const bio = accData.bio;
+      const box = document.getElementById('bio-quick-summary');
+      if (bio) {
+        box.innerHTML = `
+          <span class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-bold text-emerald-800">BMI: ${Number(bio.bmi).toFixed(1)} (${esc(bio.bmiLabel)})</span>
+          <span class="px-3 py-1 rounded-full bg-slate-100 font-bold">Cân nặng: ${bio.weight} kg</span>
+          <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-bold">BMR: ${FlexUI.formatNumber(bio.bmr)} kcal</span>
+          <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-bold">TDEE: ${FlexUI.formatNumber(bio.tdee)} kcal</span>
+          <span class="px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 font-bold">Nước: ${FlexUI.formatNumber(bio.water)} ml</span>`;
+      } else {
+        box.innerHTML = '<span class="text-slate-400">Chưa có chỉ số BMI/TDEE — hãy bấm nút bên cạnh để thiết lập sinh trắc học.</span>';
+      }
+
+      const list = accData.measurements || [];
+      const hBox = document.getElementById('measurements-history');
+      if (!list.length) {
+        hBox.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Chưa có bản ghi số đo cơ thể nào. Hãy nhập số đo đầu tiên ở cột bên trái!</div>';
+        return;
+      }
+      const tags = (m) => [
+        m.bodyFat ? `Mỡ: <strong>${m.bodyFat}%</strong>` : '',
+        m.neck ? `Cổ: <strong>${m.neck}cm</strong>` : '',
+        m.shoulder ? `Vai: <strong>${m.shoulder}cm</strong>` : '',
+        m.chest ? `Ngực: <strong>${m.chest}cm</strong>` : '',
+        m.waist ? `Eo: <strong>${m.waist}cm</strong>` : '',
+        m.hip ? `Hông: <strong>${m.hip}cm</strong>` : '',
+        m.leftArm ? `Tay T: <strong>${m.leftArm}cm</strong>` : '',
+        m.rightArm ? `Tay P: <strong>${m.rightArm}cm</strong>` : '',
+        m.leftThigh ? `Đùi T: <strong>${m.leftThigh}cm</strong>` : '',
+        m.rightThigh ? `Đùi P: <strong>${m.rightThigh}cm</strong>` : '',
+        m.calf ? `Bắp chân: <strong>${m.calf}cm</strong>` : ''
+      ].filter(Boolean);
+
+      hBox.innerHTML = list.map(m => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs font-extrabold text-emerald-700 mb-1.5"><i class="far fa-calendar mr-1"></i>${esc(FlexUI.formatDateVN(m.date))}</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-700">${tags(m).join(' · ')}</div>
+            ${m.note ? `<div class="text-[11px] text-slate-400 italic mt-1">${esc(m.note)}</div>` : ''}
+          </div>
+          <button type="button" onclick="deleteMeasurement(${m.id})" class="text-red-500 hover:text-red-700 p-1.5" title="Xóa"><i class="fas fa-trash text-xs"></i></button>
+        </div>`).join('');
+    }
+
+    async function handleSaveMeasurement(e) {
+      e.preventDefault();
+      const res = await FlexAPI.post('/account.php?action=save_measurement', {
+        date: FlexUI.getDateIso('ms-date') || FlexAPI.getTodayStr(),
+        bodyFat: document.getElementById('ms-bf').value,
+        neck: document.getElementById('ms-neck').value,
+        shoulder: document.getElementById('ms-shoulder').value,
+        chest: document.getElementById('ms-chest').value,
+        waist: document.getElementById('ms-waist').value,
+        hip: document.getElementById('ms-hip').value,
+        leftArm: document.getElementById('ms-larm').value,
+        rightArm: document.getElementById('ms-rarm').value,
+        leftThigh: document.getElementById('ms-lthigh').value,
+        rightThigh: document.getElementById('ms-rthigh').value,
+        calf: document.getElementById('ms-calf').value,
+        note: document.getElementById('ms-note').value.trim()
+      });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success');
+        document.getElementById('measurement-form').reset();
+        FlexUI.setDateIso('ms-date', FlexAPI.getTodayStr());
+        loadAccountOverview();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    async function deleteMeasurement(id) {
+      if (!confirm('Xóa bản ghi số đo này?')) return;
+      const res = await FlexAPI.del('/account.php?action=delete_measurement&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAccountOverview(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    // ---- Progress Photos ----
+    function renderProgressPhotos() {
+      const list = accData.progressPhotos || [];
+      const grid = document.getElementById('progress-photos-grid');
+      if (!list.length) {
+        grid.innerHTML = '<div class="col-span-full bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-400 text-sm"><i class="fas fa-camera text-3xl mb-2 block text-slate-300"></i>Chưa có ảnh tiến độ nào. Hãy lưu ảnh đầu tiên để theo dõi sự lột xác của bạn!</div>';
+        return;
+      }
+      grid.innerHTML = list.map(p => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-sm flex flex-col">
+          <div class="relative h-64 bg-slate-100">
+            <img src="${esc(p.imageUrl)}" alt="Tiến độ ${esc(FlexUI.formatDateVN(p.date))}" class="w-full h-full object-cover">
+            <button type="button" onclick="deleteProgressPhoto(${p.id})" class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-black/60 hover:bg-red-600 text-white text-xs flex items-center justify-center transition" title="Xóa ảnh">
+              <i class="fas fa-trash"></i>
+            </button>
+            <div class="absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-bold">${esc(FlexUI.formatDateVN(p.date))}</span>
+              ${p.weightKg ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-extrabold">${p.weightKg} kg</span>` : ''}
+            </div>
+          </div>
+          ${p.note ? `<div class="p-3 text-xs text-slate-600">${esc(p.note)}</div>` : ''}
+        </div>`).join('');
+    }
+
+    function compressFileToDataUrl(file, maxDim = 1100, mime = 'image/jpeg', quality = 0.85) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            if (w > maxDim || h > maxDim) {
+              const sc = maxDim / Math.max(w, h);
+              w = Math.round(w * sc);
+              h = Math.round(h * sc);
+            }
+            const c = document.getElementById('acc-img-canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL(mime, quality));
+          };
+          img.onerror = () => reject(new Error('Không đọc được ảnh.'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Lỗi đọc file ảnh.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handleUploadProgressPhoto(e) {
+      e.preventDefault();
+      const f = document.getElementById('prog-file').files?.[0];
+      if (!f) { FlexUI.toast('Vui lòng chọn ảnh.', 'error'); return; }
+      const btn = document.getElementById('prog-upload-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang tải...';
+      try {
+        const imageBase64 = await compressFileToDataUrl(f, 1100, 'image/jpeg', 0.85);
+        const res = await FlexAPI.post('/account.php?action=upload_progress_photo', {
+          imageBase64,
+          date: FlexUI.getDateIso('prog-date') || FlexAPI.getTodayStr(),
+          weightKg: document.getElementById('prog-weight').value,
+          note: document.getElementById('prog-note').value.trim()
+        });
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success');
+          document.getElementById('prog-file').value = '';
+          document.getElementById('prog-note').value = '';
+          loadAccountOverview();
+        } else FlexUI.toast(res.error, 'error');
+      } catch (err) {
+        FlexUI.toast(err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-cloud-arrow-up"></i> Tải ảnh lên';
+      }
+    }
+
+    async function deleteProgressPhoto(id) {
+      if (!confirm('Xóa ảnh tiến độ này?')) return;
+      const res = await FlexAPI.del('/account.php?action=delete_progress_photo&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAccountOverview(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    // ---- Avatar & Profile Edit ----
+    async function handleAvatarFileChosen(input) {
+      const f = input.files?.[0];
+      if (!f) return;
+      try {
+        pendingAvatarDataUrl = await compressFileToDataUrl(f, 640, 'image/png', 0.9);
+        document.getElementById('avatar-preview-box').innerHTML = `<img src="${pendingAvatarDataUrl}" alt="Preview" class="w-full h-full object-cover">`;
+        document.getElementById('btn-save-avatar').disabled = false;
+      } catch (err) {
+        FlexUI.toast(err.message, 'error');
+      }
+    }
+
+    async function submitAvatarUpload() {
+      if (!pendingAvatarDataUrl) return;
+      const btn = document.getElementById('btn-save-avatar');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
+      const res = await FlexAPI.post('/account.php?action=upload_avatar', { imageBase64: pendingAvatarDataUrl });
+      btn.innerHTML = '<i class="fas fa-check"></i> Lưu Avatar mới';
+      if (res.ok) {
+        pendingAvatarDataUrl = null;
+        document.getElementById('avatar-file-input').value = '';
+        await FlexAuth.syncSession();
+        FlexUI.toast(res.message, 'success');
+        await loadAccountOverview();
+      } else {
+        btn.disabled = false;
+        FlexUI.toast(res.error, 'error');
+      }
+    }
+
+    async function handleRemoveAvatar() {
+      const res = await FlexAPI.post('/account.php?action=remove_avatar', {});
+      if (res.ok) {
+        pendingAvatarDataUrl = null;
+        await FlexAuth.syncSession();
+        FlexUI.toast(res.message, 'success');
+        await loadAccountOverview();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    function fillProfileAndSettingsForms() {
+      const u = accData.user;
+      document.getElementById('ep-name').value = u.name || '';
+      document.getElementById('ep-email').value = u.email || '';
+      document.getElementById('ep-gender').value = u.gender === 'Nữ' ? 'Nữ' : 'Nam';
+      FlexUI.setDateIso('ep-birth', u.birthDate || '');
+      document.getElementById('ep-bio').value = u.bioText || '';
+      if (u.role === 'coach') {
+        document.getElementById('ep-specialty-wrap').classList.remove('hidden');
+        document.getElementById('ep-specialty').value = u.specialty || '';
+      }
+
+      document.getElementById('pref-unit').value = u.unitSystem || 'metric';
+      document.getElementById('pref-week').value = u.weekStart || 'mon';
+      document.getElementById('pref-cutoff').value = u.cutoffTime || '22:00';
+      document.getElementById('pref-water-rem').checked = !!(accData.waterReminder && Number(accData.waterReminder.enabled));
+    }
+
+    async function handleUpdateProfileInfo(e) {
+      e.preventDefault();
+      const rawBirth = document.getElementById('ep-birth').value.trim();
+      const birthIso = FlexUI.getDateIso('ep-birth');
+      if (rawBirth && !birthIso) {
+        FlexUI.toast('Ngày sinh không hợp lệ. Vui lòng nhập theo định dạng dd/MM/yyyy (VD: 23/11/2005).', 'error');
+        return;
+      }
+      const res = await FlexAPI.post('/account.php?action=update_profile', {
+        name: document.getElementById('ep-name').value.trim(),
+        gender: document.getElementById('ep-gender').value,
+        birthDate: birthIso,
+        bioText: document.getElementById('ep-bio').value.trim(),
+        specialty: document.getElementById('ep-specialty').value.trim()
+      });
+      if (res.ok) {
+        await FlexAuth.syncSession();
+        FlexUI.toast(res.message, 'success');
+        await loadAccountOverview();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    function toggleAccPw(inputId, btn) {
+      const inp = document.getElementById(inputId);
+      const ic = btn.querySelector('i');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        ic.classList.replace('fa-eye', 'fa-eye-slash');
+      } else {
+        inp.type = 'password';
+        ic.classList.replace('fa-eye-slash', 'fa-eye');
+      }
+    }
+
+    async function handleChangePassword(e) {
+      e.preventDefault();
+      const res = await FlexAPI.post('/account.php?action=change_password', {
+        currentPassword: document.getElementById('pw-cur').value,
+        newPassword: document.getElementById('pw-new').value,
+        confirmPassword: document.getElementById('pw-confirm').value
+      });
+      if (res.ok) {
+        FlexUI.toast(res.message, 'success');
+        document.getElementById('pw-form').reset();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    async function handleSavePreferences(e) {
+      e.preventDefault();
+      const res = await FlexAPI.post('/account.php?action=update_preferences', {
+        unitSystem: document.getElementById('pref-unit').value,
+        weekStart: document.getElementById('pref-week').value,
+        cutoffTime: document.getElementById('pref-cutoff').value,
+        waterReminderEnabled: document.getElementById('pref-water-rem').checked
+      });
+      if (res.ok) {
+        await FlexAuth.syncSession();
+        FlexUI.toast(res.message, 'success');
+        await loadAccountOverview();
+      } else FlexUI.toast(res.error, 'error');
+    }
+
+    async function handleExportMyData() {
+      const res = await FlexAPI.get('/account.php?action=export_data');
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      const blob = new Blob([JSON.stringify(res, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `flexgrown_backup_${FlexAPI.getTodayStr()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      FlexUI.toast('Đã tải xuống tệp sao lưu dữ liệu cá nhân!', 'success');
+    }
+
+    // ==================== USER SELF-DELETE ACCOUNT + EMAIL VERIFICATION ====================
+    function openDeleteStep1() {
+      document.getElementById('del-confirm-email').textContent = accData?.user?.email || '--';
+      document.getElementById('del-step-1').classList.remove('hidden');
+      document.getElementById('del-step-2').classList.add('hidden');
+      document.getElementById('delete-account-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      document.getElementById('delete-account-modal').classList.add('hidden');
+    }
+
+    async function sendDeleteVerifyEmail() {
+      const btn = document.getElementById('btn-send-delete-email');
+      const resendBtn = document.getElementById('btn-resend-delete-email');
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang gửi...'; }
+      if (resendBtn) { resendBtn.disabled = true; resendBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Đang gửi lại...'; }
+      const res = await FlexAPI.post('/account.php?action=request_delete_account', {});
+      if (btn) { btn.disabled = false; btn.innerHTML = 'Có, gửi xác nhận Email'; }
+      if (resendBtn) { resendBtn.disabled = false; resendBtn.textContent = 'Gửi lại mã OTP'; }
+
+      if (!res.ok) {
+        FlexUI.toast(res.error, 'error');
+        return;
+      }
+
+      lastVerifyMailId = res.mailId || 0;
+      document.getElementById('del-step-1').classList.add('hidden');
+      document.getElementById('del-step-2').classList.remove('hidden');
+      document.getElementById('del-sent-sub').textContent = `Đã gửi tới ${res.email} (hiệu lực ${res.expiresMinutes} phút)`;
+      document.getElementById('del-otp-input').value = '';
+
+      const smtpBanner = document.getElementById('del-smtp-sent-banner');
+      if (smtpBanner) smtpBanner.classList.toggle('hidden', res.deliveryMode !== 'smtp_sent');
+      const localBanner = document.getElementById('del-local-mail-banner');
+      localBanner.classList.toggle('hidden', res.deliveryMode === 'smtp_sent' || !lastVerifyMailId);
+      FlexUI.toast(res.message, 'success', 5000);
+    }
+
+    async function openUserMailPreview() {
+      if (!lastVerifyMailId) return;
+      const res = await FlexAPI.get('/account.php?action=preview_mail&id=' + lastVerifyMailId);
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+      const m = res.mail;
+      document.getElementById('ump-subject').textContent = m.subject;
+      document.getElementById('ump-meta').textContent = `Gửi tới: ${m.toEmail} · Lúc ${FlexUI.formatDateTimeVN(m.sentAt)}`;
+      document.getElementById('ump-iframe').srcdoc = m.html;
+      document.getElementById('user-mail-preview-modal').classList.remove('hidden');
+    }
+
+    async function submitDeleteOtp(e) {
+      e.preventDefault();
+      const otp = document.getElementById('del-otp-input').value.trim();
+      if (otp.length !== 6) {
+        FlexUI.toast('Vui lòng nhập đủ 6 chữ số xác nhận từ email.', 'error');
+        return;
+      }
+      const btn = document.getElementById('btn-confirm-delete-otp');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xác nhận xóa...';
+
+      const res = await FlexAPI.post('/account.php?action=confirm_delete_account', { otp });
+      if (!res.ok) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-check-circle mr-1"></i> Xác nhận xóa vĩnh viễn tài khoản';
+        FlexUI.toast(res.error, 'error');
+        return;
+      }
+
+      sessionStorage.removeItem('fg_session_cache');
+      FlexUI.toast(res.message, 'success', 4500);
+      setTimeout(() => { window.location.href = '../index.html'; }, 1400);
+    }
+  </script>
+</body>
+</html>

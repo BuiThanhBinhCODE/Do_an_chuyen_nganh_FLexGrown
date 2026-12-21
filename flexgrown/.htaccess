@@ -1,0 +1,18 @@
+# FlexGrown – Apache Security & Encoding Config (WampServer)
+AddDefaultCharset UTF-8
+Options -Indexes
+
+# Block direct HTTP access to sensitive files
+<FilesMatch "^(\.env|\.env\.example|\.gitignore|TEST_ACCOUNTS_AND_COACH_CODES\.txt|composer\.json|package\.json|package-lock\.json)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|bak|log|ini)$">
+    Require all denied
+</FilesMatch>
+
+# Block direct access to config/coach_codes.json
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(config|database|server|\.git|\.vs)/ - [F,L]
+</IfModule>

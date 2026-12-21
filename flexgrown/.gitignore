@@ -1,0 +1,11 @@
+.env
+server/.env
+server/node_modules/
+TEST_ACCOUNTS_AND_COACH_CODES.txt
+.vs/
+flexgrown_code_moi.txt
+*.log
+storage/mail_outbox/
+assets/images/avatars/
+assets/images/progress/
+assets/images/reviews/

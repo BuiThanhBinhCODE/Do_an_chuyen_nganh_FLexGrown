@@ -56,9 +56,9 @@ const FlexBio = (() => {
     const gender = bio.gender;              // 'male' | 'female'
     const pal    = bio.activityLevel;       // key trong PAL_MAP
 
-    // --- BMI ---
+    // --- BMI (làm tròn 1 chữ số thập phân trước khi phân loại để đồng bộ 100% với PHP) ---
     const heightM = height / 100;
-    const bmi = weight / (heightM * heightM);
+    const bmi = Math.round((weight / (heightM * heightM)) * 10) / 10;
     const bmiCat = FlexData.BMI_CATEGORIES.find(c => bmi < c.max) || FlexData.BMI_CATEGORIES[FlexData.BMI_CATEGORIES.length - 1];
 
     // --- BMR (Mifflin-St Jeor) ---
