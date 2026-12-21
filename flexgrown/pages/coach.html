@@ -30,7 +30,7 @@
               </a>
             </div>
             <h1 id="coach-welcome" class="text-2xl sm:text-3xl font-extrabold truncate">Xin chào Coach!</h1>
-            <p id="coach-specialty" class="text-indigo-100 text-sm mt-1">Theo dõi tiến độ học viên, biên soạn bài tập chuẩn và thực đơn gợi ý theo mục tiêu.</p>
+            <p id="coach-specialty" class="text-indigo-100 text-sm mt-1">Theo dõi tiến độ học viên, biên soạn bài tập chuẩn và thực đơn gợi ý theo danh mục Admin.</p>
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
@@ -68,12 +68,12 @@
       <div id="students-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 2: SUGGESTED MEAL PLANS -->
+    <!-- TAB 2: SUGGESTED MEAL PLANS (CONSTRAINED TO ADMIN FOOD CATALOG) -->
     <section id="ctab-plans" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-gray-900">Thư viện Thực đơn gợi ý (theo mục tiêu)</h2>
-          <p class="text-xs text-gray-500">Học viên có thể tham khảo các thực đơn chuẩn Việt này tại trang Dinh dưỡng.</p>
+          <h2 class="text-lg font-extrabold text-gray-900">Thư viện Thực đơn gợi ý (Ràng buộc Danh mục Món ăn Admin)</h2>
+          <p class="text-xs text-gray-500">Chọn món ăn chuẩn từ kho dữ liệu Admin cho từng bữa — tổng Calo &amp; Macro tự động tính chính xác, không tự bịa số liệu.</p>
         </div>
         <button onclick="openPlanModal()" class="btn-primary text-sm bg-indigo-600 hover:bg-indigo-700">
           <i class="fas fa-plus"></i> Tạo thực đơn gợi ý
@@ -82,141 +82,266 @@
       <div id="plans-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 3: COACH EXERCISE AUTHORING -->
+    <!-- TAB 3: COACH EXERCISE AUTHORING (CONSTRAINED TO ADMIN EXERCISE CATALOG) -->
     <section id="ctab-exercises" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-gray-900">Chuẩn hóa Danh mục Bài tập &amp; Chỉ số METs (FR12, FR20)</h2>
-          <p class="text-xs text-gray-500">Thêm bài tập chuyên môn hoặc cập nhật hướng dẫn kỹ thuật hiển thị trực tiếp cho người dùng.</p>
+          <h2 class="text-lg font-extrabold text-gray-900">Biên soạn &amp; Chuẩn hóa Bài tập (Ràng buộc Danh mục Admin)</h2>
+          <p class="text-xs text-gray-500">Chọn bài tập có sẵn từ danh mục Admin để tự động gợi ý nhóm cơ tác động (<span class="text-red-600 font-bold">Đỏ = Cơ chính</span>, <span class="text-blue-600 font-bold">Xanh = Cơ phụ</span>), dụng cụ tương thích và 3 hướng mục tiêu.</p>
         </div>
         <button onclick="openCoachExModal()" class="btn-primary text-sm">
-          <i class="fas fa-plus"></i> Thêm bài tập mới
+          <i class="fas fa-sliders"></i> Biên soạn bài tập chuẩn
         </button>
       </div>
       <div id="coach-exercises-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </section>
   </main>
 
-  <!-- MODAL: MEAL PLAN -->
+  <!-- ==================== MODAL: CONSTRAINED MEAL PLAN BUILDER ==================== -->
   <div id="plan-modal" class="hidden">
     <div class="modal-overlay" onclick="if(event.target===this) closePlanModal()">
-      <div class="modal-content max-w-xl w-full mx-4">
-        <div class="flex items-center justify-between mb-4">
-          <h3 id="plan-modal-title" class="text-lg font-extrabold text-gray-900">Tạo thực đơn gợi ý</h3>
-          <button onclick="closePlanModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+      <div class="modal-content max-w-3xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 id="plan-modal-title" class="text-lg font-extrabold text-gray-900">Tạo thực đơn gợi ý chuẩn Admin</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Mọi món ăn đều chọn từ Danh mục Admin — Calo &amp; Macro tự tính tự động.</p>
+          </div>
+          <button type="button" onclick="closePlanModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
         </div>
-        <form onsubmit="savePlan(event)" class="space-y-3">
+
+        <form onsubmit="savePlan(event)" class="space-y-4">
           <input type="hidden" id="pl-id">
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Tên thực đơn *</label>
-            <input type="text" id="pl-name" class="form-input text-sm" placeholder="VD: Thực đơn Giảm mỡ văn phòng 1.600 kcal" required>
-          </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Mục tiêu</label>
-              <select id="pl-goal" class="form-input text-sm">
-                <option value="GiamCan">Giảm mỡ / Giảm cân</option>
-                <option value="DuyTri" selected>Duy trì cân nặng</option>
-                <option value="TangCo">Tăng cơ / Tăng cân</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Tổng Calo dự kiến</label>
-              <input type="number" id="pl-kcal" class="form-input text-sm" value="2000" min="900" max="5000" required>
-            </div>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Mô tả tổng quan</label>
-            <input type="text" id="pl-desc" class="form-input text-sm" placeholder="Phù hợp với ai, nguyên tắc chọn món...">
-          </div>
+          <input type="hidden" id="pl-goal" value="GiamCan">
+
+          <!-- Name & Description -->
           <div class="grid sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-bold text-amber-700 mb-1">Bữa Sáng</label>
-              <textarea id="pl-sang" rows="2" class="form-input text-xs"></textarea>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Tên thực đơn *</label>
+              <input type="text" id="pl-name" class="form-input text-sm" placeholder="VD: Thực đơn Giảm mỡ văn phòng" required>
             </div>
             <div>
-              <label class="block text-xs font-bold text-emerald-700 mb-1">Bữa Trưa</label>
-              <textarea id="pl-trua" rows="2" class="form-input text-xs"></textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-cyan-700 mb-1">Bữa Phụ</label>
-              <textarea id="pl-phu" rows="2" class="form-input text-xs"></textarea>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-indigo-700 mb-1">Bữa Tối</label>
-              <textarea id="pl-toi" rows="2" class="form-input text-xs"></textarea>
+              <label class="block text-xs font-bold text-gray-700 mb-1">Mô tả tổng quan</label>
+              <input type="text" id="pl-desc" class="form-input text-sm" placeholder="Phù hợp với ai, nguyên tắc phối món...">
             </div>
           </div>
+
+          <!-- 3-Direction Goal Selector -->
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Ghi chú của Coach</label>
-            <input type="text" id="pl-note" class="form-input text-sm">
+            <label class="block text-xs font-bold text-gray-700 mb-1.5">Hướng mục tiêu (Chọn 1 trong 3 hướng chuẩn) *</label>
+            <div class="grid grid-cols-3 gap-2.5">
+              <button type="button" data-pl-goal="GiamCan" onclick="selectPlanGoal('GiamCan')"
+                class="pl-goal-btn p-2.5 rounded-xl border-2 text-center transition">
+                <div class="text-sm font-extrabold"><i class="fas fa-fire text-amber-500 mr-1"></i>Giảm mỡ</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Khuyến nghị 1.200 – 1.900 kcal</div>
+              </button>
+              <button type="button" data-pl-goal="DuyTri" onclick="selectPlanGoal('DuyTri')"
+                class="pl-goal-btn p-2.5 rounded-xl border-2 text-center transition">
+                <div class="text-sm font-extrabold"><i class="fas fa-scale-balanced text-blue-500 mr-1"></i>Duy trì</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Khuyến nghị 1.700 – 2.400 kcal</div>
+              </button>
+              <button type="button" data-pl-goal="TangCo" onclick="selectPlanGoal('TangCo')"
+                class="pl-goal-btn p-2.5 rounded-xl border-2 text-center transition">
+                <div class="text-sm font-extrabold"><i class="fas fa-dumbbell text-emerald-600 mr-1"></i>Tăng cơ</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Khuyến nghị 2.200 – 3.500 kcal</div>
+              </button>
+            </div>
           </div>
+
+          <!-- Live Auto-Calculated Calorie & Macro Banner (Read-only) -->
+          <div class="rounded-2xl bg-slate-900 text-white p-4 space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                <i class="fas fa-calculator mr-1"></i>Tổng dinh dưỡng tự động tính từ các món đã chọn
+              </div>
+              <span id="pl-goal-fit-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-700 text-slate-200">Chưa chọn món</span>
+            </div>
+            <div class="grid grid-cols-4 gap-2 text-center pt-1">
+              <div class="bg-white/10 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-amber-300">Tổng Calo</div>
+                <div id="pl-live-kcal" class="text-lg sm:text-xl font-black text-amber-300">0</div>
+              </div>
+              <div class="bg-white/10 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-emerald-300">Protein</div>
+                <div id="pl-live-p" class="text-base sm:text-lg font-extrabold">0g</div>
+              </div>
+              <div class="bg-white/10 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-sky-300">Carb</div>
+                <div id="pl-live-c" class="text-base sm:text-lg font-extrabold">0g</div>
+              </div>
+              <div class="bg-white/10 rounded-xl py-2 px-1">
+                <div class="text-[10px] text-rose-300">Fat</div>
+                <div id="pl-live-f" class="text-base sm:text-lg font-extrabold">0g</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meal Slot Tabs + Admin Food Picker -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 sm:p-4 space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <button type="button" data-slot="Sang" onclick="switchPlanSlot('Sang')" class="pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition">
+                <div><i class="fas fa-sun text-amber-500 mr-1"></i>Bữa Sáng</div>
+                <div id="slot-sum-Sang" class="text-[10px] opacity-80 mt-0.5">0 món · 0 kcal</div>
+              </button>
+              <button type="button" data-slot="Trua" onclick="switchPlanSlot('Trua')" class="pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition">
+                <div><i class="fas fa-cloud-sun text-emerald-500 mr-1"></i>Bữa Trưa</div>
+                <div id="slot-sum-Trua" class="text-[10px] opacity-80 mt-0.5">0 món · 0 kcal</div>
+              </button>
+              <button type="button" data-slot="Phu" onclick="switchPlanSlot('Phu')" class="pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition">
+                <div><i class="fas fa-apple-whole text-cyan-500 mr-1"></i>Bữa Phụ</div>
+                <div id="slot-sum-Phu" class="text-[10px] opacity-80 mt-0.5">0 món · 0 kcal</div>
+              </button>
+              <button type="button" data-slot="Toi" onclick="switchPlanSlot('Toi')" class="pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border text-left transition">
+                <div><i class="fas fa-moon text-indigo-500 mr-1"></i>Bữa Tối</div>
+                <div id="slot-sum-Toi" class="text-[10px] opacity-80 mt-0.5">0 món · 0 kcal</div>
+              </button>
+            </div>
+
+            <!-- Picker Row (100% Admin Standard Foods) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3 grid sm:grid-cols-12 gap-2 items-end">
+              <div class="sm:col-span-4">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhóm thực phẩm (Admin)</label>
+                <select id="pl-food-group-filter" onchange="refreshAdminFoodDropdown()" class="form-input text-xs py-2"></select>
+              </div>
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn món chuẩn từ danh mục Admin *</label>
+                <select id="pl-food-select" class="form-input text-xs py-2"></select>
+              </div>
+              <div class="sm:col-span-1">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Phần</label>
+                <input type="number" id="pl-food-qty" value="1" min="0.25" max="10" step="any" class="form-input text-xs py-2 px-2 text-center font-bold">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" onclick="addFoodToActiveSlot()" class="w-full py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                  <i class="fas fa-plus mr-1"></i>Thêm
+                </button>
+              </div>
+            </div>
+
+            <!-- Selected Items in Active Slot -->
+            <div id="pl-active-slot-list" class="space-y-2"></div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Ghi chú chuyên môn của Coach</label>
+            <input type="text" id="pl-note" class="form-input text-sm" placeholder="VD: Uống đủ 2.5L nước, ăn trước tập 60–90 phút...">
+          </div>
+
           <div class="flex justify-end gap-2 pt-3 border-t">
             <button type="button" onclick="closePlanModal()" class="btn-outline text-sm">Hủy</button>
-            <button type="submit" class="btn-primary text-sm"><i class="fas fa-save"></i> Lưu thực đơn</button>
+            <button type="submit" class="btn-primary text-sm"><i class="fas fa-save"></i> Lưu thực đơn chuẩn</button>
           </div>
         </form>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: COACH EXERCISE -->
+  <!-- ==================== MODAL: CONSTRAINED COACH EXERCISE AUTHORING ==================== -->
   <div id="cex-modal" class="hidden">
     <div class="modal-overlay" onclick="if(event.target===this) closeCoachExModal()">
-      <div class="modal-content max-w-xl w-full mx-4">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-lg font-extrabold text-gray-900">Biên soạn bài tập chuyên môn</h3>
-          <button onclick="closeCoachExModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+      <div class="modal-content max-w-3xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-gray-900">Biên soạn bài tập chuyên môn (Ràng buộc Admin)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Chọn bài tập từ danh mục Admin cung cấp — hệ thống tự ràng buộc nhóm cơ tác động &amp; dụng cụ tương thích.</p>
+          </div>
+          <button type="button" onclick="closeCoachExModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
         </div>
-        <form onsubmit="saveCoachEx(event)" class="space-y-3">
+
+        <form onsubmit="saveCoachEx(event)" class="space-y-4">
           <input type="hidden" id="cex-id">
-          <div class="grid sm:grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Tên bài tập *</label>
-              <input type="text" id="cex-name" class="form-input text-sm" required>
+          <input type="hidden" id="cex-muscle-id">
+
+          <!-- 1. Select Exercise strictly from Admin Catalog -->
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">
+              <i class="fas fa-list-check text-indigo-600 mr-1"></i>Chọn bài tập chuẩn do Admin cung cấp *
+            </label>
+            <select id="cex-select" onchange="onSelectAdminExercise(Number(this.value))" class="form-input text-sm font-bold" required></select>
+          </div>
+
+          <!-- 2. AUTO-SUGGESTED MUSCLE IMPACT MAP (RED = Primary, BLUE = Secondary + Muscle Icons!) -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                <i class="fas fa-person-rays text-red-500"></i> Nhóm cơ tác động (Tự động đề xuất theo bài tập)
+              </div>
+              <div class="flex items-center gap-3 text-[11px] font-bold">
+                <span class="inline-flex items-center gap-1.5 text-red-700"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>Cơ chính</span>
+                <span class="inline-flex items-center gap-1.5 text-blue-700"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>Cơ phụ</span>
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Nhóm cơ *</label>
-              <select id="cex-muscle" class="form-input text-sm" required></select>
+
+            <div class="grid sm:grid-cols-12 gap-4 items-center">
+              <!-- High-Detail Anatomical Front + Back Muscle Map SVG -->
+              <div id="cex-muscle-svg" class="sm:col-span-7"></div>
+              <!-- Primary (RED) & Secondary (BLUE) Muscle Cards with Icons -->
+              <div id="cex-muscle-chips" class="sm:col-span-5 space-y-3"></div>
             </div>
           </div>
-          <div class="grid grid-cols-3 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">METs *</label>
-              <input type="number" id="cex-mets" class="form-input text-sm" step="0.1" min="1" value="5.5" required>
+
+          <!-- 3. Equipment (Constrained Option List) + METs + Difficulty -->
+          <div class="grid sm:grid-cols-12 gap-3">
+            <div class="sm:col-span-6">
+              <label class="block text-xs font-bold text-gray-700 mb-1">
+                <i class="fas fa-screwdriver-wrench text-slate-500 mr-1"></i>Dụng cụ chuẩn (Theo bài tập &amp; Admin) *
+              </label>
+              <select id="cex-equip" onchange="syncBodyweightFromEquip()" class="form-input text-sm" required></select>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Độ khó</label>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-gray-700 mb-1">METs <span id="cex-mets-range" class="text-[10px] text-slate-400 font-normal"></span></label>
+              <input type="number" id="cex-mets" class="form-input text-sm font-bold" step="0.1" min="1.5" max="15" required>
+            </div>
+            <div class="sm:col-span-3">
+              <label class="block text-xs font-bold text-gray-700 mb-1">Độ khó *</label>
               <select id="cex-diff" class="form-input text-sm">
                 <option value="Dễ">Dễ</option>
-                <option value="Trung bình" selected>Trung bình</option>
+                <option value="Trung bình">Trung bình</option>
                 <option value="Khó">Khó</option>
               </select>
             </div>
-            <div class="flex items-end pb-2">
-              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700">
-                <input type="checkbox" id="cex-bw" class="rounded"> Bodyweight
-              </label>
+          </div>
+
+          <!-- Auto-synced Bodyweight Status Indicator + 3-Direction Goal Selector -->
+          <div class="grid sm:grid-cols-12 gap-3 items-center">
+            <div class="sm:col-span-8">
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">Hướng mục tiêu phù hợp (Chọn theo 3 hướng chuẩn) *</label>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" data-cex-goal="Giảm mỡ" onclick="toggleExGoal('Giảm mỡ')" class="cex-goal-btn py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition">
+                  <i class="fas fa-fire text-amber-500 mr-1"></i>Giảm mỡ
+                </button>
+                <button type="button" data-cex-goal="Duy trì" onclick="toggleExGoal('Duy trì')" class="cex-goal-btn py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition">
+                  <i class="fas fa-scale-balanced text-blue-500 mr-1"></i>Duy trì
+                </button>
+                <button type="button" data-cex-goal="Tăng cơ" onclick="toggleExGoal('Tăng cơ')" class="cex-goal-btn py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition">
+                  <i class="fas fa-dumbbell text-emerald-600 mr-1"></i>Tăng cơ
+                </button>
+              </div>
+            </div>
+            <div class="sm:col-span-4">
+              <label class="block text-xs font-bold text-gray-700 mb-1.5">Hình thức kháng lực</label>
+              <div id="cex-bw-badge" class="px-3 py-2 rounded-xl border text-xs font-extrabold text-center bg-slate-100 text-slate-700">
+                --
+              </div>
             </div>
           </div>
+
+          <!-- 4. Technical Description, Steps & Tips -->
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Dụng cụ &amp; Mục tiêu</label>
-            <div class="grid grid-cols-2 gap-2">
-              <input type="text" id="cex-equip" class="form-input text-sm" placeholder="Dụng cụ">
-              <input type="text" id="cex-goals" class="form-input text-sm" value="Tăng cơ, Giảm mỡ">
-            </div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Mô tả ngắn gọn</label>
+            <input type="text" id="cex-desc" class="form-input text-sm" placeholder="Tác dụng chính của bài tập...">
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Mô tả &amp; Hướng dẫn (mỗi bước 1 dòng)</label>
+            <label class="block text-xs font-bold text-gray-700 mb-1">Hướng dẫn thực hiện (mỗi bước 1 dòng)</label>
             <textarea id="cex-steps" rows="3" class="form-input text-sm" placeholder="Bước 1...&#10;Bước 2..."></textarea>
           </div>
           <div>
-            <label class="block text-xs font-bold text-gray-700 mb-1">Lưu ý kỹ thuật</label>
-            <input type="text" id="cex-tips" class="form-input text-sm">
+            <label class="block text-xs font-bold text-gray-700 mb-1">Lưu ý kỹ thuật &amp; an toàn</label>
+            <input type="text" id="cex-tips" class="form-input text-sm" placeholder="Lỗi thường gặp cần tránh...">
           </div>
+
           <div class="flex justify-end gap-2 pt-3 border-t">
             <button type="button" onclick="closeCoachExModal()" class="btn-outline text-sm">Hủy</button>
-            <button type="submit" class="btn-primary text-sm"><i class="fas fa-save"></i> Lưu bài tập</button>
+            <button type="submit" class="btn-primary text-sm"><i class="fas fa-save"></i> Lưu biên soạn chuẩn</button>
           </div>
         </form>
       </div>
@@ -226,19 +351,94 @@
   <script src="../js/api.js"></script>
   <script src="../js/auth.js"></script>
   <script src="../js/ui.js"></script>
+  <script src="../js/muscle-map.js"></script>
   <script src="../js/chatbot.js"></script>
   <script>
+    const esc = FlexUI.escapeHtml;
     let coachUser = null;
     let students = [];
     let mealPlans = [];
     let coachExercises = [];
     let muscleGroups = [];
+    let adminFoods = [];
+    let foodGroups = [];
+    let adminEquipments = [];
+
+    // Active states inside modals
+    let selectedExGoals = new Set(['Tăng cơ']);
+    let activePlanSlot = 'Sang';
+    let planMealItems = { Sang: [], Trua: [], Phu: [], Toi: [] };
 
     const GOAL_LABELS = {
-      GiamCan: { label: 'Giảm mỡ', cls: 'bg-amber-100 text-amber-800' },
-      DuyTri:  { label: 'Duy trì', cls: 'bg-blue-100 text-blue-800' },
-      TangCo:  { label: 'Tăng cơ', cls: 'bg-emerald-100 text-emerald-800' }
+      GiamCan: { label: 'Giảm mỡ', cls: 'bg-amber-100 text-amber-800', minKcal: 1200, maxKcal: 1900 },
+      DuyTri:  { label: 'Duy trì', cls: 'bg-blue-100 text-blue-800',   minKcal: 1700, maxKcal: 2400 },
+      TangCo:  { label: 'Tăng cơ', cls: 'bg-emerald-100 text-emerald-800', minKcal: 2200, maxKcal: 3500 }
     };
+
+    // 11 Muscle Groups metadata with distinct icons & SVG body regions
+    const MUSCLE_META = {
+      1:  { name: 'Ngực',                  short: 'Ngực',      icon: 'fa-shield',                         svgKey: 'chest' },
+      2:  { name: 'Lưng',                  short: 'Lưng',      icon: 'fa-arrows-up-down',                 svgKey: 'back' },
+      3:  { name: 'Vai',                   short: 'Vai',       icon: 'fa-up-right-and-down-left-from-center', svgKey: 'shoulders' },
+      4:  { name: 'Tay trước (Biceps)',    short: 'Tay trước', icon: 'fa-hand-fist',                      svgKey: 'biceps' },
+      5:  { name: 'Tay sau (Triceps)',     short: 'Tay sau',   icon: 'fa-bolt',                           svgKey: 'triceps' },
+      6:  { name: 'Bụng (Core)',           short: 'Bụng Core', icon: 'fa-table-cells-large',              svgKey: 'core' },
+      7:  { name: 'Chân trước (Quads)',    short: 'Đùi trước', icon: 'fa-person-running',                 svgKey: 'quads' },
+      8:  { name: 'Chân sau (Hamstrings)', short: 'Đùi sau',   icon: 'fa-shoe-prints',                    svgKey: 'hamstrings' },
+      9:  { name: 'Mông (Glutes)',         short: 'Mông',      icon: 'fa-fire-flame-curved',              svgKey: 'glutes' },
+      10: { name: 'Bắp chân (Calves)',     short: 'Bắp chân',  icon: 'fa-angles-up',                      svgKey: 'calves' },
+      11: { name: 'Toàn thân',             short: 'Toàn thân', icon: 'fa-person',                         svgKey: 'fullbody' }
+    };
+
+    // Biomechanical Primary (RED) & Secondary (BLUE) Muscle Map per Admin Exercise Code
+    const EXERCISE_MUSCLE_MAP = {
+      bt001: { primary: [1],  secondary: [3, 5],       equip: ['Ghế tạ, Thanh đòn, Đĩa tạ', 'Thanh đòn hoặc Tạ đôi'] },
+      bt002: { primary: [7],  secondary: [9, 8, 6],    equip: ['Rack Squat, Thanh đòn, Đĩa tạ', 'Thanh đòn, Đĩa tạ', 'Tạ đôi (không bắt buộc)'] },
+      bt003: { primary: [2],  secondary: [8, 9, 6, 7], equip: ['Thanh đòn, Đĩa tạ', 'Thanh đòn hoặc Tạ đôi'] },
+      bt004: { primary: [3],  secondary: [5, 6, 1],    equip: ['Thanh đòn hoặc Tạ đôi', 'Thanh đòn, Đĩa tạ'] },
+      bt005: { primary: [2],  secondary: [4, 3, 6],    equip: ['Xà đơn', 'Máy kéo cáp'] },
+      bt006: { primary: [4],  secondary: [3],          equip: ['Tạ đôi hoặc Thanh EZ', 'Thanh đòn hoặc Tạ đôi', 'Máy kéo cáp'] },
+      bt007: { primary: [5],  secondary: [1, 3],       equip: ['Ghế / Xà kép', 'Không cần'] },
+      bt008: { primary: [6],  secondary: [3, 9, 2],    equip: ['Thảm tập', 'Không cần', 'Thảm Yoga'] },
+      bt009: { primary: [9],  secondary: [7, 8, 6, 10],equip: ['Tạ đôi (không bắt buộc)', 'Không cần', 'Thanh đòn hoặc Tạ đôi'] },
+      bt010: { primary: [11], secondary: [7, 1, 6, 3], equip: ['Không cần', 'Không cần dụng cụ', 'Thảm tập'] },
+      bt011: { primary: [10], secondary: [8],          equip: ['Bậc thang hoặc Máy calf raise', 'Không cần', 'Tạ đôi (không bắt buộc)'] },
+      bt012: { primary: [8],  secondary: [9, 10],      equip: ['Máy Leg Curl', 'Tạ đôi (không bắt buộc)'] },
+      bt013: { primary: [11], secondary: [2, 6, 8, 3], equip: ['Thảm Yoga', 'Thảm tập', 'Không cần'] },
+      bt014: { primary: [2],  secondary: [4, 3],       equip: ['Máy kéo cáp', 'Xà đơn'] },
+      bt015: { primary: [11], secondary: [7, 8, 10, 9],equip: ['Máy chạy bộ', 'Không cần dụng cụ'] },
+      bt016: { primary: [11], secondary: [7, 6, 10],   equip: ['Không cần dụng cụ', 'Không cần', 'Thảm tập'] },
+      bt017: { primary: [6],  secondary: [7],          equip: ['Thảm tập', 'Thảm Yoga', 'Không cần'] },
+      bt018: { primary: [6],  secondary: [7, 9],       equip: ['Thảm tập', 'Thảm Yoga', 'Không cần'] }
+    };
+
+    const FALLBACK_SECONDARY_BY_PRIMARY = {
+      1: [3, 5], 2: [4, 3], 3: [5, 6], 4: [3], 5: [1, 3],
+      6: [2, 9], 7: [9, 8], 8: [9, 10], 9: [7, 8], 10: [8], 11: [6, 7, 1, 2]
+    };
+
+    const BW_EQUIPMENTS = new Set(['Không cần', 'Không cần dụng cụ', 'Thảm tập', 'Thảm Yoga', 'Xà đơn', 'Ghế / Xà kép']);
+
+    function getExerciseMuscleProfile(ex) {
+      const m = EXERCISE_MUSCLE_MAP[ex?.code];
+      if (m) return m;
+      const pid = Number(ex?.muscleGroupId) || 1;
+      return {
+        primary: [pid],
+        secondary: FALLBACK_SECONDARY_BY_PRIMARY[pid] || [],
+        equip: [ex?.equipment || 'Không cần']
+      };
+    }
+
+    function normalizeThreeGoals(goalsArr) {
+      const joined = (goalsArr || []).join(' ').toLowerCase();
+      const out = new Set();
+      if (joined.includes('giảm') || joined.includes('giam')) out.add('Giảm mỡ');
+      if (joined.includes('duy trì') || joined.includes('duy tri') || joined.includes('sức khỏe') || joined.includes('dẻo dai')) out.add('Duy trì');
+      if (joined.includes('tăng cơ') || joined.includes('tang co') || joined.includes('sức bền')) out.add('Tăng cơ');
+      if (!out.size) out.add('Duy trì');
+      return out;
+    }
 
     document.addEventListener('DOMContentLoaded', async () => {
       const mainEl = document.querySelector('main');
@@ -265,7 +465,7 @@
       const heroAv = document.getElementById('coach-hero-avatar');
       if (heroAv) heroAv.innerHTML = FlexUI.renderAvatarWithBadge(coachUser, { size: 'xl', darkSurface: true });
       if (coachUser.specialty) {
-        document.getElementById('coach-specialty').textContent = `Chuyên môn: ${coachUser.specialty} · Theo dõi học viên & biên soạn giáo án chuẩn.`;
+        document.getElementById('coach-specialty').textContent = `Chuyên môn: ${coachUser.specialty} · Biên soạn giáo án & thực đơn chuẩn từ danh mục Admin.`;
       }
       await loadCoachDashboard();
     });
@@ -291,6 +491,9 @@
       if (dash.ok) {
         students = dash.students || [];
         mealPlans = dash.mealPlans || [];
+        adminFoods = dash.adminFoods || [];
+        foodGroups = dash.foodGroups || [];
+        adminEquipments = dash.adminEquipments || [];
         document.getElementById('c-stat-students').textContent = students.length;
         document.getElementById('c-stat-plans').textContent = mealPlans.length;
         renderStudents();
@@ -303,15 +506,12 @@
         coachExercises = wk.workouts || [];
         muscleGroups = wk.muscleGroups || [];
         document.getElementById('c-stat-exercises').textContent = coachExercises.length;
-        document.getElementById('cex-muscle').innerHTML = muscleGroups.map(m =>
-          `<option value="${m.id}">${FlexUI.escapeHtml(m.name)}</option>`
-        ).join('');
         renderCoachExercises();
       }
     }
 
+    // ==================== TAB 1: STUDENTS ====================
     function renderStudents() {
-      const esc = FlexUI.escapeHtml;
       const box = document.getElementById('students-grid');
       if (!students.length) {
         box.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-10 text-center text-gray-400">Chưa có học viên nào đăng ký.</div>';
@@ -330,7 +530,6 @@
                 </div>
                 <span class="badge ${g.cls}">${g.label}</span>
               </div>
-
               <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-2.5 mb-3">
                 <div>
                   <div class="text-[10px] text-gray-400">Cân nặng</div>
@@ -345,7 +544,6 @@
                   <div class="text-sm font-extrabold text-amber-600">${st.tdee ? Math.round(st.tdee) : '--'}</div>
                 </div>
               </div>
-
               <div class="text-xs space-y-1.5 text-gray-600 mb-4">
                 <div class="flex justify-between">
                   <span>Hôm nay nạp / mục tiêu:</span>
@@ -365,7 +563,6 @@
                 </div>
               </div>
             </div>
-
             <button onclick="toggleAssignStudent(${st.id}, ${isMine ? 'false' : 'true'})"
               class="w-full py-2 rounded-xl text-xs font-bold transition ${isMine ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200' : 'bg-gray-900 text-white hover:bg-gray-800'}">
               ${isMine ? '<i class="fas fa-check-circle mr-1"></i>Đang phụ trách (Bấm để bỏ)' : '<i class="fas fa-user-plus mr-1"></i>Nhận theo dõi học viên này'}
@@ -380,11 +577,12 @@
       else FlexUI.toast(res.error, 'error');
     }
 
+    // ==================== TAB 2: CONSTRAINED MEAL PLAN BUILDER ====================
     function renderPlans() {
-      const esc = FlexUI.escapeHtml;
       document.getElementById('plans-grid').innerHTML = mealPlans.map(p => {
         const g = GOAL_LABELS[p.goalType] || GOAL_LABELS.DuyTri;
         const d = p.details || {};
+        const mac = d.macros || null;
         return `
           <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm flex flex-col justify-between">
             <div>
@@ -393,7 +591,13 @@
                 <span class="text-xs font-extrabold text-amber-600">${FlexUI.formatNumber(p.estimatedCalories)} kcal/ngày</span>
               </div>
               <h3 class="font-extrabold text-gray-900 mb-1">${esc(p.name)}</h3>
-              <p class="text-xs text-gray-500 mb-3">${esc(p.description || '')}</p>
+              <p class="text-xs text-gray-500 mb-2.5">${esc(p.description || '')}</p>
+              ${mac ? `
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold mb-2.5">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">P ${mac.protein}g</span>
+                  <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700">C ${mac.carb}g</span>
+                  <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700">F ${mac.fat}g</span>
+                </div>` : ''}
               <div class="space-y-1.5 text-xs bg-slate-50 rounded-xl p-3 mb-3">
                 ${d.Sang ? `<div><strong class="text-amber-700">Sáng:</strong> ${esc(d.Sang)}</div>` : ''}
                 ${d.Trua ? `<div><strong class="text-emerald-700">Trưa:</strong> ${esc(d.Trua)}</div>` : ''}
@@ -414,36 +618,219 @@
       }).join('');
     }
 
+    function matchLegacySlotTextToFoods(text) {
+      if (!text || !adminFoods.length) return [];
+      const lower = text.toLowerCase();
+      const matched = [];
+      adminFoods.forEach(f => {
+        const fname = f.name.toLowerCase();
+        const shortKey = fname.split('(')[0].split('/')[0].trim();
+        if (lower.includes(fname) || (shortKey.length >= 4 && lower.includes(shortKey))) {
+          if (!matched.some(x => x.foodId === f.id)) {
+            matched.push({ foodId: f.id, servings: 1 });
+          }
+        }
+      });
+      return matched.slice(0, 4);
+    }
+
     function openPlanModal(id = null) {
       const p = id ? mealPlans.find(x => x.id === id) : null;
       const d = p?.details || {};
-      document.getElementById('plan-modal-title').textContent = p ? 'Chỉnh sửa thực đơn gợi ý' : 'Tạo thực đơn gợi ý mới';
+
+      document.getElementById('plan-modal-title').textContent = p ? 'Chỉnh sửa thực đơn gợi ý (Chuẩn Admin)' : 'Tạo thực đơn gợi ý chuẩn Admin';
       document.getElementById('pl-id').value = p ? p.id : '';
       document.getElementById('pl-name').value = p ? p.name : '';
-      document.getElementById('pl-goal').value = p ? p.goalType : 'GiamCan';
-      document.getElementById('pl-kcal').value = p ? p.estimatedCalories : 1800;
       document.getElementById('pl-desc').value = p ? (p.description || '') : '';
-      document.getElementById('pl-sang').value = d.Sang || '';
-      document.getElementById('pl-trua').value = d.Trua || '';
-      document.getElementById('pl-phu').value = d.Phu || '';
-      document.getElementById('pl-toi').value = d.Toi || '';
       document.getElementById('pl-note').value = d.GhiChu || '';
+
+      // Populate Admin food group filter
+      const gSel = document.getElementById('pl-food-group-filter');
+      gSel.innerHTML = '<option value="0">Tất cả nhóm món ăn Admin</option>' +
+        foodGroups.map(g => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+      refreshAdminFoodDropdown();
+
+      // Hydrate structured items from DB (or smart-match legacy text plans)
+      planMealItems = { Sang: [], Trua: [], Phu: [], Toi: [] };
+      if (d.items && typeof d.items === 'object') {
+        ['Sang', 'Trua', 'Phu', 'Toi'].forEach(slot => {
+          (d.items[slot] || []).forEach(it => {
+            if (adminFoods.some(f => f.id === Number(it.foodId))) {
+              planMealItems[slot].push({ foodId: Number(it.foodId), servings: Number(it.servings) || 1 });
+            }
+          });
+        });
+      } else if (p) {
+        ['Sang', 'Trua', 'Phu', 'Toi'].forEach(slot => {
+          planMealItems[slot] = matchLegacySlotTextToFoods(d[slot] || '');
+        });
+      }
+
+      selectPlanGoal(p ? p.goalType : 'GiamCan');
+      switchPlanSlot('Sang');
+      recalcPlanTotals();
       document.getElementById('plan-modal').classList.remove('hidden');
     }
     function closePlanModal() { document.getElementById('plan-modal').classList.add('hidden'); }
 
+    function selectPlanGoal(goalKey) {
+      document.getElementById('pl-goal').value = goalKey;
+      document.querySelectorAll('.pl-goal-btn').forEach(btn => {
+        const active = btn.getAttribute('data-pl-goal') === goalKey;
+        btn.className = active
+          ? 'pl-goal-btn p-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-center transition shadow-sm'
+          : 'pl-goal-btn p-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-600 hover:border-slate-300 text-center transition';
+      });
+      recalcPlanTotals();
+    }
+
+    function refreshAdminFoodDropdown() {
+      const gid = Number(document.getElementById('pl-food-group-filter')?.value) || 0;
+      const list = gid > 0 ? adminFoods.filter(f => f.groupId === gid) : adminFoods;
+      const sel = document.getElementById('pl-food-select');
+      sel.innerHTML = list.length
+        ? list.map(f => `<option value="${f.id}">${esc(f.name)} (${esc(f.unit)} · ${Math.round(f.calories)} kcal)</option>`).join('')
+        : '<option value="">Không có món ăn nào trong nhóm này</option>';
+    }
+
+    function switchPlanSlot(slot) {
+      activePlanSlot = slot;
+      document.querySelectorAll('.pl-slot-tab').forEach(btn => {
+        const active = btn.getAttribute('data-slot') === slot;
+        btn.className = active
+          ? 'pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border-2 border-indigo-600 bg-indigo-600 text-white text-left transition shadow-sm'
+          : 'pl-slot-tab px-3 py-2 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700 hover:border-indigo-300 text-left transition';
+      });
+      renderActiveSlotList();
+    }
+
+    function addFoodToActiveSlot() {
+      const fid = Number(document.getElementById('pl-food-select')?.value) || 0;
+      const qty = Math.max(0.25, Math.min(10, parseFloat(document.getElementById('pl-food-qty')?.value) || 1));
+      if (!fid) { FlexUI.toast('Vui lòng chọn món ăn từ Danh mục Admin.', 'error'); return; }
+      const existing = planMealItems[activePlanSlot].find(x => x.foodId === fid);
+      if (existing) {
+        existing.servings = Math.round((existing.servings + qty) * 100) / 100;
+      } else {
+        planMealItems[activePlanSlot].push({ foodId: fid, servings: Math.round(qty * 100) / 100 });
+      }
+      document.getElementById('pl-food-qty').value = '1';
+      renderActiveSlotList();
+      recalcPlanTotals();
+    }
+
+    function updateSlotItemQty(slot, idx, delta) {
+      const item = planMealItems[slot]?.[idx];
+      if (!item) return;
+      const next = Math.round((item.servings + delta) * 100) / 100;
+      if (next < 0.25) {
+        planMealItems[slot].splice(idx, 1);
+      } else if (next <= 10) {
+        item.servings = next;
+      }
+      renderActiveSlotList();
+      recalcPlanTotals();
+    }
+
+    function removeSlotItem(slot, idx) {
+      planMealItems[slot]?.splice(idx, 1);
+      renderActiveSlotList();
+      recalcPlanTotals();
+    }
+
+    function renderActiveSlotList() {
+      const box = document.getElementById('pl-active-slot-list');
+      const items = planMealItems[activePlanSlot] || [];
+      const slotNames = { Sang: 'Bữa Sáng', Trua: 'Bữa Trưa', Phu: 'Bữa Phụ', Toi: 'Bữa Tối' };
+      if (!items.length) {
+        box.innerHTML = `<div class="text-center py-5 text-xs text-slate-400 bg-white rounded-xl border border-dashed border-slate-200">Chưa có món nào trong <strong>${slotNames[activePlanSlot]}</strong>. Chọn món từ danh mục Admin ở trên rồi bấm <strong>+ Thêm</strong>.</div>`;
+        return;
+      }
+      box.innerHTML = items.map((it, idx) => {
+        const f = adminFoods.find(x => x.id === it.foodId);
+        if (!f) return '';
+        const kcal = Math.round(f.calories * it.servings);
+        const pro = (f.protein * it.servings).toFixed(1);
+        const carb = (f.carb * it.servings).toFixed(1);
+        const fat = (f.fat * it.servings).toFixed(1);
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <img src="${esc(f.imageUrl)}" onerror="this.src='../assets/images/foods/default_food.png'" alt="" class="w-11 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
+              <div class="min-w-0">
+                <div class="font-bold text-xs text-slate-900 truncate">${esc(f.name)}</div>
+                <div class="text-[11px] text-slate-500">
+                  <strong class="text-amber-600">${kcal} kcal</strong> · P ${pro}g · C ${carb}g · F ${fat}g
+                  <span class="text-slate-400">(${it.servings} × ${esc(f.unit)})</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, -0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">−</button>
+              <span class="w-8 text-center text-xs font-extrabold text-slate-800">${it.servings}</span>
+              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, 0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">+</button>
+              <button type="button" onclick="removeSlotItem('${activePlanSlot}', ${idx})" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs ml-1"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function recalcPlanTotals() {
+      let totalKcal = 0, totalP = 0, totalC = 0, totalF = 0, totalCount = 0;
+      ['Sang', 'Trua', 'Phu', 'Toi'].forEach(slot => {
+        let sKcal = 0;
+        const list = planMealItems[slot] || [];
+        list.forEach(it => {
+          const f = adminFoods.find(x => x.id === it.foodId);
+          if (!f) return;
+          sKcal += f.calories * it.servings;
+          totalKcal += f.calories * it.servings;
+          totalP += f.protein * it.servings;
+          totalC += f.carb * it.servings;
+          totalF += f.fat * it.servings;
+          totalCount++;
+        });
+        const lbl = document.getElementById('slot-sum-' + slot);
+        if (lbl) lbl.textContent = `${list.length} món · ${Math.round(sKcal)} kcal`;
+      });
+
+      const rKcal = Math.round(totalKcal);
+      document.getElementById('pl-live-kcal').textContent = FlexUI.formatNumber(rKcal) + ' kcal';
+      document.getElementById('pl-live-p').textContent = totalP.toFixed(1) + 'g';
+      document.getElementById('pl-live-c').textContent = totalC.toFixed(1) + 'g';
+      document.getElementById('pl-live-f').textContent = totalF.toFixed(1) + 'g';
+
+      const goalKey = document.getElementById('pl-goal')?.value || 'DuyTri';
+      const g = GOAL_LABELS[goalKey] || GOAL_LABELS.DuyTri;
+      const badge = document.getElementById('pl-goal-fit-badge');
+      if (totalCount === 0) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-700 text-slate-300';
+        badge.textContent = 'Chưa chọn món nào';
+      } else if (rKcal >= g.minKcal && rKcal <= g.maxKcal) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-500 text-white';
+        badge.textContent = `✓ Chuẩn mức ${g.label} (${g.minKcal}–${g.maxKcal} kcal)`;
+      } else if (rKcal < g.minKcal) {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-950';
+        badge.textContent = `Thấp hơn khuyến nghị ${g.label} (${g.minKcal}–${g.maxKcal} kcal)`;
+      } else {
+        badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-500 text-white';
+        badge.textContent = `Cao hơn khuyến nghị ${g.label} (${g.minKcal}–${g.maxKcal} kcal)`;
+      }
+    }
+
     async function savePlan(e) {
       e.preventDefault();
+      const totalItems = ['Sang', 'Trua', 'Phu', 'Toi'].reduce((s, k) => s + (planMealItems[k]?.length || 0), 0);
+      if (totalItems === 0) {
+        FlexUI.toast('Vui lòng chọn ít nhất 1 món từ Danh mục Admin cho thực đơn!', 'error');
+        return;
+      }
       const res = await FlexAPI.post('/coach.php?action=save_meal_plan', {
         id: Number(document.getElementById('pl-id').value) || 0,
         name: document.getElementById('pl-name').value.trim(),
         goalType: document.getElementById('pl-goal').value,
-        estimatedCalories: Number(document.getElementById('pl-kcal').value),
         description: document.getElementById('pl-desc').value.trim(),
-        sang: document.getElementById('pl-sang').value.trim(),
-        trua: document.getElementById('pl-trua').value.trim(),
-        phu: document.getElementById('pl-phu').value.trim(),
-        toi: document.getElementById('pl-toi').value.trim(),
+        mealItems: planMealItems,
         ghiChu: document.getElementById('pl-note').value.trim()
       });
       if (res.ok) { FlexUI.toast(res.message, 'success'); closePlanModal(); loadCoachDashboard(); }
@@ -457,60 +844,215 @@
       else FlexUI.toast(res.error, 'error');
     }
 
+    // ==================== TAB 3: CONSTRAINED COACH EXERCISE AUTHORING ====================
     function renderCoachExercises() {
-      const esc = FlexUI.escapeHtml;
-      document.getElementById('coach-exercises-list').innerHTML = coachExercises.map(ex => `
-        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col justify-between">
+      document.getElementById('coach-exercises-list').innerHTML = coachExercises.map(ex => {
+        const prof = getExerciseMuscleProfile(ex);
+        const priId = prof.primary[0] || ex.muscleGroupId;
+        const priMeta = MUSCLE_META[priId] || { short: ex.muscleGroup, icon: 'fa-dumbbell' };
+        const secChips = (prof.secondary || []).slice(0, 3).map(sid => {
+          const m = MUSCLE_META[sid];
+          return m ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold"><i class="fas ${m.icon} text-[9px]"></i>${esc(m.short)}</span>` : '';
+        }).join('');
+        return `
+        <div class="bg-white rounded-2xl border border-gray-200 p-4 shadow-sm flex flex-col justify-between hover:border-indigo-300 transition">
           <div>
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <span class="badge bg-purple-100 text-purple-700">${esc(ex.muscleGroup)}</span>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 text-[11px] font-extrabold">
+                <i class="fas ${priMeta.icon} text-[10px]"></i>${esc(ex.muscleGroup)}
+              </span>
               <span class="badge bg-amber-100 text-amber-700">METs ${ex.mets}</span>
             </div>
-            <h4 class="font-bold text-gray-900 text-sm mb-1">${esc(ex.name)}</h4>
-            <p class="text-xs text-gray-500 line-clamp-2">${esc(ex.description || '')}</p>
+            <h4 class="font-extrabold text-gray-900 text-sm mb-1">${esc(ex.name)}</h4>
+            <p class="text-xs text-gray-500 line-clamp-2 mb-2">${esc(ex.description || '')}</p>
+            ${secChips ? `<div class="flex flex-wrap gap-1 mb-2">${secChips}</div>` : ''}
+            <div class="text-[11px] text-slate-400 truncate"><i class="fas fa-screwdriver-wrench mr-1"></i>${esc(ex.equipment)}</div>
           </div>
           <div class="flex justify-between items-center mt-3 pt-2.5 border-t border-gray-100 text-xs">
-            <span class="text-gray-400">${esc(ex.difficulty)}</span>
-            <button onclick="openCoachExModal(${ex.id})" class="text-indigo-600 hover:text-indigo-800 font-bold">
-              <i class="fas fa-pen mr-1"></i>Chỉnh sửa
+            <span class="text-gray-500 font-semibold">${esc(ex.difficulty)}</span>
+            <button onclick="openCoachExModal(${ex.id})" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
+              <i class="fas fa-pen mr-1"></i>Biên soạn
             </button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
+    }
+
+    function renderMuscleImpactBox(ex) {
+      const prof = getExerciseMuscleProfile(ex);
+      const priIds = prof.primary || [ex.muscleGroupId];
+      const secIds = prof.secondary || [];
+
+      document.getElementById('cex-muscle-svg').innerHTML = FlexMuscleMap.render(priIds, secIds);
+
+      const priHtml = priIds.map(id => {
+        const m = MUSCLE_META[id] || { name: ex.muscleGroup, icon: 'fa-dumbbell' };
+        return `<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-500 text-white text-xs font-extrabold shadow-sm">
+          <i class="fas ${m.icon}"></i>${esc(m.name)}
+        </span>`;
+      }).join('');
+
+      const secHtml = secIds.length
+        ? secIds.map(id => {
+            const m = MUSCLE_META[id];
+            return m ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-blue-50 text-blue-700 border border-blue-300 text-xs font-bold">
+              <i class="fas ${m.icon}"></i>${esc(m.name)}
+            </span>` : '';
+          }).join('')
+        : '<span class="text-xs text-slate-400">Bài tập cô lập (tập trung trực tiếp vào cơ chính)</span>';
+
+      document.getElementById('cex-muscle-chips').innerHTML = `
+        <div>
+          <div class="text-[11px] font-extrabold text-red-700 uppercase tracking-wide mb-1.5">
+            <i class="fas fa-circle text-[8px] mr-1"></i>Nhóm cơ chính (Tác động trực tiếp – Khóa theo Admin)
+          </div>
+          <div class="flex flex-wrap gap-1.5">${priHtml}</div>
+        </div>
+        <div>
+          <div class="text-[11px] font-extrabold text-blue-700 uppercase tracking-wide mb-1.5">
+            <i class="fas fa-circle text-[8px] mr-1"></i>Nhóm cơ phụ hỗ trợ (Tự động đề xuất)
+          </div>
+          <div class="flex flex-wrap gap-1.5">${secHtml}</div>
+        </div>`;
+    }
+
+    function populateEquipmentOptionsForExercise(ex) {
+      const prof = getExerciseMuscleProfile(ex);
+      const eqSel = document.getElementById('cex-equip');
+      const recommended = Array.from(new Set([ex.equipment, ...(prof.equip || [])].filter(Boolean)));
+      const others = adminEquipments.filter(eq => !recommended.includes(eq));
+
+      let html = `<optgroup label="Dụng cụ phù hợp nhất cho bài tập này">`;
+      html += recommended.map(eq => `<option value="${esc(eq)}">${esc(eq)}</option>`).join('');
+      html += `</optgroup>`;
+      if (others.length) {
+        html += `<optgroup label="Dụng cụ chuẩn khác từ Admin">`;
+        html += others.map(eq => `<option value="${esc(eq)}">${esc(eq)}</option>`).join('');
+        html += `</optgroup>`;
+      }
+      eqSel.innerHTML = html;
+      eqSel.value = ex.equipment || recommended[0] || '';
+      syncBodyweightFromEquip();
+    }
+
+    function syncBodyweightFromEquip() {
+      const eq = document.getElementById('cex-equip')?.value || '';
+      const isBw = BW_EQUIPMENTS.has(eq);
+      const badge = document.getElementById('cex-bw-badge');
+      if (!badge) return;
+      if (isBw) {
+        badge.className = 'px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 text-xs font-extrabold text-center';
+        badge.innerHTML = '<i class="fas fa-person mr-1"></i>Bodyweight (Trọng lượng cơ thể)';
+      } else {
+        badge.className = 'px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 text-xs font-extrabold text-center';
+        badge.innerHTML = '<i class="fas fa-dumbbell mr-1"></i>Có tạ / Máy tập';
+      }
+    }
+
+    function renderExGoalButtons() {
+      document.querySelectorAll('.cex-goal-btn').forEach(btn => {
+        const g = btn.getAttribute('data-cex-goal');
+        const active = selectedExGoals.has(g);
+        btn.className = active
+          ? 'cex-goal-btn py-2 px-2 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 text-xs font-extrabold transition shadow-sm'
+          : 'cex-goal-btn py-2 px-2 rounded-xl border-2 border-slate-200 bg-white text-slate-500 hover:border-slate-300 text-xs font-bold transition';
+      });
+    }
+
+    function toggleExGoal(goal) {
+      if (selectedExGoals.has(goal)) {
+        if (selectedExGoals.size <= 1) {
+          FlexUI.toast('Cần chọn ít nhất 1 hướng mục tiêu.', 'info');
+          return;
+        }
+        selectedExGoals.delete(goal);
+      } else {
+        selectedExGoals.add(goal);
+      }
+      renderExGoalButtons();
+    }
+
+    function onSelectAdminExercise(exId) {
+      const ex = coachExercises.find(x => x.id === exId) || coachExercises[0];
+      if (!ex) return;
+
+      document.getElementById('cex-id').value = ex.id;
+      document.getElementById('cex-muscle-id').value = ex.muscleGroupId;
+      document.getElementById('cex-select').value = ex.id;
+
+      // Auto-populate muscle impact diagram (Red Primary + Blue Secondary)
+      renderMuscleImpactBox(ex);
+
+      // Constrain equipment dropdown
+      populateEquipmentOptionsForExercise(ex);
+
+      // Bound METs cleanly around Admin baseline
+      const baseMets = Number(ex.mets) || 5.0;
+      const minM = Math.max(1.5, Math.round((baseMets - 1.5) * 10) / 10);
+      const maxM = Math.min(15.0, Math.round((baseMets + 1.5) * 10) / 10);
+      const metsInp = document.getElementById('cex-mets');
+      metsInp.min = minM;
+      metsInp.max = maxM;
+      metsInp.value = baseMets;
+      document.getElementById('cex-mets-range').textContent = `(${minM}–${maxM})`;
+
+      document.getElementById('cex-diff').value = ex.difficulty || 'Trung bình';
+      selectedExGoals = normalizeThreeGoals(ex.goals);
+      renderExGoalButtons();
+
+      document.getElementById('cex-desc').value = ex.description || '';
+      document.getElementById('cex-steps').value = (ex.instructions || []).join('\n');
+      document.getElementById('cex-tips').value = ex.tips || '';
     }
 
     function openCoachExModal(id = null) {
-      const ex = id ? coachExercises.find(x => x.id === id) : null;
-      document.getElementById('cex-id').value = ex ? ex.id : '';
-      document.getElementById('cex-name').value = ex ? ex.name : '';
-      document.getElementById('cex-muscle').value = ex ? ex.muscleGroupId : (muscleGroups[0]?.id || 1);
-      document.getElementById('cex-mets').value = ex ? ex.mets : 5.5;
-      document.getElementById('cex-diff').value = ex ? ex.difficulty : 'Trung bình';
-      document.getElementById('cex-bw').checked = ex ? !!ex.isBodyweight : false;
-      document.getElementById('cex-equip').value = ex ? ex.equipment : '';
-      document.getElementById('cex-goals').value = ex ? (ex.goals || []).join(', ') : 'Tăng cơ';
-      document.getElementById('cex-steps').value = ex ? (ex.instructions || []).join('\n') : '';
-      document.getElementById('cex-tips').value = ex ? ex.tips : '';
+      if (!coachExercises.length) {
+        FlexUI.toast('Danh mục bài tập từ Admin đang trống.', 'error');
+        return;
+      }
+      // Build grouped dropdown strictly from Admin's exercise catalog
+      const byGroup = new Map();
+      coachExercises.forEach(ex => {
+        if (!byGroup.has(ex.muscleGroup)) byGroup.set(ex.muscleGroup, []);
+        byGroup.get(ex.muscleGroup).push(ex);
+      });
+      let optHtml = '';
+      byGroup.forEach((items, groupName) => {
+        optHtml += `<optgroup label="${esc(groupName)}">`;
+        optHtml += items.map(x => `<option value="${x.id}">${esc(x.name)} (METs ${x.mets})</option>`).join('');
+        optHtml += `</optgroup>`;
+      });
+      document.getElementById('cex-select').innerHTML = optHtml;
+
+      const targetId = id || coachExercises[0].id;
+      onSelectAdminExercise(targetId);
       document.getElementById('cex-modal').classList.remove('hidden');
     }
     function closeCoachExModal() { document.getElementById('cex-modal').classList.add('hidden'); }
 
     async function saveCoachEx(e) {
       e.preventDefault();
-      const id = document.getElementById('cex-id').value;
+      const id = Number(document.getElementById('cex-id').value);
+      const ex = coachExercises.find(x => x.id === id);
+      if (!ex) { FlexUI.toast('Vui lòng chọn bài tập hợp lệ từ danh mục Admin.', 'error'); return; }
+      if (!selectedExGoals.size) { FlexUI.toast('Vui lòng chọn ít nhất 1 hướng mục tiêu.', 'error'); return; }
+
+      const eq = document.getElementById('cex-equip').value;
       const payload = {
-        id: id ? Number(id) : undefined,
-        name: document.getElementById('cex-name').value.trim(),
-        muscleGroupId: Number(document.getElementById('cex-muscle').value),
+        id,
+        name: ex.name,
+        muscleGroupId: ex.muscleGroupId,
         mets: parseFloat(document.getElementById('cex-mets').value),
         difficulty: document.getElementById('cex-diff').value,
-        isBodyweight: document.getElementById('cex-bw').checked,
-        equipment: document.getElementById('cex-equip').value.trim(),
-        goals: document.getElementById('cex-goals').value.trim(),
+        isBodyweight: BW_EQUIPMENTS.has(eq),
+        equipment: eq,
+        goals: Array.from(selectedExGoals),
+        description: document.getElementById('cex-desc').value.trim(),
         instructions: document.getElementById('cex-steps').value.trim(),
         tips: document.getElementById('cex-tips').value.trim(),
         active: true
       };
-      const res = id ? await FlexAPI.put('/workouts.php', payload) : await FlexAPI.post('/workouts.php', payload);
+      const res = await FlexAPI.put('/workouts.php', payload);
       if (res.ok) { FlexUI.toast(res.message, 'success'); closeCoachExModal(); loadCoachDashboard(); }
       else FlexUI.toast(res.error, 'error');
     }

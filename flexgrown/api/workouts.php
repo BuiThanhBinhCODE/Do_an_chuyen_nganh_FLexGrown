@@ -100,6 +100,9 @@ $actor = fg_require_role(['admin', 'coach'], $pdo);
 $body = read_json_body();
 
 if ($method === 'POST') {
+    if ($actor['role'] !== 'admin') {
+        json_error('Chỉ Quản trị viên (Admin) mới được thêm bài tập gốc mới. Coach vui lòng chọn bài tập từ danh mục Admin để biên soạn!', 403);
+    }
     $name = trim((string)($body['name'] ?? ''));
     $muscleGroupId = (int)($body['muscleGroupId'] ?? 0);
     $mets = (float)($body['mets'] ?? 0);
@@ -143,26 +146,77 @@ if ($method === 'PUT') {
     $id = (int)($body['id'] ?? ($_GET['id'] ?? 0));
     if ($id <= 0) json_error('Thiếu mã bài tập cần cập nhật.', 422);
 
-    $name = trim((string)($body['name'] ?? ''));
-    $muscleGroupId = (int)($body['muscleGroupId'] ?? 0);
-    $mets = (float)($body['mets'] ?? 0);
+    $existingStmt = $pdo->prepare('SELECT * FROM Bai_Tap WHERE Ma_Bai_Tap = ? LIMIT 1');
+    $existingStmt->execute([$id]);
+    $existing = $existingStmt->fetch();
+    if (!$existing) json_error('Không tìm thấy bài tập này trong danh mục chuẩn của Admin.', 404);
+
+    $isCoachOnly = ($actor['role'] === 'coach');
+
+    // Coach cannot rename master exercise or change its primary muscle group (strictly bound to Admin catalog)
+    $name = $isCoachOnly ? (string)$existing['Ten_Bai_Tap'] : trim((string)($body['name'] ?? ''));
+    $muscleGroupId = $isCoachOnly ? (int)$existing['Ma_Nhom_Co'] : (int)($body['muscleGroupId'] ?? 0);
+    $baseMets = (float)$existing['Chi_So_METs'];
+    $mets = (float)($body['mets'] ?? $baseMets);
     if ($name === '' || $muscleGroupId <= 0 || $mets <= 0) {
         json_error('Tên bài tập, Nhóm cơ và METs (> 0) không hợp lệ.', 422);
     }
+    if ($isCoachOnly) {
+        $minMets = max(1.5, round($baseMets - 1.5, 1));
+        $maxMets = min(15.0, round($baseMets + 1.5, 1));
+        if ($mets < $minMets || $mets > $maxMets) {
+            json_error("Chỉ số METs của bài tập này phải nằm trong khoảng ràng buộc {$minMets} – {$maxMets} (chuẩn Admin: {$baseMets}).", 422);
+        }
+    }
 
-    $difficulty = (string)($body['difficulty'] ?? 'Trung bình');
-    $equipment = trim((string)($body['equipment'] ?? 'Không cần'));
-    $goals = is_array($body['goals'] ?? null) ? implode(', ', $body['goals']) : trim((string)($body['goals'] ?? 'Tăng cơ'));
-    $ageGroups = is_array($body['ageGroups'] ?? null) ? implode(',', $body['ageGroups']) : trim((string)($body['ageGroups'] ?? '16-25,26-35,36-50'));
-    $isBodyweight = !empty($body['isBodyweight']) ? 1 : 0;
-    $description = trim((string)($body['description'] ?? ''));
+    $difficulty = (string)($body['difficulty'] ?? $existing['Do_Kho']);
+    if (!in_array($difficulty, ['Dễ', 'Trung bình', 'Khó'], true)) {
+        $difficulty = 'Trung bình';
+    }
+
+    $equipment = trim((string)($body['equipment'] ?? $existing['Dung_Cu']));
+    if ($isCoachOnly) {
+        // Validate equipment against Admin catalog options
+        $validEqRows = $pdo->query('SELECT DISTINCT Dung_Cu FROM Bai_Tap WHERE Trang_Thai = 1 AND Dung_Cu IS NOT NULL AND Dung_Cu <> ""')->fetchAll(PDO::FETCH_COLUMN);
+        $allowedEq = array_unique(array_merge(
+            array_map('trim', $validEqRows),
+            ['Không cần', 'Không cần dụng cụ', 'Thảm tập', 'Thảm Yoga', 'Xà đơn', 'Ghế / Xà kép', 'Tạ đôi (không bắt buộc)', 'Thanh đòn hoặc Tạ đôi', 'Tạ đôi hoặc Thanh EZ', 'Ghế tạ, Thanh đòn, Đĩa tạ', 'Rack Squat, Thanh đòn, Đĩa tạ', 'Thanh đòn, Đĩa tạ', 'Máy kéo cáp', 'Máy Leg Curl', 'Máy chạy bộ', 'Bậc thang hoặc Máy calf raise']
+        ));
+        if ($equipment === '' || !in_array($equipment, $allowedEq, true)) {
+            json_error('Dụng cụ phải được chọn từ danh sách tùy chọn chuẩn do Admin cung cấp.', 422);
+        }
+        $bwEquipSet = ['Không cần', 'Không cần dụng cụ', 'Thảm tập', 'Thảm Yoga', 'Xà đơn', 'Ghế / Xà kép'];
+        $isBodyweight = in_array($equipment, $bwEquipSet, true) ? 1 : ((int)$existing['La_Bodyweight']);
+    } else {
+        $isBodyweight = !empty($body['isBodyweight']) ? 1 : 0;
+    }
+
+    // Goals: strictly enforce 3 core directions for Coach (Giảm mỡ / Duy trì / Tăng cơ)
+    $rawGoals = is_array($body['goals'] ?? null)
+        ? $body['goals']
+        : array_values(array_filter(array_map('trim', explode(',', (string)($body['goals'] ?? '')))));
+    if ($isCoachOnly) {
+        $allowedGoals = ['Giảm mỡ', 'Duy trì', 'Tăng cơ'];
+        $filteredGoals = array_values(array_intersect($allowedGoals, $rawGoals));
+        if (!$filteredGoals) {
+            json_error('Vui lòng chọn ít nhất 1 trong 3 hướng mục tiêu chuẩn: Giảm mỡ, Duy trì, Tăng cơ.', 422);
+        }
+        $goals = implode(', ', $filteredGoals);
+    } else {
+        $goals = $rawGoals ? implode(', ', $rawGoals) : 'Tăng cơ';
+    }
+
+    $ageGroups = is_array($body['ageGroups'] ?? null)
+        ? implode(',', $body['ageGroups'])
+        : trim((string)($body['ageGroups'] ?? ($existing['Nhom_Do_Tuoi'] ?: '16-25,26-35,36-50')));
+    $description = trim((string)($body['description'] ?? ($existing['Mo_Ta'] ?? '')));
     $instructions = $body['instructions'] ?? [];
     if (is_string($instructions)) {
         $instructions = array_values(array_filter(array_map('trim', explode("\n", $instructions))));
     }
     $tips = trim((string)($body['tips'] ?? ''));
-    $thumbnail = trim((string)($body['thumbnail'] ?? ''));
-    $active = isset($body['active']) ? ($body['active'] ? 1 : 0) : 1;
+    $thumbnail = $isCoachOnly ? '' : trim((string)($body['thumbnail'] ?? ''));
+    $active = $isCoachOnly ? (int)$existing['Trang_Thai'] : (isset($body['active']) ? ($body['active'] ? 1 : 0) : 1);
 
     $stmt = $pdo->prepare(
         'UPDATE Bai_Tap
@@ -178,11 +232,14 @@ if ($method === 'PUT') {
         $description, json_encode($instructions, JSON_UNESCAPED_UNICODE), $tips, $thumbnail, $active, $id,
     ]);
 
-    fg_log_activity($pdo, $actor, 'coach', 'coach_update_exercise', "Cập nhật bài tập chuyên môn: {$name} (METs {$mets})");
-    json_ok(['message' => 'Đã cập nhật bài tập thành công!']);
+    fg_log_activity($pdo, $actor, 'coach', 'coach_update_exercise', "Biên soạn chuẩn hóa bài tập: {$name} (METs {$mets} · {$goals})");
+    json_ok(['message' => 'Đã cập nhật biên soạn bài tập chuẩn thành công!']);
 }
 
 if ($method === 'DELETE') {
+    if ($actor['role'] !== 'admin') {
+        json_error('Chỉ Quản trị viên (Admin) mới có quyền xóa/ẩn bài tập khỏi danh mục chuẩn.', 403);
+    }
     $id = (int)($_GET['id'] ?? ($body['id'] ?? 0));
     if ($id <= 0) json_error('Thiếu mã bài tập cần xóa.', 422);
 
