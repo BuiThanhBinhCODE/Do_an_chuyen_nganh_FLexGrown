@@ -135,7 +135,7 @@ function fg_extract_uploaded_image_input(): array {
  */
 function fg_call_gemini_json(array $parts, float $temperature = 0.25, int $maxOutputTokens = 1000): array {
     $apiKey = fg_env('GEMINI_API_KEY', '');
-    $model = fg_env('GEMINI_MODEL', 'gemini-2.5-flash');
+    $model = fg_env('GEMINI_MODEL', 'gemini-3-flash-preview');
     $mode = strtolower(fg_env('GEMINI_API_MODE', 'auto'));
 
     if ($apiKey === '') {
@@ -193,7 +193,7 @@ function fg_call_gemini_json(array $parts, float $temperature = 0.25, int $maxOu
         return $res;
     };
 
-    $modelsToTry = array_values(array_unique([$model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
+    $modelsToTry = array_values(array_unique([$model, 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
     $usedModel = $model;
     $res = ['raw' => false, 'err' => '', 'code' => 0];
     foreach ($modelsToTry as $candidateModel) {
@@ -223,7 +223,7 @@ function fg_call_gemini_json(array $parts, float $temperature = 0.25, int $maxOu
             json_error('API Key AI trong `.env` không hợp lệ hoặc chưa kích hoạt' . ($apiErrMsg ? " ({$apiErrMsg})" : '') . '.', $res['code']);
         }
         if ($res['code'] === 404) {
-            json_error("Model AI `{$usedModel}` không khả dụng. Hãy đặt `GEMINI_MODEL=gemini-2.5-flash` trong `.env`.", 404);
+            json_error("Model AI `{$usedModel}` không khả dụng. Hãy đặt `GEMINI_MODEL=gemini-3-flash-preview` trong `.env`.", 404);
         }
         if ($res['code'] === 429) {
             json_error('AI đang tạm chạm giới hạn miễn phí (Free Tier). Vui lòng đợi 30–60 giây rồi thử lại.', 429);

@@ -67,7 +67,7 @@ try {
 }
 
 $apiKey = fg_env('GEMINI_API_KEY', '');
-$model = fg_env('GEMINI_MODEL', 'gemini-2.5-flash');
+$model = fg_env('GEMINI_MODEL', 'gemini-3-flash-preview');
 $mode = strtolower(fg_env('GEMINI_API_MODE', 'auto'));
 
 if ($apiKey === '') {
@@ -179,7 +179,7 @@ function fg_call_gemini(string $apiKey, string $model, string $mode, array $payl
     return $res;
 }
 
-$modelsToTry = array_values(array_unique([$model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
+$modelsToTry = array_values(array_unique([$model, 'gemini-3-flash-preview', 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
 $usedModel = $model;
 $res = ['ok' => false, 'status' => 0, 'raw' => false, 'curlError' => ''];
 foreach ($modelsToTry as $candidateModel) {
@@ -198,7 +198,7 @@ if ($res['status'] < 200 || $res['status'] >= 300) {
         json_error('API Key trong `.env` không hợp lệ hoặc chưa được cấp quyền' . ($apiErrMsg ? " ({$apiErrMsg})" : '') . '. Hãy kiểm tra lại key tại https://aistudio.google.com/apikey.', $res['status']);
     }
     if ($res['status'] === 404) {
-        json_error("Model AI `{$usedModel}` không khả dụng trên tài khoản này. Hãy đặt `GEMINI_MODEL=gemini-2.5-flash` trong `.env`.", 404);
+        json_error("Model AI `{$usedModel}` không khả dụng trên tài khoản này. Hãy đặt `GEMINI_MODEL=gemini-3-flash-preview` trong `.env`.", 404);
     }
     if ($res['status'] === 429) {
         json_error('API AI đang chạm giới hạn miễn phí (Free Tier rate limit). Vui lòng đợi khoảng 30–60 giây rồi thử lại nhé!', 429);
