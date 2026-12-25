@@ -7,6 +7,7 @@ require_once __DIR__ . '/bootstrap.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
+fg_verify_csrf_origin();
 $pdo = fg_db();
 $user = fg_require_auth($pdo);
 $uid = $user['id'];
@@ -27,11 +28,16 @@ if ($method === 'GET') {
         $bio['gender'] = $user['gender'] === 'Nữ' ? 'female' : 'male';
     }
 
+    // Return the 60 MOST RECENT records sorted chronologically (fixes ASC LIMIT 60 dropping newer weights!)
     $hStmt = $pdo->prepare(
-        'SELECT DATE(Ngay_Cap_Nhat) AS date, Can_Nang_Kg AS weight, BMI AS bmi, TDEE AS tdee
-         FROM Ho_So_Sinh_Trac_Hoc
-         WHERE Ma_Nguoi_Dung = ?
-         ORDER BY Ngay_Cap_Nhat ASC LIMIT 60'
+        'SELECT date, weight, bmi, tdee FROM (
+             SELECT Ma_Ho_So, Ngay_Cap_Nhat, DATE(Ngay_Cap_Nhat) AS date, Can_Nang_Kg AS weight, BMI AS bmi, TDEE AS tdee
+             FROM Ho_So_Sinh_Trac_Hoc
+             WHERE Ma_Nguoi_Dung = ?
+             ORDER BY Ngay_Cap_Nhat DESC, Ma_Ho_So DESC
+             LIMIT 60
+         ) latest
+         ORDER BY latest.Ngay_Cap_Nhat ASC, latest.Ma_Ho_So ASC'
     );
     $hStmt->execute([$uid]);
     $history = $hStmt->fetchAll();
@@ -75,20 +81,57 @@ if ($method === 'POST' && $action === 'save_bio') {
     if ($errors) json_error($errors[0], 422, ['errors' => $errors]);
 
     $dbGender = ($gender === 'female' || $gender === 'Nữ') ? 'Nữ' : 'Nam';
+    $bmrFormula = in_array((string)($body['bmrFormula'] ?? 'mifflin'), ['mifflin', 'harris', 'katch'], true)
+        ? (string)$body['bmrFormula'] : 'mifflin';
+    $bodyFatPct = isset($body['bodyFatPct']) && $body['bodyFatPct'] !== '' ? (float)$body['bodyFatPct'] : null;
+
     $calc = fg_calc_biometrics($dbGender, $age, $height, $weight, $activityLevel);
+    if ($bmrFormula === 'harris') {
+        $isMale = ($dbGender === 'Nam');
+        $calc['bmr'] = round($isMale
+            ? (88.362 + 13.397 * $weight + 4.799 * $height - 5.677 * $age)
+            : (447.593 + 9.247 * $weight + 3.098 * $height - 4.330 * $age));
+        $calc['tdee'] = round($calc['bmr'] * $calc['palFactor']);
+    } elseif ($bmrFormula === 'katch' && $bodyFatPct !== null && $bodyFatPct >= 3 && $bodyFatPct <= 60) {
+        $calc['bmr'] = round(370 + 21.6 * ($weight * (1 - $bodyFatPct / 100.0)));
+        $calc['tdee'] = round($calc['bmr'] * $calc['palFactor']);
+    }
 
     $pdo->prepare('UPDATE Nguoi_Dung SET Gioi_Tinh = ? WHERE Ma_Nguoi_Dung = ?')->execute([$dbGender, $uid]);
 
-    $ins = $pdo->prepare(
-        'INSERT INTO Ho_So_Sinh_Trac_Hoc
-         (Ma_Nguoi_Dung, Tuoi, Chieu_Cao_Cm, Can_Nang_Kg, Muc_Do_Van_Dong, He_So_Van_Dong, BMI, Phan_Loai_BMI, BMR, TDEE, Nuoc_Muc_Tieu_Ml)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+    // Avoid polluting weightHistory with duplicate identical rows saved on the exact same day
+    $todayExisting = $pdo->prepare(
+        'SELECT Ma_Ho_So FROM Ho_So_Sinh_Trac_Hoc
+         WHERE Ma_Nguoi_Dung = ? AND DATE(Ngay_Cap_Nhat) = CURDATE()
+         ORDER BY Ma_Ho_So DESC LIMIT 1'
     );
-    $ins->execute([
-        $uid, $age, $height, $weight, $activityLevel,
-        $calc['palFactor'], $calc['bmi'], $calc['bmiLabel'],
-        $calc['bmr'], $calc['tdee'], $calc['waterMl'],
-    ]);
+    $todayExisting->execute([$uid]);
+    $existingId = (int)($todayExisting->fetchColumn() ?: 0);
+
+    if ($existingId > 0) {
+        $pdo->prepare(
+            'UPDATE Ho_So_Sinh_Trac_Hoc
+             SET Ngay_Cap_Nhat = NOW(), Tuoi = ?, Chieu_Cao_Cm = ?, Can_Nang_Kg = ?,
+                 Muc_Do_Van_Dong = ?, He_So_Van_Dong = ?, BMI = ?, Phan_Loai_BMI = ?,
+                 BMR = ?, TDEE = ?, Nuoc_Muc_Tieu_Ml = ?
+             WHERE Ma_Ho_So = ?'
+        )->execute([
+            $age, $height, $weight, $activityLevel,
+            $calc['palFactor'], $calc['bmi'], $calc['bmiLabel'],
+            $calc['bmr'], $calc['tdee'], $calc['waterMl'], $existingId,
+        ]);
+    } else {
+        $ins = $pdo->prepare(
+            'INSERT INTO Ho_So_Sinh_Trac_Hoc
+             (Ma_Nguoi_Dung, Tuoi, Chieu_Cao_Cm, Can_Nang_Kg, Muc_Do_Van_Dong, He_So_Van_Dong, BMI, Phan_Loai_BMI, BMR, TDEE, Nuoc_Muc_Tieu_Ml)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        $ins->execute([
+            $uid, $age, $height, $weight, $activityLevel,
+            $calc['palFactor'], $calc['bmi'], $calc['bmiLabel'],
+            $calc['bmr'], $calc['tdee'], $calc['waterMl'],
+        ]);
+    }
 
     // Keep today's daily tracking summary synced
     fg_recalc_daily_summary($pdo, $uid, date('Y-m-d'));
@@ -141,6 +184,17 @@ if ($method === 'POST' && $action === 'save_goal') {
 
     $bmr = (float)$bio['BMR'];
     $tdee = (float)$bio['TDEE'];
+    $curWeight = (float)$bio['Can_Nang_Kg'];
+
+    // Cross-field goal sanity validation
+    if ($goalType === 'GiamCan' && $targetWeight >= $curWeight) {
+        json_error("Bạn đang chọn mục tiêu Giảm mỡ nên cân nặng mong muốn phải nhỏ hơn cân nặng hiện tại ({$curWeight} kg).", 422);
+    }
+    if ($goalType === 'TangCo' && $targetWeight < $curWeight) {
+        json_error("Bạn đang chọn mục tiêu Tăng cơ nên cân nặng mong muốn phải lớn hơn hoặc bằng cân nặng hiện tại ({$curWeight} kg).", 422);
+    }
+
+    $rate = max(0.0, min(1.0, $rate));
     $deltaDaily = round(($rate * 7700.0) / 7.0); // 1 kg ~ 7700 kcal
 
     $warning = null;

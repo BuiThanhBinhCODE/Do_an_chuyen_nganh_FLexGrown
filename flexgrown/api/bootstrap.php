@@ -25,13 +25,6 @@ function fg_load_env_file(string $path): array {
 
 define('FG_ROOT', dirname(__DIR__));
 $FG_ENV = fg_load_env_file(FG_ROOT . DIRECTORY_SEPARATOR . '.env');
-// Fallback silently to server/.env ONLY if GEMINI_API_KEY in root .env is empty
-if (empty($FG_ENV['GEMINI_API_KEY'])) {
-    $legacyEnv = fg_load_env_file(FG_ROOT . DIRECTORY_SEPARATOR . 'server' . DIRECTORY_SEPARATOR . '.env');
-    if (!empty($legacyEnv['GEMINI_API_KEY'])) {
-        $FG_ENV['GEMINI_API_KEY'] = $legacyEnv['GEMINI_API_KEY'];
-    }
-}
 
 date_default_timezone_set($FG_ENV['APP_TIMEZONE'] ?? 'Asia/Ho_Chi_Minh');
 
@@ -40,6 +33,46 @@ function fg_env(string $key, string $default = ''): string {
     if (isset($FG_ENV[$key]) && $FG_ENV[$key] !== '') return $FG_ENV[$key];
     $sys = getenv($key);
     return ($sys !== false && $sys !== '') ? (string)$sys : $default;
+}
+
+function fg_is_local_env(): bool {
+    return strtolower(fg_env('APP_ENV', 'production')) === 'local';
+}
+
+function fg_is_https(): bool {
+    if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') {
+        return true;
+    }
+    $fwdProto = strtolower(trim(explode(',', (string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))[0]));
+    if ($fwdProto === 'https') {
+        return true;
+    }
+    $fwdSsl = strtolower(trim((string)($_SERVER['HTTP_X_FORWARDED_SSL'] ?? '')));
+    if ($fwdSsl === 'on' || $fwdSsl === '1') {
+        return true;
+    }
+    if (!empty($_SERVER['HTTP_CF_VISITOR']) && str_contains((string)$_SERVER['HTTP_CF_VISITOR'], '"https"')) {
+        return true;
+    }
+    return (int)($_SERVER['SERVER_PORT'] ?? 0) === 443;
+}
+
+function fg_verify_csrf_origin(): void {
+    $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+    if (in_array($method, ['GET', 'HEAD', 'OPTIONS'], true)) return;
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? ''));
+    if ($host === '') return;
+    $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+    $referer = (string)($_SERVER['HTTP_REFERER'] ?? '');
+    $checkUrl = $origin !== '' ? $origin : $referer;
+    if ($checkUrl === '') return;
+    $parsedHost = strtolower((string)parse_url($checkUrl, PHP_URL_HOST));
+    $parsedPort = parse_url($checkUrl, PHP_URL_PORT);
+    $expectedHostOnly = strtolower((string)preg_replace('/:\d+$/', '', $host));
+    $fullParsed = $parsedPort ? ($parsedHost . ':' . $parsedPort) : $parsedHost;
+    if ($parsedHost !== $expectedHostOnly && $fullParsed !== $host) {
+        json_error('Yêu cầu bị từ chối do nguồn gốc (Origin/CSRF) không hợp lệ.', 403, ['code' => 'CSRF_ORIGIN_MISMATCH']);
+    }
 }
 
 // Start JSON API headers & secure session
@@ -53,7 +86,7 @@ if (PHP_SAPI !== 'cli' && session_status() === PHP_SESSION_NONE) {
     if (!$savePath || !is_writable($savePath)) {
         session_save_path(sys_get_temp_dir());
     }
-    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    $isHttps = fg_is_https();
     session_name('FLEXGROWN_SID');
     session_set_cookie_params([
         'lifetime' => 86400 * 7,
@@ -102,18 +135,36 @@ function fg_db(): PDO {
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
             PDO::ATTR_EMULATE_PREPARES   => false,
         ]);
+        // Synchronize MySQL session timezone with PHP Asia/Ho_Chi_Minh (+07:00)
+        @$pdo->exec("SET time_zone = '+07:00'");
         return $pdo;
     } catch (PDOException $e) {
-        $msg = 'Không kết nối được cơ sở dữ liệu MySQL (`' . $name . '`). Hãy kiểm tra WampServer đã bật (icon màu xanh) và đã import file `database/database_flexgrown.sql` vào phpMyAdmin.';
-        json_error($msg, 503, ['code' => 'DB_UNAVAILABLE', 'detail' => fg_env('APP_ENV') === 'local' ? $e->getMessage() : null]);
+        if (fg_is_local_env()) {
+            $msg = 'Không kết nối được cơ sở dữ liệu MySQL (`' . $name . '`). Hãy kiểm tra WampServer đã bật (icon màu xanh) và đã import file `database/database_flexgrown.sql` vào phpMyAdmin.';
+            json_error($msg, 503, ['code' => 'DB_UNAVAILABLE', 'detail' => $e->getMessage()]);
+        }
+        json_error('Hệ thống đang tạm gián đoạn kết nối dữ liệu. Vui lòng thử lại sau ít phút.', 503, ['code' => 'DB_UNAVAILABLE']);
     }
 }
+
+define('FG_SCHEMA_VERSION', '2026_v5_r2');
 
 // Auto-migrate account settings, body measurements, progress photos & email verification tables
 function fg_ensure_account_schema(PDO $pdo): void {
     static $done = false;
     if ($done) return;
     $done = true;
+
+    // Fast path: 1 indexed primary-key lookup instead of ~30 DDL/metadata queries per request
+    try {
+        $ver = $pdo->query("SELECT `schema_version` FROM `fg_schema_meta` WHERE `id` = 1 LIMIT 1")->fetchColumn();
+        if ($ver === FG_SCHEMA_VERSION) {
+            return;
+        }
+    } catch (Throwable $e) {
+        // Table fg_schema_meta not created yet (fresh DB import) -> proceed with one-time migration
+    }
+
     try {
         $cols = $pdo->query("SHOW COLUMNS FROM `Nguoi_Dung`")->fetchAll(PDO::FETCH_COLUMN);
         if (!in_array('Avatar_Url', $cols, true)) {
@@ -134,8 +185,100 @@ function fg_ensure_account_schema(PDO $pdo): void {
         if (!in_array('Danh_Hieu', $cols, true)) {
             $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Danh_Hieu` VARCHAR(120) DEFAULT NULL AFTER `Chuyen_Mon`");
         }
-        if (!in_array('Ma_Coach_Thuong', $cols, true)) {
-            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Ma_Coach_Thuong` VARCHAR(40) DEFAULT NULL AFTER `Danh_Hieu`");
+        if (!in_array('So_Nam_Kinh_Nghiem', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `So_Nam_Kinh_Nghiem` TINYINT UNSIGNED NOT NULL DEFAULT 2 AFTER `Chuyen_Mon`");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `So_Nam_Kinh_Nghiem` = 4 WHERE `Email` = 'coach.minh@flexgrown.vn'");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `So_Nam_Kinh_Nghiem` = 3 WHERE `Email` = 'coach.lan@flexgrown.vn'");
+        }
+        if (!in_array('Mo_Ta_Goi_Coach', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Mo_Ta_Goi_Coach` VARCHAR(320) DEFAULT NULL AFTER `So_Nam_Kinh_Nghiem`");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `Mo_Ta_Goi_Coach` = 'Kèm 1-1 tại phòng gym (350k/buổi) · Online Coaching chỉnh form & thực đơn (1.200k/tháng). Cam kết không ép mua TPBS.' WHERE `Email` = 'coach.minh@flexgrown.vn'");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `Mo_Ta_Goi_Coach` = 'Kèm giảm mỡ nữ 1-1 & Online (1.000k/tháng) · Thiết kế thực đơn món Việt dễ nấu, giữ cơ bền vững.' WHERE `Email` = 'coach.lan@flexgrown.vn'");
+        }
+        if (!in_array('Link_MXH', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Link_MXH` VARCHAR(255) DEFAULT NULL AFTER `Mo_Ta_Goi_Coach`");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `Link_MXH` = 'https://tiktok.com/@hlv.tranquangminh' WHERE `Email` = 'coach.minh@flexgrown.vn'");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `Link_MXH` = 'https://instagram.com/hlv.lethulan.fit' WHERE `Email` = 'coach.lan@flexgrown.vn'");
+        }
+        if (!in_array('Diem_Uy_Tin', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Diem_Uy_Tin` INT NOT NULL DEFAULT 90 AFTER `Danh_Hieu`");
+        }
+        if (!in_array('Khoa_Nhan_Hoc_Vien', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Khoa_Nhan_Hoc_Vien` TINYINT(1) NOT NULL DEFAULT 0 AFTER `Diem_Uy_Tin`");
+        }
+        if (!in_array('Onboarding_Done', $cols, true)) {
+            $pdo->exec("ALTER TABLE `Nguoi_Dung` ADD COLUMN `Onboarding_Done` TINYINT(1) NOT NULL DEFAULT 0 AFTER `Khoa_Nhan_Hoc_Vien`");
+            $pdo->exec("UPDATE `Nguoi_Dung` SET `Onboarding_Done` = 1 WHERE `Ma_Vai_Tro` IN (1, 2) OR `Ma_Nguoi_Dung` IN (SELECT DISTINCT `Ma_Nguoi_Dung` FROM `Ho_So_Sinh_Trac_Hoc`)");
+        }
+
+        // Upgrade existing tables for Phases 1-5 seamlessly
+        $tpCols = $pdo->query("SHOW COLUMNS FROM `Thuc_Pham`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('Nguon_Tao', $tpCols, true)) {
+            $pdo->exec("ALTER TABLE `Thuc_Pham` ADD COLUMN `Nguon_Tao` ENUM('admin','user','ai') NOT NULL DEFAULT 'admin' AFTER `La_Mon_Tuy_Chinh`");
+        }
+        if (!in_array('Trang_Thai_Duyet', $tpCols, true)) {
+            $pdo->exec("ALTER TABLE `Thuc_Pham` ADD COLUMN `Trang_Thai_Duyet` ENUM('approved','pending_review','rejected') NOT NULL DEFAULT 'approved' AFTER `Nguon_Tao`");
+        }
+
+        $ctbaCols = $pdo->query("SHOW COLUMNS FROM `Chi_Tiet_Bua_An`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('Url_Anh_Mon', $ctbaCols, true)) {
+            $pdo->exec("ALTER TABLE `Chi_Tiet_Bua_An` ADD COLUMN `Url_Anh_Mon` VARCHAR(255) DEFAULT NULL AFTER `Nguon_Ghi`");
+        }
+        if (!in_array('Ma_Thuc_Don_Ap_Dung', $ctbaCols, true)) {
+            $pdo->exec("ALTER TABLE `Chi_Tiet_Bua_An` ADD COLUMN `Ma_Thuc_Don_Ap_Dung` INT DEFAULT NULL AFTER `Url_Anh_Mon`");
+        }
+        $ngCol = $pdo->query("SHOW COLUMNS FROM `Chi_Tiet_Bua_An` LIKE 'Nguon_Ghi'")->fetch();
+        if ($ngCol && !str_contains((string)($ngCol['Type'] ?? ''), 'coach_verified')) {
+            $pdo->exec("ALTER TABLE `Chi_Tiet_Bua_An` MODIFY COLUMN `Nguon_Ghi` ENUM('search','ai_image','ai_camera','custom','coach_verified') NOT NULL DEFAULT 'search'");
+        }
+
+        $nknCols = $pdo->query("SHOW COLUMNS FROM `Nhat_Ky_Nuoc_Uong`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('Nguon_Ghi', $nknCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Nuoc_Uong` ADD COLUMN `Nguon_Ghi` ENUM('quick','manual','ai_scan') NOT NULL DEFAULT 'quick' AFTER `Calo_Nuoc`");
+        }
+        if (!in_array('Url_Anh_Nuoc', $nknCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Nuoc_Uong` ADD COLUMN `Url_Anh_Nuoc` VARCHAR(255) DEFAULT NULL AFTER `Nguon_Ghi`");
+        }
+
+        $nktlCols = $pdo->query("SHOW COLUMNS FROM `Nhat_Ky_Tap_Luyen`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('Ten_Buoi_Tap', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Ten_Buoi_Tap` VARCHAR(160) DEFAULT NULL AFTER `Ngay_Tap`");
+        }
+        if (!in_array('Ma_Giao_An_Coach', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Ma_Giao_An_Coach` INT DEFAULT NULL AFTER `Ten_Buoi_Tap`");
+        }
+        if (!in_array('Bat_Dau_Luc', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Bat_Dau_Luc` DATETIME DEFAULT NULL AFTER `Ma_Giao_An_Coach`");
+        }
+        if (!in_array('Ket_Thuc_Luc', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Ket_Thuc_Luc` DATETIME DEFAULT NULL AFTER `Bat_Dau_Luc`");
+        }
+        if (!in_array('Thoi_Gian_Thuc_Te_Giay', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Thoi_Gian_Thuc_Te_Giay` INT DEFAULT NULL AFTER `Ket_Thuc_Luc`");
+        }
+        if (!in_array('Url_Anh_Checkin', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Url_Anh_Checkin` VARCHAR(255) DEFAULT NULL AFTER `Thoi_Gian_Thuc_Te_Giay`");
+        }
+        if (!in_array('Trang_Thai_Checkin', $nktlCols, true)) {
+            $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD COLUMN `Trang_Thai_Checkin` ENUM('none','pending','verified') NOT NULL DEFAULT 'none' AFTER `Url_Anh_Checkin`");
+        }
+        // Allow multiple workout sessions per day (replace old UNIQUE index safely)
+        try {
+            $ukChk = $pdo->query("SHOW INDEX FROM `Nhat_Ky_Tap_Luyen` WHERE Key_name = 'uk_nktl_user_date'")->fetch();
+            if ($ukChk) {
+                $idxChk = $pdo->query("SHOW INDEX FROM `Nhat_Ky_Tap_Luyen` WHERE Key_name = 'idx_nktl_user_date'")->fetch();
+                if (!$idxChk) {
+                    $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` ADD INDEX `idx_nktl_user_date` (`Ma_Nguoi_Dung`, `Ngay_Tap`)");
+                }
+                $pdo->exec("ALTER TABLE `Nhat_Ky_Tap_Luyen` DROP INDEX `uk_nktl_user_date`");
+            }
+        } catch (Throwable $e) {
+            // Non-fatal index swap
+        }
+
+        $tdCols = $pdo->query("SHOW COLUMNS FROM `Thuc_Don_Goi_Y`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('So_Luot_Ap_Dung', $tdCols, true)) {
+            $pdo->exec("ALTER TABLE `Thuc_Don_Goi_Y` ADD COLUMN `So_Luot_Ap_Dung` INT NOT NULL DEFAULT 0 AFTER `Chi_Tiet_Json`");
         }
 
         $pdo->exec(
@@ -143,6 +286,7 @@ function fg_ensure_account_schema(PDO $pdo): void {
               `Ma_So_Do` INT NOT NULL AUTO_INCREMENT,
               `Ma_Nguoi_Dung` INT NOT NULL,
               `Ngay_Do` DATE NOT NULL,
+              `Chieu_Cao_Cm` DECIMAL(5,2) DEFAULT NULL,
               `Phan_Tram_Mo` DECIMAL(4,1) DEFAULT NULL,
               `Vong_Co_Cm` DECIMAL(5,1) DEFAULT NULL,
               `Vai_Cm` DECIMAL(5,1) DEFAULT NULL,
@@ -194,10 +338,20 @@ function fg_ensure_account_schema(PDO $pdo): void {
               CONSTRAINT `fk_xte_nd` FOREIGN KEY (`Ma_Nguoi_Dung`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
         );
-        // Ensure existing Xac_Thuc_Email ENUM supports reset_password
+        // Ensure existing Xac_Thuc_Email ENUM supports reset_password & attempt counter So_Lan_Thu
         $colInfo = $pdo->query("SHOW COLUMNS FROM `Xac_Thuc_Email` LIKE 'Loai_Yeu_Cau'")->fetch();
         if ($colInfo && !str_contains((string)($colInfo['Type'] ?? ''), 'reset_password')) {
             $pdo->exec("ALTER TABLE `Xac_Thuc_Email` MODIFY COLUMN `Loai_Yeu_Cau` ENUM('delete_account','reset_password') NOT NULL DEFAULT 'delete_account'");
+        }
+        $xteCols = $pdo->query("SHOW COLUMNS FROM `Xac_Thuc_Email`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('So_Lan_Thu', $xteCols, true)) {
+            $pdo->exec("ALTER TABLE `Xac_Thuc_Email` ADD COLUMN `So_Lan_Thu` TINYINT NOT NULL DEFAULT 0 AFTER `Het_Han_Luc`");
+        }
+        // Ensure Bai_Tap has immutable Admin baseline METs_Chuan_Admin
+        $btCols = $pdo->query("SHOW COLUMNS FROM `Bai_Tap`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('METs_Chuan_Admin', $btCols, true)) {
+            $pdo->exec("ALTER TABLE `Bai_Tap` ADD COLUMN `METs_Chuan_Admin` DECIMAL(4,2) DEFAULT NULL AFTER `Chi_So_METs`");
+            $pdo->exec("UPDATE `Bai_Tap` SET `METs_Chuan_Admin` = `Chi_So_METs` WHERE `METs_Chuan_Admin` IS NULL");
         }
 
         $pdo->exec(
@@ -268,6 +422,209 @@ function fg_ensure_account_schema(PDO $pdo): void {
         if ($revCount === 0) {
             fg_seed_initial_coach_reviews($pdo);
         }
+
+        $sdCols = $pdo->query("SHOW COLUMNS FROM `So_Do_Co_The`")->fetchAll(PDO::FETCH_COLUMN);
+        if (!in_array('Chieu_Cao_Cm', $sdCols, true)) {
+            $pdo->exec("ALTER TABLE `So_Do_Co_The` ADD COLUMN `Chieu_Cao_Cm` DECIMAL(5,2) DEFAULT NULL AFTER `Ngay_Do`");
+        }
+
+        // 6 New Architecture Tables (Phases 1-5)
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `coach_applications` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `user_id` INT NOT NULL,
+              `specialties_json` TEXT NOT NULL,
+              `quiz_score` TINYINT NOT NULL DEFAULT 0,
+              `quiz_answers_json` TEXT DEFAULT NULL,
+              `cert_files_json` TEXT DEFAULT NULL,
+              `portfolio_photos_json` TEXT DEFAULT NULL,
+              `social_links_json` TEXT DEFAULT NULL,
+              `coaching_packages_text` TEXT NOT NULL,
+              `experience_years` TINYINT NOT NULL DEFAULT 1,
+              `bio_summary` TEXT DEFAULT NULL,
+              `ethics_agreed` TINYINT(1) NOT NULL DEFAULT 0,
+              `status` ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+              `reject_reason` TEXT DEFAULT NULL,
+              `reviewed_by` INT DEFAULT NULL,
+              `reviewed_at` DATETIME DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_ca_user_status` (`user_id`, `status`),
+              KEY `idx_ca_status_time` (`status`, `created_at`),
+              CONSTRAINT `fk_ca_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+              CONSTRAINT `fk_ca_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `coach_reputation_logs` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `coach_id` INT NOT NULL,
+              `delta_score` INT NOT NULL DEFAULT 0,
+              `score_after` INT NOT NULL DEFAULT 90,
+              `event_type` VARCHAR(50) NOT NULL,
+              `reason` VARCHAR(255) NOT NULL,
+              `evidence_note` TEXT DEFAULT NULL,
+              `status` ENUM('applied','pending_review','rejected') NOT NULL DEFAULT 'applied',
+              `actor_id` INT DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_crl_coach_time` (`coach_id`, `created_at`),
+              KEY `idx_crl_status` (`status`),
+              CONSTRAINT `fk_crl_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+              CONSTRAINT `fk_crl_actor` FOREIGN KEY (`actor_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE SET NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `coach_workout_plans` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `coach_id` INT NOT NULL,
+              `name` VARCHAR(160) NOT NULL,
+              `goal_type` ENUM('GiamCan','DuyTri','TangCo') NOT NULL DEFAULT 'TangCo',
+              `difficulty` ENUM('Dễ','Trung bình','Khó') NOT NULL DEFAULT 'Trung bình',
+              `min_duration_min` INT NOT NULL DEFAULT 15,
+              `description` TEXT DEFAULT NULL,
+              `items_json` TEXT NOT NULL,
+              `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_cwp_coach` (`coach_id`, `is_active`),
+              CONSTRAINT `fk_cwp_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `user_meal_plan_enrollments` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `user_id` INT NOT NULL,
+              `meal_plan_id` INT NOT NULL,
+              `started_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+              PRIMARY KEY (`id`),
+              KEY `idx_umpe_user` (`user_id`, `is_active`),
+              CONSTRAINT `fk_umpe_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+              CONSTRAINT `fk_umpe_plan` FOREIGN KEY (`meal_plan_id`) REFERENCES `Thuc_Don_Goi_Y` (`Ma_Thuc_Don`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `meal_verifications` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `user_id` INT NOT NULL,
+              `meal_plan_id` INT NOT NULL,
+              `meal_date` DATE NOT NULL,
+              `meal_slot` ENUM('Sang','Trua','Toi','Phu') NOT NULL,
+              `image_url` VARCHAR(255) NOT NULL,
+              `target_summary` TEXT DEFAULT NULL,
+              `ai_match_percent` TINYINT NOT NULL DEFAULT 0,
+              `ai_feedback` TEXT DEFAULT NULL,
+              `is_verified` TINYINT(1) NOT NULL DEFAULT 0,
+              `meal_detail_id` INT DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_mv_user_date` (`user_id`, `meal_date`, `meal_plan_id`),
+              CONSTRAINT `fk_mv_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+              CONSTRAINT `fk_mv_plan` FOREIGN KEY (`meal_plan_id`) REFERENCES `Thuc_Don_Goi_Y` (`Ma_Thuc_Don`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `user_behavior_settings` (
+              `user_id` INT NOT NULL,
+              `email_water_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+              `email_summary_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+              `auto_cutoff_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+              `predicted_cutoff_time` TIME DEFAULT NULL,
+              `last_water_email_at` DATETIME DEFAULT NULL,
+              `last_summary_email_date` DATE DEFAULT NULL,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`user_id`),
+              CONSTRAINT `fk_ubs_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `coach_profile_media` (
+              `id` INT NOT NULL AUTO_INCREMENT,
+              `coach_id` INT NOT NULL,
+              `category` ENUM('physique_recent','certificate','training_journey','coaching_1on1') NOT NULL,
+              `title` VARCHAR(180) NOT NULL,
+              `caption` VARCHAR(320) DEFAULT NULL,
+              `image_url` VARCHAR(255) NOT NULL,
+              `captured_date` DATE DEFAULT NULL,
+              `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`),
+              KEY `idx_cpm_coach_cat` (`coach_id`, `category`, `created_at`),
+              CONSTRAINT `fk_cpm_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+
+        // Auto-seed visual Coach portfolio photos (Physique 1 tuần gần đây, Chứng chỉ, Hành trình 2+ năm, Kèm 1-1)
+        $cpmCnt = (int)$pdo->query("SELECT COUNT(*) FROM `coach_profile_media`")->fetchColumn();
+        if ($cpmCnt === 0) {
+            $cRows = $pdo->query(
+                'SELECT u.Ma_Nguoi_Dung AS id, u.Email AS email
+                 FROM Nguoi_Dung u
+                 JOIN Vai_Tro r ON r.Ma_Vai_Tro = u.Ma_Vai_Tro
+                 WHERE r.Ten_Vai_Tro = "coach" ORDER BY u.Ma_Nguoi_Dung ASC'
+            )->fetchAll();
+            $insMedia = $pdo->prepare(
+                'INSERT INTO coach_profile_media (coach_id, category, title, caption, image_url, captured_date)
+                 VALUES (?, ?, ?, ?, ?, ?)'
+            );
+            $d2 = date('Y-m-d', strtotime('-2 days'));
+            $d3 = date('Y-m-d', strtotime('-3 days'));
+            $d4 = date('Y-m-d', strtotime('-4 days'));
+            $d5 = date('Y-m-d', strtotime('-5 days'));
+            $d18 = date('Y-m-d', strtotime('-18 days'));
+            $d20 = date('Y-m-d', strtotime('-20 days'));
+            foreach ($cRows as $idx => $cr) {
+                $cidSeed = (int)$cr['id'];
+                $em = strtolower((string)$cr['email']);
+                if (str_contains($em, 'lan') || $idx === 1) {
+                    $insMedia->execute([$cidSeed, 'physique_recent',  'Physique check tuần này – Giữ dáng săn chắc',       'Cập nhật thể hình 2 ngày trước sau buổi tập mông – đùi, duy trì mức mỡ khỏe mạnh & bền vững.',        '../assets/images/coaches/lan_physique_recent.jpg', $d2]);
+                    $insMedia->execute([$cidSeed, 'certificate',      'Chứng chỉ Fitness & Sports Nutrition Coach',        'Bằng cấp chuyên sâu Huấn luyện thể hình & Dinh dưỡng thể thao áp dụng thực đơn món Việt.',            '../assets/images/coaches/lan_certificate.jpg',     '2024-09-10']);
+                    $insMedia->execute([$cidSeed, 'training_journey', 'Hơn 3 năm rèn luyện kháng lực & thân dưới',         'Rèn luyện đều đặn với bài tập RDL & kháng lực để giữ sức bền và phòng chấn thương lưng dưới.',       '../assets/images/coaches/lan_journey_2yr.jpg',     $d18]);
+                    $insMedia->execute([$cidSeed, 'coaching_1on1',    'Hướng dẫn 1-1 kỹ thuật Squat cho học viên nữ',      'Chỉnh góc đầu gối, độ sâu hông và theo dõi lịch sử tập trực tiếp qua bảng theo dõi cùng học viên.',   '../assets/images/coaches/lan_coaching_1on1.jpg',   $d4]);
+                } else {
+                    $insMedia->execute([$cidSeed, 'physique_recent',  'Physique check tuần này – 74kg (~11% mỡ)',         'Cập nhật thể hình thực tế 3 ngày trước sau buổi tập thân trên, duy trì siết cơ tự nhiên quanh năm.', '../assets/images/coaches/minh_physique_recent.jpg', $d3]);
+                    $insMedia->execute([$cidSeed, 'certificate',      'Chứng chỉ Certified Personal Trainer (Strength)',   'Bằng cấp chuyên môn Huấn luyện viên Sức mạnh & Hypertrophy được cấp phép quốc tế.',                   '../assets/images/coaches/minh_certificate.jpg',     '2024-06-15']);
+                    $insMedia->execute([$cidSeed, 'training_journey', 'Hành trình tập luyện kỷ luật hơn 4 năm',            'Thực hành kỹ thuật Deadlift chuẩn trục lưng — tập thật, nâng thật trước khi hướng dẫn học viên.',     '../assets/images/coaches/minh_journey_2yr.jpg',     $d20]);
+                    $insMedia->execute([$cidSeed, 'coaching_1on1',    'Kèm 1-1 chỉnh form Đẩy ngực dốc lên cùng học viên', 'Theo sát từng set tập, hỗ trợ đỡ tạ an toàn và kiểm soát nhịp thở cho người mới bắt đầu.',            '../assets/images/coaches/minh_coaching_1on1.jpg',   $d5]);
+                }
+            }
+        }
+
+        // Seed initial reputation logs for existing coaches if table is empty
+        $repCnt = (int)$pdo->query("SELECT COUNT(*) FROM `coach_reputation_logs`")->fetchColumn();
+        if ($repCnt === 0) {
+            $coaches = $pdo->query(
+                'SELECT u.Ma_Nguoi_Dung AS id, u.Diem_Uy_Tin AS score FROM Nguoi_Dung u
+                 JOIN Vai_Tro r ON r.Ma_Vai_Tro = u.Ma_Vai_Tro WHERE r.Ten_Vai_Tro = "coach"'
+            )->fetchAll();
+            $insRep = $pdo->prepare(
+                'INSERT INTO coach_reputation_logs (coach_id, delta_score, score_after, event_type, reason, status, actor_id)
+                 VALUES (?, 0, ?, "init_approved", "Khởi tạo Thanh Uy Tín mặc định sau khi được Admin phê duyệt hồ sơ Coach.", "applied", NULL)'
+            );
+            foreach ($coaches as $c) {
+                $insRep->execute([(int)$c['id'], max(0, min(100, (int)($c['score'] ?? 90)))]);
+            }
+        }
+
+        // Persist schema version marker so subsequent requests skip all DDL/metadata queries
+        $pdo->exec(
+            "CREATE TABLE IF NOT EXISTS `fg_schema_meta` (
+              `id` TINYINT NOT NULL,
+              `schema_version` VARCHAR(40) NOT NULL,
+              `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+              PRIMARY KEY (`id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+        );
+        $pdo->prepare(
+            "INSERT INTO `fg_schema_meta` (`id`, `schema_version`) VALUES (1, ?)
+             ON DUPLICATE KEY UPDATE `schema_version` = VALUES(`schema_version`)"
+        )->execute([FG_SCHEMA_VERSION]);
     } catch (Throwable $e) {
         // Ignore if schema check fails transiently
     }
@@ -427,10 +784,10 @@ function fg_compute_coach_rank(float $avgRating, int $reviewCount, int $dayStrea
 }
 
 function fg_client_ip(): string {
-    $raw = (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
-    $first = trim(explode(',', $raw)[0]);
-    if ($first === '::1' || $first === '') return '127.0.0.1';
-    return substr($first, 0, 45);
+    // Always trust REMOTE_ADDR directly to prevent X-Forwarded-For spoofing in Admin activity logs
+    $raw = trim((string)($_SERVER['REMOTE_ADDR'] ?? '127.0.0.1'));
+    if ($raw === '::1' || $raw === '') return '127.0.0.1';
+    return substr($raw, 0, 45);
 }
 
 /**
@@ -544,7 +901,13 @@ function fg_current_user(?PDO $pdo = null): ?array {
                 u.Gioi_Tinh AS gender, u.Ngay_Sinh AS birthDate,
                 u.Avatar_Url AS avatarUrl, u.Tieu_Su AS bioText,
                 u.Ma_Coach_Phu_Trach AS coachId, u.Chuyen_Mon AS specialty,
-                u.Danh_Hieu AS title, u.Ma_Coach_Thuong AS rewardCoachCode,
+                u.So_Nam_Kinh_Nghiem AS experienceYears,
+                u.Mo_Ta_Goi_Coach AS coachingPackage,
+                u.Link_MXH AS socialLink,
+                u.Danh_Hieu AS title,
+                u.Diem_Uy_Tin AS reputationScore,
+                u.Khoa_Nhan_Hoc_Vien AS acceptingStudentsLocked,
+                u.Onboarding_Done AS onboardingDone,
                 TIME_FORMAT(u.Gio_Chot_Ngay, "%H:%i") AS cutoffTime,
                 u.Don_Vi_Do AS unitSystem, u.Ngay_Dau_Tuan AS weekStart,
                 u.Trang_Thai AS active, u.Ngay_Tao AS createdAt,
@@ -563,6 +926,10 @@ function fg_current_user(?PDO $pdo = null): ?array {
     $user['roleId'] = (int)$user['roleId'];
     $user['active'] = (int)$user['active'] === 1;
     $user['coachId'] = $user['coachId'] !== null ? (int)$user['coachId'] : null;
+    $user['reputationScore'] = (int)($user['reputationScore'] ?? 90);
+    $user['experienceYears'] = (int)($user['experienceYears'] ?? 2);
+    $user['acceptingStudentsLocked'] = ((int)($user['acceptingStudentsLocked'] ?? 0) === 1 || $user['reputationScore'] < 70);
+    $user['onboardingDone'] = (int)($user['onboardingDone'] ?? 0) === 1;
     return $user;
 }
 
@@ -585,6 +952,79 @@ function fg_cleanup_user_uploads(PDO $pdo, int $userId): void {
                 if (is_file($p)) @unlink($p);
             }
         }
+        $rs = $pdo->prepare('SELECT Url_Anh FROM Danh_Gia_Coach WHERE Ma_Nguoi_Danh_Gia = ? OR Ma_Coach = ?');
+        $rs->execute([$userId, $userId]);
+        foreach ($rs->fetchAll(PDO::FETCH_COLUMN) as $rImg) {
+            $rStr = (string)$rImg;
+            if ($rStr !== '' && str_contains($rStr, 'assets/images/reviews/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $rStr);
+                if (is_file($p)) @unlink($p);
+            }
+        }
+        $apps = $pdo->prepare('SELECT cert_files_json, portfolio_photos_json FROM coach_applications WHERE user_id = ?');
+        $apps->execute([$userId]);
+        foreach ($apps->fetchAll() as $appRow) {
+            foreach (['cert_files_json', 'portfolio_photos_json'] as $col) {
+                $items = json_decode((string)($appRow[$col] ?? ''), true) ?: [];
+                foreach ($items as $it) {
+                    $uStr = (string)($it['url'] ?? '');
+                    if ($uStr !== '' && str_contains($uStr, 'assets/uploads/coach_apps/')) {
+                        $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $uStr);
+                        if (is_file($p)) @unlink($p);
+                    }
+                }
+            }
+        }
+        // Cleanup meal scan photos & AI meal verification photos
+        $mImgs = $pdo->prepare(
+            'SELECT ct.Url_Anh_Mon FROM Chi_Tiet_Bua_An ct
+             JOIN Nhat_Ky_An_Uong nk ON nk.Ma_Nhat_Ky_An = ct.Ma_Nhat_Ky_An
+             WHERE nk.Ma_Nguoi_Dung = ? AND ct.Url_Anh_Mon IS NOT NULL'
+        );
+        $mImgs->execute([$userId]);
+        foreach ($mImgs->fetchAll(PDO::FETCH_COLUMN) as $mUrl) {
+            $s = (string)$mUrl;
+            if ($s !== '' && str_contains($s, 'assets/uploads/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $s);
+                if (is_file($p)) @unlink($p);
+            }
+        }
+        $vImgs = $pdo->prepare('SELECT image_url FROM meal_verifications WHERE user_id = ?');
+        $vImgs->execute([$userId]);
+        foreach ($vImgs->fetchAll(PDO::FETCH_COLUMN) as $vUrl) {
+            $s = (string)$vUrl;
+            if ($s !== '' && str_contains($s, 'assets/uploads/verifications/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $s);
+                if (is_file($p)) @unlink($p);
+            }
+        }
+        $cImgs = $pdo->prepare('SELECT Url_Anh_Checkin FROM Nhat_Ky_Tap_Luyen WHERE Ma_Nguoi_Dung = ? AND Url_Anh_Checkin IS NOT NULL');
+        $cImgs->execute([$userId]);
+        foreach ($cImgs->fetchAll(PDO::FETCH_COLUMN) as $cUrl) {
+            $s = (string)$cUrl;
+            if ($s !== '' && str_contains($s, 'assets/uploads/checkins/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $s);
+                if (is_file($p)) @unlink($p);
+            }
+        }
+        $wImgs = $pdo->prepare('SELECT Url_Anh_Nuoc FROM Nhat_Ky_Nuoc_Uong WHERE Ma_Nguoi_Dung = ? AND Url_Anh_Nuoc IS NOT NULL');
+        $wImgs->execute([$userId]);
+        foreach ($wImgs->fetchAll(PDO::FETCH_COLUMN) as $wUrl) {
+            $s = (string)$wUrl;
+            if ($s !== '' && str_contains($s, 'assets/uploads/water/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $s);
+                if (is_file($p)) @unlink($p);
+            }
+        }
+        $cmImgs = $pdo->prepare('SELECT image_url FROM coach_profile_media WHERE coach_id = ?');
+        $cmImgs->execute([$userId]);
+        foreach ($cmImgs->fetchAll(PDO::FETCH_COLUMN) as $cmUrl) {
+            $s = (string)$cmUrl;
+            if ($s !== '' && str_contains($s, 'assets/uploads/coach_media/')) {
+                $p = FG_ROOT . DIRECTORY_SEPARATOR . str_replace(['../', '/'], ['', DIRECTORY_SEPARATOR], $s);
+                if (is_file($p)) @unlink($p);
+            }
+        }
     } catch (Throwable $e) {
         // Non-fatal file cleanup
     }
@@ -604,100 +1044,58 @@ function fg_require_role(array $allowedRoles, ?PDO $pdo = null): array {
     return $u;
 }
 
-// ---------- Coach Codes Sync (DB <-> config/coach_codes.json) ----------
-function fg_coach_codes_path(): string {
-    return FG_ROOT . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'coach_codes.json';
-}
-
-function fg_sync_coach_codes_json(PDO $pdo): void {
-    try {
-        $rows = $pdo->query(
-            'SELECT c.Ma_Coach AS code, c.Mo_Ta AS description, c.So_Lan_Toi_Da AS maxUses,
-                    c.So_Lan_Da_Dung AS usedCount, c.Trang_Thai AS active, u.Email AS assignedEmail
-             FROM Ma_Thanh_Vien_Coach c
-             LEFT JOIN Nguoi_Dung u ON u.Ma_Nguoi_Dung = c.Ma_Nguoi_Dung_Su_Dung
-             ORDER BY c.Ma_Code_Id ASC'
-        )->fetchAll();
-
-        $payload = [
-            'updatedAt' => date('c'),
-            'note' => 'Danh sách Mã thành viên Coach/PT hợp lệ đồng bộ tự động với bảng Ma_Thanh_Vien_Coach trong MySQL.',
-            'codes' => array_map(static fn($r) => [
-                'code' => $r['code'],
-                'description' => $r['description'],
-                'maxUses' => (int)$r['maxUses'],
-                'usedCount' => (int)$r['usedCount'],
-                'active' => (int)$r['active'] === 1,
-                'assignedEmail' => $r['assignedEmail'],
-            ], $rows),
-        ];
-        @file_put_contents(
-            fg_coach_codes_path(),
-            json_encode($payload, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)
-        );
-    } catch (Throwable $e) {
-        // Non-fatal if filesystem is read-only
-    }
-}
-
-function fg_validate_and_consume_coach_code(PDO $pdo, string $rawCode, int $userId): array {
-    $code = strtoupper(trim($rawCode));
-    if ($code === '') {
-        return ['valid' => false, 'reason' => 'Bạn chưa nhập Mã thành viên Coach.'];
-    }
-
-    // Check DB first
-    $stmt = $pdo->prepare('SELECT * FROM Ma_Thanh_Vien_Coach WHERE UPPER(Ma_Coach) = ? LIMIT 1');
-    $stmt->execute([$code]);
-    $row = $stmt->fetch();
-
-    // If not in DB, check config/coach_codes.json in case admin added a code directly to file
-    if (!$row && is_file(fg_coach_codes_path())) {
-        $json = json_decode((string)file_get_contents(fg_coach_codes_path()), true);
-        if (isset($json['codes']) && is_array($json['codes'])) {
-            foreach ($json['codes'] as $item) {
-                if (strtoupper(trim((string)($item['code'] ?? ''))) === $code) {
-                    $ins = $pdo->prepare(
-                        'INSERT INTO Ma_Thanh_Vien_Coach (Ma_Coach, Mo_Ta, So_Lan_Toi_Da, So_Lan_Da_Dung, Trang_Thai)
-                         VALUES (?, ?, ?, ?, ?)'
-                    );
-                    $ins->execute([
-                        $code,
-                        (string)($item['description'] ?? 'Đồng bộ từ coach_codes.json'),
-                        max(1, (int)($item['maxUses'] ?? 1)),
-                        max(0, (int)($item['usedCount'] ?? 0)),
-                        !empty($item['active']) ? 1 : 0,
-                    ]);
-                    $stmt->execute([$code]);
-                    $row = $stmt->fetch();
-                    break;
-                }
-            }
-        }
-    }
-
-    if (!$row) {
-        return ['valid' => false, 'reason' => 'Mã thành viên Coach không tồn tại trong hệ thống.'];
-    }
-    if ((int)$row['Trang_Thai'] !== 1) {
-        return ['valid' => false, 'reason' => 'Mã thành viên Coach này đã bị vô hiệu hóa.'];
-    }
-    if ((int)$row['So_Lan_Da_Dung'] >= (int)$row['So_Lan_Toi_Da']) {
-        return ['valid' => false, 'reason' => 'Mã thành viên Coach này đã hết lượt sử dụng.'];
-    }
-
-    // Consume 1 use
-    $upd = $pdo->prepare(
-        'UPDATE Ma_Thanh_Vien_Coach
-         SET So_Lan_Da_Dung = So_Lan_Da_Dung + 1,
-             Ma_Nguoi_Dung_Su_Dung = COALESCE(Ma_Nguoi_Dung_Su_Dung, ?),
-             Ngay_Kich_Hoat = COALESCE(Ngay_Kich_Hoat, NOW())
-         WHERE Ma_Code_Id = ?'
+// ---------- Coach Reputation Engine (Thang 0–100 · Mặc định 90 · Tự khóa nhận học viên < 70) ----------
+function fg_adjust_coach_reputation(
+    PDO $pdo,
+    int $coachId,
+    int $delta,
+    string $eventType,
+    string $reason,
+    ?int $actorId = null,
+    string $evidenceNote = '',
+    string $status = 'applied'
+): array {
+    $st = $pdo->prepare(
+        'SELECT u.Diem_Uy_Tin, r.Ten_Vai_Tro AS role, u.Ho_Ten AS name
+         FROM Nguoi_Dung u JOIN Vai_Tro r ON r.Ma_Vai_Tro = u.Ma_Vai_Tro
+         WHERE u.Ma_Nguoi_Dung = ? LIMIT 1'
     );
-    $upd->execute([$userId, $row['Ma_Code_Id']]);
-    fg_sync_coach_codes_json($pdo);
+    $st->execute([$coachId]);
+    $row = $st->fetch();
+    if (!$row || $row['role'] !== 'coach') {
+        json_error('Tài khoản mục tiêu không phải là Coach / PT.', 404);
+    }
 
-    return ['valid' => true, 'code' => $row['Ma_Coach']];
+    $current = (int)($row['Diem_Uy_Tin'] ?? 90);
+    $newScore = $status === 'applied' ? max(0, min(100, $current + $delta)) : $current;
+    $locked = $newScore < 70 ? 1 : 0;
+
+    if ($status === 'applied') {
+        $pdo->prepare('UPDATE Nguoi_Dung SET Diem_Uy_Tin = ?, Khoa_Nhan_Hoc_Vien = ? WHERE Ma_Nguoi_Dung = ?')
+            ->execute([$newScore, $locked, $coachId]);
+    }
+
+    $pdo->prepare(
+        'INSERT INTO coach_reputation_logs (coach_id, delta_score, score_after, event_type, reason, evidence_note, status, actor_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+    )->execute([
+        $coachId,
+        $delta,
+        $newScore,
+        $eventType,
+        mb_substr($reason, 0, 250),
+        $evidenceNote !== '' ? $evidenceNote : null,
+        $status,
+        $actorId,
+    ]);
+
+    return [
+        'logId' => (int)$pdo->lastInsertId(),
+        'coachName' => (string)$row['name'],
+        'oldScore' => $current,
+        'newScore' => $newScore,
+        'locked' => $locked === 1,
+    ];
 }
 
 // ---------- Biometrics Calculator (BR01, BR02, BR03) ----------

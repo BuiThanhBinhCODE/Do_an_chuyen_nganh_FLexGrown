@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng ký trở thành Coach / PT – FlexGrown</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/style.css?v=20261225e">
+  <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
+</head>
+<body class="fg-has-sidebar bg-slate-50 font-sans antialiased min-h-screen">
+
+  <div id="app-navbar"></div>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
+    <!-- Hero -->
+    <section class="bg-gradient-to-br from-indigo-900 via-indigo-800 to-emerald-700 text-white rounded-3xl p-6 sm:p-8 shadow-xl">
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400 text-slate-950 text-xs font-extrabold mb-3">
+        <i class="fas fa-award"></i> Tuyển chọn Coach Thật – Chuẩn Đạo Đức &amp; Chuyên Môn
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold">Đăng ký trở thành Coach / PT FlexGrown</h1>
+      <p class="text-xs sm:text-sm text-indigo-100/90 mt-2 leading-relaxed max-w-2xl">
+        FlexGrown không dùng mã kích hoạt hay cày lượt bấm để lên làm Coach. Mọi ứng viên cần vượt qua bài kiểm tra kiến thức cơ bản, nộp chứng chỉ &amp; hồ sơ năng lực thực tế, minh bạch gói tập và cam kết đạo đức nghề nghiệp để Admin phê duyệt.
+      </p>
+      <div class="grid sm:grid-cols-3 gap-3 mt-5 text-xs">
+        <div class="bg-white/10 rounded-2xl p-3 border border-white/15">
+          <div class="font-extrabold text-amber-300"><i class="fas fa-shield-halved mr-1"></i>Thanh Uy Tín 90/100</div>
+          <div class="text-indigo-100/80 mt-0.5">Khởi đầu 90 điểm sau khi duyệt; tự động khóa nhận học viên mới nếu dưới 70đ.</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-3 border border-white/15">
+          <div class="font-extrabold text-emerald-300"><i class="fas fa-graduation-cap mr-1"></i>Kiểm tra kiến thức 5 câu</div>
+          <div class="text-indigo-100/80 mt-0.5">Giải phẫu, dinh dưỡng, kỹ thuật an toàn &amp; đạo đức tư vấn (đạt ≥ 4/5).</div>
+        </div>
+        <div class="bg-white/10 rounded-2xl p-3 border border-white/15">
+          <div class="font-extrabold text-sky-300"><i class="fas fa-file-circle-check mr-1"></i>Chứng chỉ &amp; Case Study</div>
+          <div class="text-indigo-100/80 mt-0.5">Tải lên chứng chỉ NASM/ACE/ISSA hoặc khóa đào tạo + ảnh năng lực thực tế.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Status Banner (Already Coach / Pending / Rejected) -->
+    <div id="app-status-panel" class="hidden"></div>
+
+    <!-- Application Form -->
+    <form id="coach-apply-form" onsubmit="submitCoachApplication(event)" class="hidden space-y-6">
+
+      <!-- SECTION 1: CHUYÊN MÔN & KINH NGHIỆM -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-indigo-100 text-indigo-700 font-black text-sm flex items-center justify-center">1</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Chuyên môn &amp; Kinh nghiệm huấn luyện</h2>
+            <p class="text-xs text-slate-500">Chọn các lĩnh vực thế mạnh của bạn (tối thiểu 1 lĩnh vực).</p>
+          </div>
+        </div>
+
+        <div id="specialties-grid" class="flex flex-wrap gap-2"></div>
+
+        <div class="grid sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Số năm kinh nghiệm *</label>
+            <input type="number" id="ca-exp" min="0" max="40" value="2" class="form-input text-sm font-bold" required>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-bold text-slate-700 mb-1">Giới thiệu ngắn về phong cách huấn luyện</label>
+            <input type="text" id="ca-bio" maxlength="400" class="form-input text-sm" placeholder="VD: Chuyên kèm giảm mỡ bền vững cho dân văn phòng, không ăn kiêng cực đoan...">
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: BÀI KIỂM TRA KIẾN THỨC 5 CÂU -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 font-black text-sm flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Kiểm tra nhanh kiến thức chuyên môn (5 câu)</h2>
+              <p class="text-xs text-slate-500">Cần đạt tối thiểu <strong>4/5 câu đúng</strong> (chấm trực tiếp trên máy chủ).</p>
+            </div>
+          </div>
+          <span id="quiz-progress-badge" class="badge bg-slate-100 text-slate-600">0 / 5 câu đã chọn</span>
+        </div>
+
+        <div id="quiz-container" class="space-y-4"></div>
+      </section>
+
+      <!-- SECTION 3: CHỨNG CHỈ CHUYÊN MÔN (ẢNH / PDF) -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 font-black text-sm flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Chứng chỉ chuyên môn (Ảnh / PDF) *</h2>
+            <p class="text-xs text-slate-500">Tải lên 1–4 tệp chứng chỉ (NASM, ACE, ISSA, chứng nhận HLV thể hình trong nước...). Hỗ trợ JPG, PNG, WebP, PDF ≤ 5MB.</p>
+          </div>
+        </div>
+
+        <label class="flex flex-col items-center justify-center border-2 border-dashed border-amber-300 hover:border-amber-500 bg-amber-50/40 rounded-2xl p-5 cursor-pointer transition text-center">
+          <input type="file" id="ca-cert-input" accept="image/jpeg,image/png,image/webp,application/pdf" multiple class="hidden" onchange="handleCertFiles(this)">
+          <i class="fas fa-file-arrow-up text-2xl text-amber-600 mb-1.5"></i>
+          <span class="text-sm font-bold text-slate-800">Bấm chọn ảnh hoặc PDF chứng chỉ</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">Tối đa 4 tệp · Ảnh sẽ tự nén nhẹ tối ưu tốc độ duyệt</span>
+        </label>
+        <div id="ca-cert-preview" class="grid sm:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- SECTION 4: HỒ SƠ NĂNG LỰC THỰC TẾ (ẢNH KỶ LUẬT / CASE STUDY BEFORE-AFTER) -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 font-black text-sm flex items-center justify-center">4</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Hồ sơ năng lực thực tế &amp; Case Study *</h2>
+            <p class="text-xs text-slate-500">Tải 1–4 ảnh thể hiện kỷ luật tập luyện của bản thân hoặc kết quả Before–After học viên đã kèm (che mặt nếu cần bảo mật).</p>
+          </div>
+        </div>
+
+        <label class="flex flex-col items-center justify-center border-2 border-dashed border-purple-300 hover:border-purple-500 bg-purple-50/40 rounded-2xl p-5 cursor-pointer transition text-center">
+          <input type="file" id="ca-portfolio-input" accept="image/jpeg,image/png,image/webp" multiple class="hidden" onchange="handlePortfolioFiles(this)">
+          <i class="fas fa-images text-2xl text-purple-600 mb-1.5"></i>
+          <span class="text-sm font-bold text-slate-800">Bấm chọn ảnh tập luyện / Before-After</span>
+          <span class="text-[11px] text-slate-500 mt-0.5">Hỗ trợ JPG, PNG, WebP · Tối đa 4 ảnh</span>
+        </label>
+        <div id="ca-portfolio-preview" class="grid sm:grid-cols-2 gap-3"></div>
+      </section>
+
+      <!-- SECTION 5: KÊNH THƯƠNG HIỆU, GÓI COACHING MINH BẠCH & CAM KẾT ĐẠO ĐỨC -->
+      <section class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 font-black text-sm flex items-center justify-center">5</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Thương hiệu cá nhân, Gói tập minh bạch &amp; Cam kết đạo đức</h2>
+            <p class="text-xs text-slate-500">Học viên chỉ tin tưởng Coach minh bạch về kênh chia sẻ, chi phí và chuẩn mực nghề nghiệp.</p>
+          </div>
+        </div>
+
+        <div class="grid sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fab fa-tiktok mr-1"></i>TikTok</label>
+            <input type="url" id="ca-tiktok" class="form-input text-xs" placeholder="https://tiktok.com/@tenban">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fab fa-facebook text-blue-600 mr-1"></i>Facebook</label>
+            <input type="url" id="ca-facebook" class="form-input text-xs" placeholder="https://facebook.com/tenban">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fab fa-instagram text-pink-600 mr-1"></i>Instagram</label>
+            <input type="url" id="ca-instagram" class="form-input text-xs" placeholder="https://instagram.com/tenban">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả gói Coaching &amp; Định giá minh bạch (1-1 / Nhóm nhỏ / Online) *</label>
+          <textarea id="ca-packages" rows="3" class="form-input text-sm" required
+            placeholder="VD:&#10;- Online Coaching 1-1: 1.200.000đ/tháng (Giáo án cá nhân + check form video + soát bữa ăn hằng ngày).&#10;- Kèm trực tiếp 1-1 tại phòng gym: 350.000đ/buổi (tối thiểu 12 buổi)."></textarea>
+        </div>
+
+        <div class="rounded-2xl bg-emerald-50/80 border-2 border-emerald-200 p-4 space-y-2">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="ca-ethics" class="mt-1 w-4 h-4 accent-emerald-600 rounded shrink-0" required>
+            <span class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              <strong>Tôi cam kết tuân thủ Bộ Quy tắc Đạo đức Coach FlexGrown:</strong> Luôn đúng giờ, theo sát tiến độ học viên, xây dựng giáo án/thực đơn an toàn khoa học, <strong>tuyệt đối không "vẽ" gói tập, không ép bán thực phẩm bổ sung (TPBS) bất chấp</strong>. Tôi hiểu rằng nếu vi phạm bị trừ điểm khiến <strong>Thanh Uy Tín xuống dưới 70/100</strong>, hệ thống sẽ tự động khóa quyền nhận học viên mới.
+            </span>
+          </label>
+        </div>
+
+        <div id="ca-error-box" class="hidden rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-700 font-semibold"></div>
+
+        <button type="submit" id="btn-submit-app" class="btn-primary w-full py-3.5 rounded-2xl text-sm sm:text-base justify-center shadow-lg">
+          <i class="fas fa-paper-plane"></i> Nộp Hồ Sơ Xét Duyệt Coach / PT
+        </button>
+      </section>
+    </form>
+  </main>
+
+  <canvas id="ca-img-canvas" class="hidden"></canvas>
+
+  <script src="../js/api.js?v=20261225e"></script>
+  <script src="../js/auth.js?v=20261225e"></script>
+  <script src="../js/ui.js?v=20261225e"></script>
+  <script src="../js/chatbot.js?v=20261225e"></script>
+  <script>
+    const esc = FlexUI.escapeHtml;
+    const SPECIALTY_OPTIONS = [
+      'Giảm mỡ bền vững',
+      'Tăng cơ (Hypertrophy)',
+      'Sức mạnh (Powerlifting)',
+      'Dinh dưỡng Việt Nam',
+      'Phục hồi & Chỉnh tư thế',
+      'Thể lực & Cardio',
+      'Nữ giới & Sau sinh'
+    ];
+
+    let selectedSpecs = new Set(['Giảm mỡ bền vững']);
+    let quizQuestions = [];
+    let quizAnswers = [];
+    let certFiles = [];      // { name, dataUrl, isPdf }
+    let portfolioPhotos = []; // { caption, dataUrl }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const mainEl = document.querySelector('main');
+      if (mainEl && !FlexAuth.isLoggedIn()) mainEl.style.opacity = '0';
+
+      const s = await FlexAuth.syncSession();
+      FlexUI.renderAppShell('coach_apply', s.user);
+      if (!s.user) {
+        FlexUI.renderFeatureLockGate('coach_apply', 'Đăng ký trở thành Coach / PT');
+        if (mainEl) mainEl.style.opacity = '1';
+        return;
+      }
+      if (mainEl) mainEl.style.opacity = '1';
+
+      renderSpecialties();
+      await loadApplicationStatus();
+    });
+
+    async function loadApplicationStatus() {
+      const res = await FlexAPI.get('/coach_apply.php?action=status');
+      if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+
+      quizQuestions = res.quizQuestions || [];
+      quizAnswers = new Array(quizQuestions.length).fill(-1);
+      renderQuiz();
+
+      const statusPanel = document.getElementById('app-status-panel');
+      const form = document.getElementById('coach-apply-form');
+
+      if (res.isCoach || res.isAdmin) {
+        statusPanel.classList.remove('hidden');
+        statusPanel.innerHTML = `
+          <div class="bg-white rounded-3xl border-2 border-emerald-300 shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-start gap-3.5">
+              <span class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl shrink-0"><i class="fas fa-crown"></i></span>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">${res.isAdmin ? 'Bạn đang dùng tài khoản Quản trị viên (Admin)' : 'Bạn đã là Coach / PT Chính thức của FlexGrown!'}</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">${res.isAdmin ? 'Vào Trung tâm Quản trị để xét duyệt hồ sơ đăng ký Coach từ người dùng.' : `Thanh Uy Tín hiện tại của bạn: <strong>${res.reputationScore}/100 điểm</strong>.`}</p>
+              </div>
+            </div>
+            <a href="${res.isAdmin ? 'admin.html' : 'coach.html'}" class="btn-primary text-sm py-2.5 px-5 shrink-0 justify-center">
+              ${res.isAdmin ? 'Mở Trung tâm Admin →' : 'Mở Coach Studio →'}
+            </a>
+          </div>`;
+        form.classList.add('hidden');
+        return;
+      }
+
+      const app = res.latestApplication;
+      if (app && app.status === 'pending') {
+        statusPanel.classList.remove('hidden');
+        statusPanel.innerHTML = `
+          <div class="bg-white rounded-3xl border-2 border-amber-300 shadow-sm p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl"><i class="fas fa-hourglass-half"></i></span>
+                <div>
+                  <span class="badge bg-amber-100 text-amber-800 font-extrabold">Đang chờ Admin phê duyệt</span>
+                  <h2 class="text-lg font-extrabold text-slate-900 mt-0.5">Hồ sơ đăng ký Coach #${app.id}</h2>
+                  <p class="text-xs text-slate-500">Nộp lúc ${esc(FlexUI.formatDateTimeVN(app.createdAt))} · Điểm trắc nghiệm kiến thức: <strong class="text-emerald-700">${app.quizScore}/5</strong></p>
+                </div>
+              </div>
+              <a href="tracking.html" class="btn-outline text-xs py-2 px-4">Quay về Nhật ký</a>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3 text-xs bg-slate-50 rounded-2xl p-4 border border-slate-200/70">
+              <div><strong class="text-slate-700">Chuyên môn:</strong> ${esc((app.specialties || []).join(', '))}</div>
+              <div><strong class="text-slate-700">Kinh nghiệm:</strong> ${app.experienceYears} năm</div>
+              <div class="sm:col-span-2"><strong class="text-slate-700">Gói Coaching &amp; giá:</strong><div class="whitespace-pre-line text-slate-600 mt-1">${esc(app.coachingPackages)}</div></div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${(app.certFiles || []).map(c => `<a href="${esc(FlexUI.resolveAssetUrl(c.url))}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold hover:bg-amber-100"><i class="fas ${c.isPdf ? 'fa-file-pdf text-red-600' : 'fa-certificate text-amber-600'} mr-1"></i>${esc(c.name)}</a>`).join('')}
+              ${(app.portfolioPhotos || []).map(p => `<a href="${esc(FlexUI.resolveAssetUrl(p.url))}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-900 text-xs font-bold hover:bg-purple-100"><i class="fas fa-image mr-1"></i>${esc(p.caption)}</a>`).join('')}
+            </div>
+          </div>`;
+        form.classList.add('hidden');
+        return;
+      }
+
+      if (app && app.status === 'rejected') {
+        statusPanel.classList.remove('hidden');
+        statusPanel.innerHTML = `
+          <div class="rounded-2xl bg-red-50 border-2 border-red-200 p-4 text-xs sm:text-sm text-red-900 space-y-1">
+            <div class="font-extrabold flex items-center gap-1.5"><i class="fas fa-circle-xmark text-red-600"></i>Hồ sơ lần trước chưa được duyệt</div>
+            <div><strong>Lý do từ Admin:</strong> ${esc(app.rejectReason || 'Chưa đạt yêu cầu minh chứng.')}</div>
+            <div class="text-xs text-red-700">Bạn có thể bổ sung chứng chỉ, ảnh Case Study rõ ràng hơn và nộp lại ngay bên dưới.</div>
+          </div>`;
+      } else {
+        statusPanel.classList.add('hidden');
+      }
+
+      form.classList.remove('hidden');
+    }
+
+    function renderSpecialties() {
+      document.getElementById('specialties-grid').innerHTML = SPECIALTY_OPTIONS.map(sp => {
+        const active = selectedSpecs.has(sp);
+        return `<button type="button" onclick="toggleSpec('${esc(sp)}')"
+          class="px-3.5 py-2 rounded-xl text-xs font-extrabold border-2 transition ${active ? 'border-indigo-600 bg-indigo-50 text-indigo-800 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-300'}">
+          ${active ? '<i class="fas fa-check mr-1"></i>' : '+ '}${esc(sp)}
+        </button>`;
+      }).join('');
+    }
+
+    function toggleSpec(sp) {
+      if (selectedSpecs.has(sp)) {
+        if (selectedSpecs.size <= 1) { FlexUI.toast('Cần chọn ít nhất 1 lĩnh vực chuyên môn.', 'info'); return; }
+        selectedSpecs.delete(sp);
+      } else {
+        selectedSpecs.add(sp);
+      }
+      renderSpecialties();
+    }
+
+    function renderQuiz() {
+      const box = document.getElementById('quiz-container');
+      box.innerHTML = quizQuestions.map((q, qIdx) => `
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="text-xs sm:text-sm font-extrabold text-slate-900">Câu ${qIdx + 1}: ${esc(q.question)}</div>
+            <span class="badge bg-indigo-50 text-indigo-700 shrink-0">${esc(q.topic)}</span>
+          </div>
+          <div class="grid gap-2">
+            ${(q.options || []).map((opt, oIdx) => `
+              <label class="flex items-start gap-2.5 p-2.5 rounded-xl border bg-white hover:border-emerald-400 cursor-pointer text-xs sm:text-sm transition">
+                <input type="radio" name="quiz_q_${qIdx}" value="${oIdx}" onchange="pickQuiz(${qIdx}, ${oIdx})" class="mt-0.5 accent-emerald-600">
+                <span class="text-slate-700">${esc(opt)}</span>
+              </label>`).join('')}
+          </div>
+        </div>`).join('');
+    }
+
+    function pickQuiz(qIdx, oIdx) {
+      quizAnswers[qIdx] = oIdx;
+      const done = quizAnswers.filter(x => x >= 0).length;
+      const badge = document.getElementById('quiz-progress-badge');
+      badge.textContent = `${done} / ${quizQuestions.length} câu đã chọn`;
+      badge.className = done === quizQuestions.length ? 'badge bg-emerald-100 text-emerald-700 font-extrabold' : 'badge bg-slate-100 text-slate-600';
+    }
+
+    function compressImageToDataUrl(file, maxDim = 1280) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const img = new Image();
+          img.onload = () => {
+            let w = img.naturalWidth, h = img.naturalHeight;
+            if (w > maxDim || h > maxDim) {
+              const sc = maxDim / Math.max(w, h);
+              w = Math.round(w * sc);
+              h = Math.round(h * sc);
+            }
+            const c = document.getElementById('ca-img-canvas');
+            c.width = w; c.height = h;
+            c.getContext('2d').drawImage(img, 0, 0, w, h);
+            resolve(c.toDataURL('image/jpeg', 0.85));
+          };
+          img.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+          img.src = ev.target.result;
+        };
+        reader.onerror = () => reject(new Error('Lỗi đọc tệp.'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function readRawDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = () => reject(new Error('Lỗi đọc tệp PDF.'));
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function handleCertFiles(input) {
+      const files = Array.from(input.files || []);
+      for (const f of files) {
+        if (certFiles.length >= 4) { FlexUI.toast('Tối đa 4 tệp chứng chỉ.', 'info'); break; }
+        if (f.size > 5 * 1024 * 1024) { FlexUI.toast(`Tệp "${f.name}" vượt quá 5MB.`, 'error'); continue; }
+        try {
+          if (f.type === 'application/pdf') {
+            const dataUrl = await readRawDataUrl(f);
+            certFiles.push({ name: f.name, dataUrl, isPdf: true });
+          } else if (f.type.startsWith('image/')) {
+            const dataUrl = await compressImageToDataUrl(f, 1400);
+            certFiles.push({ name: f.name, dataUrl, isPdf: false });
+          } else {
+            FlexUI.toast(`Định dạng "${f.name}" không hỗ trợ (chỉ Ảnh/PDF).`, 'error');
+          }
+        } catch (err) {
+          FlexUI.toast(err.message, 'error');
+        }
+      }
+      input.value = '';
+      renderCertPreview();
+    }
+
+    function renderCertPreview() {
+      const box = document.getElementById('ca-cert-preview');
+      box.innerHTML = certFiles.map((c, idx) => `
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${c.isPdf
+              ? '<div class="w-12 h-12 rounded-lg bg-red-100 text-red-600 flex items-center justify-center text-xl shrink-0"><i class="fas fa-file-pdf"></i></div>'
+              : `<img src="${c.dataUrl}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-200 shrink-0">`}
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-900 truncate">${esc(c.name)}</div>
+              <div class="text-[10px] text-slate-500">${c.isPdf ? 'Tệp PDF chứng chỉ' : 'Ảnh chứng chỉ'}</div>
+            </div>
+          </div>
+          <button type="button" onclick="certFiles.splice(${idx},1); renderCertPreview();" aria-label="Xóa tệp" class="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs inline-flex items-center justify-center shrink-0"><i class="fas fa-times"></i></button>
+        </div>`).join('');
+    }
+
+    async function handlePortfolioFiles(input) {
+      const files = Array.from(input.files || []);
+      for (const f of files) {
+        if (portfolioPhotos.length >= 4) { FlexUI.toast('Tối đa 4 ảnh hồ sơ năng lực.', 'info'); break; }
+        if (!f.type.startsWith('image/')) { FlexUI.toast(`"${f.name}" không phải tệp ảnh.`, 'error'); continue; }
+        if (f.size > 6 * 1024 * 1024) { FlexUI.toast(`Ảnh "${f.name}" vượt quá 6MB.`, 'error'); continue; }
+        try {
+          const dataUrl = await compressImageToDataUrl(f, 1200);
+          portfolioPhotos.push({ caption: '', dataUrl });
+        } catch (err) {
+          FlexUI.toast(err.message, 'error');
+        }
+      }
+      input.value = '';
+      renderPortfolioPreview();
+    }
+
+    function renderPortfolioPreview() {
+      const box = document.getElementById('ca-portfolio-preview');
+      box.innerHTML = portfolioPhotos.map((p, idx) => `
+        <div class="rounded-xl bg-slate-50 border border-slate-200 p-2.5 space-y-2">
+          <div class="relative h-36 rounded-lg overflow-hidden bg-slate-200">
+            <img src="${p.dataUrl}" alt="" class="w-full h-full object-cover">
+            <button type="button" onclick="portfolioPhotos.splice(${idx},1); renderPortfolioPreview();" aria-label="Xóa ảnh" class="absolute top-1.5 right-1.5 w-9 h-9 rounded-full bg-black/70 hover:bg-red-600 text-white text-xs inline-flex items-center justify-center"><i class="fas fa-times"></i></button>
+          </div>
+          <input type="text" value="${esc(p.caption)}" oninput="portfolioPhotos[${idx}].caption = this.value"
+            placeholder="Mô tả (VD: Học viên giảm 8kg trong 10 tuần / Ảnh tập luyện)" class="form-input text-xs py-1.5 bg-white">
+        </div>`).join('');
+    }
+
+    async function submitCoachApplication(e) {
+      e.preventDefault();
+      const errBox = document.getElementById('ca-error-box');
+      errBox.classList.add('hidden');
+
+      if (quizAnswers.some(x => x < 0)) {
+        errBox.textContent = 'Vui lòng trả lời đầy đủ cả 5 câu hỏi trắc nghiệm kiến thức chuyên môn.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!certFiles.length) {
+        errBox.textContent = 'Vui lòng tải lên ít nhất 1 ảnh hoặc PDF chứng chỉ chuyên môn.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+      if (!portfolioPhotos.length) {
+        errBox.textContent = 'Vui lòng tải lên ít nhất 1 ảnh hồ sơ năng lực thực tế / Case Study.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/coach_apply.php?action=submit', {
+          specialties: Array.from(selectedSpecs),
+          experienceYears: parseInt(document.getElementById('ca-exp').value, 10) || 1,
+          bioSummary: document.getElementById('ca-bio').value.trim(),
+          quizAnswers,
+          certFiles,
+          portfolioPhotos,
+          socialLinks: {
+            tiktok: document.getElementById('ca-tiktok').value.trim(),
+            facebook: document.getElementById('ca-facebook').value.trim(),
+            instagram: document.getElementById('ca-instagram').value.trim()
+          },
+          coachingPackages: document.getElementById('ca-packages').value.trim(),
+          ethicsAgreed: document.getElementById('ca-ethics').checked
+        });
+
+        if (!res.ok) {
+          errBox.textContent = res.error;
+          errBox.classList.remove('hidden');
+          FlexUI.toast(res.error, 'error', 5500);
+          return;
+        }
+
+        FlexUI.toast(res.message, 'success', 6000);
+        await loadApplicationStatus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, '<i class="fas fa-spinner fa-spin"></i> Đang gửi hồ sơ & chấm bài test...');
+    }
+  </script>
+</body>
+</html>

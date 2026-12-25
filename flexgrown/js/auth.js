@@ -50,9 +50,9 @@ const FlexAuth = (() => {
     return _state;
   }
 
-  async function register({ name, email, password, confirmPassword, accountType = 'user', coachCode = '', specialty = '' }) {
+  async function register({ name, email, password, confirmPassword }) {
     const res = await FlexAPI.post('/auth.php?action=register', {
-      name, email, password, confirmPassword, accountType, coachCode, specialty
+      name, email, password, confirmPassword
     });
     if (res.ok && res.user) {
       _saveCache({ user: res.user, bio: null, goal: null });
@@ -60,9 +60,9 @@ const FlexAuth = (() => {
     return res;
   }
 
-  async function login({ email, password, selectedRole = 'user', coachCode = '' }) {
+  async function login({ email, password }) {
     const res = await FlexAPI.post('/auth.php?action=login', {
-      email, password, selectedRole, coachCode
+      email, password
     });
     if (res.ok && res.user) {
       _saveCache({ user: res.user, bio: null, goal: null });
@@ -79,8 +79,18 @@ const FlexAuth = (() => {
   }
 
   async function logout(redirectUrl) {
-    await FlexAPI.post('/auth.php?action=logout', {});
+    try {
+      await FlexAPI.post('/auth.php?action=logout', {});
+    } catch {}
     _saveCache({ user: null, bio: null, goal: null });
+    // Clear all private session chat histories, water reminder cache & sidebar theme to prevent cross-account leakage!
+    try {
+      Object.keys(sessionStorage).forEach(k => {
+        if (k.startsWith('fg_chat_history')) sessionStorage.removeItem(k);
+      });
+      localStorage.removeItem('fg_sidebar_theme');
+      localStorage.removeItem('fg_water_reminder');
+    } catch {}
     if (redirectUrl) {
       window.location.href = redirectUrl;
     }
@@ -110,10 +120,10 @@ const FlexAuth = (() => {
     return !!currentUser();
   }
 
-  function defaultHomeForRole(role, isNewUser = false) {
+  function defaultHomeForRole(role) {
     if (role === 'admin') return FlexAPI.pageUrl('admin.html');
     if (role === 'coach') return FlexAPI.pageUrl('coach.html');
-    return isNewUser ? FlexAPI.pageUrl('profile.html') : FlexAPI.pageUrl('tracking.html');
+    return FlexAPI.pageUrl('tracking.html');
   }
 
   async function requireAuth(allowedRoles = null) {

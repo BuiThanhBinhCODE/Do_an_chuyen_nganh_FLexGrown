@@ -57,7 +57,7 @@ const FlexAPI = (() => {
       return {
         ok: false,
         status: 0,
-        error: 'Không kết nối được máy chủ PHP/Apache. Hãy mở trang qua WampServer (ví dụ: http://localhost/flexgrown/) thay vì mở file HTML trực tiếp.'
+        error: 'Không kết nối được máy chủ hệ thống. Vui lòng kiểm tra kết nối mạng hoặc trạng thái máy chủ web (PHP/Apache).'
       };
     }
 
@@ -69,7 +69,7 @@ const FlexAPI = (() => {
       return {
         ok: false,
         status: res.status,
-        error: 'Máy chủ trả về phản hồi không hợp lệ (hãy kiểm tra PHP/WampServer đang chạy đúng cổng).'
+        error: 'Máy chủ trả về phản hồi không hợp lệ. Vui lòng thử tải lại trang sau giây lát.'
       };
     }
 

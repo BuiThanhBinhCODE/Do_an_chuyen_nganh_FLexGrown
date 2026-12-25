@@ -8,12 +8,13 @@ require_once __DIR__ . '/bootstrap.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
+fg_verify_csrf_origin();
 $pdo = fg_db();
 $user = fg_require_auth($pdo);
 $uid = $user['id'];
 
-function fg_valid_date(?string $d): string {
-    return ($d && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) ? $d : date('Y-m-d');
+function fg_valid_date(mixed $d): string {
+    return (is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) ? $d : date('Y-m-d');
 }
 
 if ($method === 'GET') {
@@ -29,9 +30,17 @@ if ($method === 'GET') {
                 ct.So_Luong AS quantity, ct.Khoi_Luong_Gram AS grams,
                 ct.Calo_Quy_Doi AS calories, ct.Protein_G AS protein,
                 ct.Carb_G AS carb, ct.Fat_G AS fat, ct.Nguon_Ghi AS source,
+                COALESCE(
+                    NULLIF(ct.Url_Anh_Mon, ""),
+                    NULLIF(tp.Url_Hinh_Anh, ""),
+                    (SELECT tp2.Url_Hinh_Anh FROM Thuc_Pham tp2 WHERE tp2.Ten_Thuc_Pham = ct.Ten_Mon_Ghi_Nhan AND tp2.Url_Hinh_Anh IS NOT NULL AND tp2.Url_Hinh_Anh <> "" LIMIT 1),
+                    "assets/images/foods/default_food.png"
+                ) AS imageUrl,
+                ct.Ma_Thuc_Don_Ap_Dung AS mealPlanId,
                 DATE_FORMAT(ct.Thoi_Gian_Ghi, "%H:%i") AS loggedTime
          FROM Nhat_Ky_An_Uong nk
          JOIN Chi_Tiet_Bua_An ct ON ct.Ma_Nhat_Ky_An = nk.Ma_Nhat_Ky_An
+         LEFT JOIN Thuc_Pham tp ON tp.Ma_Thuc_Pham = ct.Ma_Thuc_Pham
          WHERE nk.Ma_Nguoi_Dung = ? AND nk.Ngay_An = ?
          ORDER BY FIELD(nk.Loai_Bua, "Sang", "Trua", "Toi", "Phu"), ct.Ma_CT_Bua_An ASC'
     );
@@ -49,6 +58,8 @@ if ($method === 'GET') {
         'carb' => round((float)$r['carb'], 1),
         'fat' => round((float)$r['fat'], 1),
         'source' => $r['source'],
+        'imageUrl' => $r['imageUrl'] ?: null,
+        'mealPlanId' => $r['mealPlanId'] !== null ? (int)$r['mealPlanId'] : null,
         'loggedTime' => $r['loggedTime'],
     ], $mStmt->fetchAll());
 
@@ -57,6 +68,7 @@ if ($method === 'GET') {
         'SELECT nk.Ma_Nhat_Ky_Nuoc AS id, nk.Ma_Loai_Nuoc AS beverageId,
                 ln.Ten_Loai_Nuoc AS beverageName, ln.So_Calo_Moi_100ml AS kcalPer100ml,
                 nk.Luong_Nuoc_Ml AS ml, nk.Calo_Nuoc AS calories,
+                nk.Nguon_Ghi AS source, nk.Url_Anh_Nuoc AS imageUrl,
                 DATE_FORMAT(nk.Ngay_Uong, "%H:%i") AS loggedTime
          FROM Nhat_Ky_Nuoc_Uong nk
          JOIN Loai_Nuoc ln ON ln.Ma_Loai_Nuoc = nk.Ma_Loai_Nuoc
@@ -71,6 +83,8 @@ if ($method === 'GET') {
         'kcalPer100ml' => (float)$r['kcalPer100ml'],
         'ml' => (int)$r['ml'],
         'calories' => round((float)$r['calories'], 1),
+        'source' => (string)($r['source'] ?? 'quick'),
+        'imageUrl' => $r['imageUrl'] ?: null,
         'loggedTime' => $r['loggedTime'],
     ], $wStmt->fetchAll());
 
@@ -91,10 +105,14 @@ if ($method === 'GET') {
     $waterReminder['intervalMin'] = (int)$waterReminder['intervalMin'];
     $waterReminder['enabled'] = (int)$waterReminder['enabled'] === 1;
 
-    // 3. Workout logs for date
+    // 3. Workout logs for date (with session grouping & Coach plan check-in info)
     $tStmt = $pdo->prepare(
-        'SELECT ct.Ma_CT_Tap AS id, ct.Ma_Bai_Tap AS workoutId, bt.Ten_Bai_Tap AS workoutName,
-                nc.Ten_Nhom_Co AS muscleGroup, bt.Chi_So_METs AS mets, bt.La_Bodyweight AS isBodyweight,
+        'SELECT ct.Ma_CT_Tap AS id, ct.Ma_Buoi_Tap AS sessionId,
+                nk.Ten_Buoi_Tap AS sessionName, nk.Ma_Giao_An_Coach AS coachPlanId,
+                nk.Url_Anh_Checkin AS checkinPhoto, nk.Trang_Thai_Checkin AS checkinStatus,
+                ct.Ma_Bai_Tap AS workoutId, bt.Ten_Bai_Tap AS workoutName,
+                bt.Ma_Nhom_Co AS muscleGroupId, nc.Ten_Nhom_Co AS muscleGroup,
+                bt.Chi_So_METs AS mets, bt.La_Bodyweight AS isBodyweight,
                 ct.So_Set AS sets, ct.So_Rep AS reps, ct.Muc_Ta_Kg AS weightKg,
                 ct.Thoi_Luong_Phut AS durationMin, ct.Total_Volume_Kg AS totalVolumeKg,
                 ct.He_So_Cuong_Do AS intensityFactor, ct.Calo_Tieu_Hao AS caloriesBurned,
@@ -104,13 +122,19 @@ if ($method === 'GET') {
          JOIN Bai_Tap bt ON bt.Ma_Bai_Tap = ct.Ma_Bai_Tap
          JOIN Nhom_Co nc ON nc.Ma_Nhom_Co = bt.Ma_Nhom_Co
          WHERE nk.Ma_Nguoi_Dung = ? AND nk.Ngay_Tap = ?
-         ORDER BY ct.Ma_CT_Tap DESC'
+         ORDER BY ct.Ma_Buoi_Tap DESC, ct.Ma_CT_Tap ASC'
     );
     $tStmt->execute([$uid, $date]);
     $workouts = array_map(static fn($r) => [
         'id' => (int)$r['id'],
+        'sessionId' => (int)$r['sessionId'],
+        'sessionName' => $r['sessionName'] ?: null,
+        'coachPlanId' => $r['coachPlanId'] !== null ? (int)$r['coachPlanId'] : null,
+        'checkinPhoto' => $r['checkinPhoto'] ?: null,
+        'checkinStatus' => (string)($r['checkinStatus'] ?? 'none'),
         'workoutId' => (int)$r['workoutId'],
         'workoutName' => $r['workoutName'],
+        'muscleGroupId' => (int)$r['muscleGroupId'],
         'muscleGroup' => $r['muscleGroup'],
         'mets' => (float)$r['mets'],
         'isBodyweight' => (int)$r['isBodyweight'] === 1,
@@ -178,13 +202,19 @@ if ($method === 'GET') {
 
     $beverages = $pdo->query('SELECT Ma_Loai_Nuoc AS id, Ten_Loai_Nuoc AS name, So_Calo_Moi_100ml AS kcalPer100ml FROM Loai_Nuoc WHERE Trang_Thai = 1 ORDER BY Ma_Loai_Nuoc ASC')->fetchAll();
 
+    // Distinct muscle group IDs trained on this date (for 2D anatomical body highlight)
+    $trainedMuscleIds = array_values(array_unique(array_map(static fn($w) => (int)$w['muscleGroupId'], $workouts)));
+
     json_ok([
         'date' => $date,
         'summary' => $summary,
+        'bio' => $bio,
+        'goal' => $goal,
         'meals' => $meals,
         'waters' => $waters,
         'waterReminder' => $waterReminder,
         'workouts' => $workouts,
+        'trainedMuscleIds' => $trainedMuscleIds,
         'beverages' => $beverages,
         'history7d' => $history,
     ]);
@@ -201,18 +231,33 @@ if ($action === 'log_meal' && $method === 'POST') {
     $foodId = !empty($body['foodId']) ? (int)$body['foodId'] : null;
     $name = trim((string)($body['name'] ?? ''));
     $unit = trim((string)($body['unit'] ?? '1 khẩu phần'));
-    $quantity = max(0.1, (float)($body['quantity'] ?? 1));
-    $grams = isset($body['grams']) && $body['grams'] !== '' ? max(1.0, (float)$body['grams']) : null;
-    $source = in_array((string)($body['source'] ?? 'search'), ['search', 'ai_image', 'ai_camera', 'custom'], true)
+    $quantity = (float)($body['quantity'] ?? 1);
+    if ($quantity <= 0 || $quantity > 50) {
+        json_error('Số lượng khẩu phần phải từ 0.1 đến 50.', 422);
+    }
+    $grams = null;
+    if (isset($body['grams']) && $body['grams'] !== '' && $body['grams'] !== null) {
+        $gVal = (float)$body['grams'];
+        if ($gVal <= 0 || $gVal > 5000) {
+            json_error('Khối lượng món ăn phải từ 1 đến 5.000 gram.', 422);
+        }
+        $grams = round($gVal, 1);
+    }
+    $source = in_array((string)($body['source'] ?? 'search'), ['search', 'ai_image', 'ai_camera', 'custom', 'coach_verified'], true)
         ? (string)$body['source'] : 'search';
 
-    $calories = (float)($body['calories'] ?? -1);
-    $protein = max(0.0, (float)($body['protein'] ?? 0));
-    $carb = max(0.0, (float)($body['carb'] ?? 0));
-    $fat = max(0.0, (float)($body['fat'] ?? 0));
+    $rawImgUrl = trim((string)($body['imageUrl'] ?? ''));
+    $imageUrl = ($rawImgUrl !== '' && (str_starts_with($rawImgUrl, '../assets/uploads/') || str_starts_with($rawImgUrl, '../assets/images/')) && !str_contains($rawImgUrl, '..' . '/..'))
+        ? $rawImgUrl : null;
+    $mealPlanId = !empty($body['mealPlanId']) ? (int)$body['mealPlanId'] : null;
 
-    // If foodId provided and calories omitted, compute directly from DB
-    if ($foodId && ($calories < 0 || $name === '')) {
+    $calories = (float)($body['calories'] ?? -1);
+    $protein = (float)($body['protein'] ?? 0);
+    $carb = (float)($body['carb'] ?? 0);
+    $fat = (float)($body['fat'] ?? 0);
+
+    // Always compute server-side from DB when logging a catalog food via search (never trust client-forged kcal)
+    if ($foodId && ($source === 'search' || $calories < 0 || $name === '')) {
         $fStmt = $pdo->prepare('SELECT * FROM Thuc_Pham WHERE Ma_Thuc_Pham = ? LIMIT 1');
         $fStmt->execute([$foodId]);
         $f = $fStmt->fetch();
@@ -220,16 +265,19 @@ if ($action === 'log_meal' && $method === 'POST') {
         $ratio = ($grams !== null && (float)$f['Khoi_Luong_Chuan_G'] > 0)
             ? ($grams / (float)$f['Khoi_Luong_Chuan_G'])
             : $quantity;
-        $name = $name ?: $f['Ten_Thuc_Pham'];
+        $name = (string)$f['Ten_Thuc_Pham'];
         $unit = $grams !== null ? ($grams . 'g') : ($quantity . ' × ' . $f['Don_Vi_Tinh']);
         $calories = round((float)$f['Calo'] * $ratio, 1);
         $protein = round((float)$f['Protein_G'] * $ratio, 1);
         $carb = round((float)$f['Carb_G'] * $ratio, 1);
         $fat = round((float)$f['Fat_G'] * $ratio, 1);
+        if ($imageUrl === null && !empty($f['Url_Hinh_Anh'])) {
+            $imageUrl = (string)$f['Url_Hinh_Anh'];
+        }
     }
 
-    if ($name === '' || $calories < 0) {
-        json_error('Vui lòng nhập tên món ăn và năng lượng Calo hợp lệ (>= 0).', 422);
+    if ($name === '' || $calories < 0 || $calories > 10000 || $protein < 0 || $protein > 1000 || $carb < 0 || $carb > 1000 || $fat < 0 || $fat > 1000) {
+        json_error('Tên món ăn hoặc chỉ số Calo (0–10.000) / Macro (0–1.000g) không hợp lệ.', 422);
     }
 
     // Ensure Nhat_Ky_An_Uong header exists
@@ -242,10 +290,10 @@ if ($action === 'log_meal' && $method === 'POST') {
 
     $ins = $pdo->prepare(
         'INSERT INTO Chi_Tiet_Bua_An
-         (Ma_Nhat_Ky_An, Ma_Thuc_Pham, Ten_Mon_Ghi_Nhan, Don_Vi_Hien_Thi, So_Luong, Khoi_Luong_Gram, Calo_Quy_Doi, Protein_G, Carb_G, Fat_G, Nguon_Ghi)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+         (Ma_Nhat_Ky_An, Ma_Thuc_Pham, Ten_Mon_Ghi_Nhan, Don_Vi_Hien_Thi, So_Luong, Khoi_Luong_Gram, Calo_Quy_Doi, Protein_G, Carb_G, Fat_G, Nguon_Ghi, Url_Anh_Mon, Ma_Thuc_Don_Ap_Dung)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     );
-    $ins->execute([$mealLogId, $foodId, $name, $unit, $quantity, $grams, $calories, $protein, $carb, $fat, $source]);
+    $ins->execute([$mealLogId, $foodId, $name, $unit, $quantity, $grams, $calories, $protein, $carb, $fat, $source, $imageUrl, $mealPlanId]);
     $detailId = (int)$pdo->lastInsertId();
 
     $summary = fg_recalc_daily_summary($pdo, $uid, $date);
@@ -272,19 +320,26 @@ if ($action === 'update_meal' && $method === 'PUT') {
 
     $name = trim((string)($body['name'] ?? ''));
     $unit = trim((string)($body['unit'] ?? '1 khẩu phần'));
-    $quantity = max(0.1, (float)($body['quantity'] ?? 1));
-    $calories = max(0.0, (float)($body['calories'] ?? 0));
-    $protein = max(0.0, (float)($body['protein'] ?? 0));
-    $carb = max(0.0, (float)($body['carb'] ?? 0));
-    $fat = max(0.0, (float)($body['fat'] ?? 0));
+    $quantity = max(0.1, min(50.0, (float)($body['quantity'] ?? 1)));
+    $grams = (isset($body['grams']) && $body['grams'] !== '' && $body['grams'] !== null)
+        ? max(1.0, min(5000.0, (float)$body['grams']))
+        : null;
+    $calories = (float)($body['calories'] ?? -1);
+    $protein = (float)($body['protein'] ?? 0);
+    $carb = (float)($body['carb'] ?? 0);
+    $fat = (float)($body['fat'] ?? 0);
 
-    if ($name === '') json_error('Tên món không được để trống.', 422);
+    if ($name === '' || $calories < 0 || $calories > 10000 || $protein < 0 || $protein > 1000 || $carb < 0 || $carb > 1000 || $fat < 0 || $fat > 1000) {
+        json_error('Tên món hoặc chỉ số Calo (0–10.000) / Macro (0–1.000g) không hợp lệ.', 422);
+    }
 
     $pdo->prepare(
         'UPDATE Chi_Tiet_Bua_An
-         SET Ten_Mon_Ghi_Nhan = ?, Don_Vi_Hien_Thi = ?, So_Luong = ?, Calo_Quy_Doi = ?, Protein_G = ?, Carb_G = ?, Fat_G = ?
+         SET Ten_Mon_Ghi_Nhan = ?, Don_Vi_Hien_Thi = ?, So_Luong = ?,
+             Khoi_Luong_Gram = COALESCE(?, Khoi_Luong_Gram),
+             Calo_Quy_Doi = ?, Protein_G = ?, Carb_G = ?, Fat_G = ?
          WHERE Ma_CT_Bua_An = ?'
-    )->execute([$name, $unit, $quantity, $calories, $protein, $carb, $fat, $id]);
+    )->execute([$name, $unit, $quantity, $grams, $calories, $protein, $carb, $fat, $id]);
 
     $summary = fg_recalc_daily_summary($pdo, $uid, (string)$row['Ngay_An']);
     fg_log_activity($pdo, $user, 'tracking', 'update_meal', "Chỉnh sửa bữa ăn: {$name} ({$calories} kcal)");
@@ -294,7 +349,7 @@ if ($action === 'update_meal' && $method === 'PUT') {
 if ($action === 'delete_meal' && $method === 'DELETE') {
     $id = (int)($_GET['id'] ?? ($body['id'] ?? 0));
     $chk = $pdo->prepare(
-        'SELECT ct.Ma_CT_Bua_An, nk.Ngay_An, nk.Ma_Nguoi_Dung
+        'SELECT ct.Ma_CT_Bua_An, ct.Ma_Nhat_Ky_An, nk.Ngay_An, nk.Ma_Nguoi_Dung
          FROM Chi_Tiet_Bua_An ct
          JOIN Nhat_Ky_An_Uong nk ON nk.Ma_Nhat_Ky_An = ct.Ma_Nhat_Ky_An
          WHERE ct.Ma_CT_Bua_An = ? LIMIT 1'
@@ -304,6 +359,12 @@ if ($action === 'delete_meal' && $method === 'DELETE') {
     if (!$row || (int)$row['Ma_Nguoi_Dung'] !== $uid) json_error('Không tìm thấy bản ghi bữa ăn.', 404);
 
     $pdo->prepare('DELETE FROM Chi_Tiet_Bua_An WHERE Ma_CT_Bua_An = ?')->execute([$id]);
+    // Remove empty parent Nhat_Ky_An_Uong header if no meal items remain
+    $remMeal = $pdo->prepare('SELECT COUNT(*) FROM Chi_Tiet_Bua_An WHERE Ma_Nhat_Ky_An = ?');
+    $remMeal->execute([(int)$row['Ma_Nhat_Ky_An']]);
+    if ((int)$remMeal->fetchColumn() === 0) {
+        $pdo->prepare('DELETE FROM Nhat_Ky_An_Uong WHERE Ma_Nhat_Ky_An = ?')->execute([(int)$row['Ma_Nhat_Ky_An']]);
+    }
     $summary = fg_recalc_daily_summary($pdo, $uid, (string)$row['Ngay_An']);
     fg_log_activity($pdo, $user, 'tracking', 'delete_meal', 'Xóa 1 món khỏi nhật ký ăn uống ngày ' . date('d/m/Y', strtotime((string)$row['Ngay_An'])));
     json_ok(['summary' => $summary, 'message' => 'Đã xóa món khỏi nhật ký hôm nay.']);
@@ -323,11 +384,14 @@ if ($action === 'log_water' && $method === 'POST') {
 
     $kcal = round(($ml / 100.0) * (float)$bev['So_Calo_Moi_100ml'], 1);
     $dt = ($date === date('Y-m-d')) ? date('Y-m-d H:i:s') : ($date . ' 12:00:00');
+    $wSource = in_array((string)($body['source'] ?? 'quick'), ['quick', 'manual', 'ai_scan'], true) ? (string)$body['source'] : 'quick';
+    $rawWImg = trim((string)($body['imageUrl'] ?? ''));
+    $wImg = ($rawWImg !== '' && str_starts_with($rawWImg, '../assets/uploads/water/') && !str_contains($rawWImg, '..' . '/..')) ? $rawWImg : null;
 
     $pdo->prepare(
-        'INSERT INTO Nhat_Ky_Nuoc_Uong (Ma_Nguoi_Dung, Ma_Loai_Nuoc, Ngay_Uong, Luong_Nuoc_Ml, Calo_Nuoc)
-         VALUES (?, ?, ?, ?, ?)'
-    )->execute([$uid, $beverageId, $dt, $ml, $kcal]);
+        'INSERT INTO Nhat_Ky_Nuoc_Uong (Ma_Nguoi_Dung, Ma_Loai_Nuoc, Ngay_Uong, Luong_Nuoc_Ml, Calo_Nuoc, Nguon_Ghi, Url_Anh_Nuoc)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    )->execute([$uid, $beverageId, $dt, $ml, $kcal, $wSource, $wImg]);
 
     $summary = fg_recalc_daily_summary($pdo, $uid, $date);
     fg_log_activity($pdo, $user, 'tracking', 'log_water', "Ghi nhận nước uống: +{$ml}ml {$bev['Ten_Loai_Nuoc']}" . ($kcal > 0 ? " (+{$kcal} kcal)" : ''));
@@ -378,18 +442,125 @@ if ($action === 'save_water_reminder' && $method === 'POST') {
     json_ok(['message' => 'Đã lưu cấu hình nhắc nhở uống nước!']);
 }
 
-// ---------------- WORKOUT LOGS (Giai đoạn 2 – Dynamic Calorie Formula) ----------------
+// ---------------- WORKOUT SESSION CART (Giai đoạn 3 – Ghi trọn 1 buổi tập gồm nhiều bài) ----------------
+if ($action === 'log_workout_session' && $method === 'POST') {
+    $date = fg_valid_date($body['date'] ?? null);
+    $sessionName = mb_substr(trim((string)($body['sessionName'] ?? 'Buổi tập hôm nay')), 0, 150);
+    if ($sessionName === '') $sessionName = 'Buổi tập hôm nay';
+
+    $items = $body['items'] ?? [];
+    if (!is_array($items) || count($items) < 1 || count($items) > 25) {
+        json_error('Buổi tập hôm nay cần chọn từ 1 đến 25 bài tập.', 422);
+    }
+
+    $bwRow = $pdo->query('SELECT Can_Nang_Kg FROM Ho_So_Sinh_Trac_Hoc WHERE Ma_Nguoi_Dung = ' . $uid . ' ORDER BY Ngay_Cap_Nhat DESC, Ma_Ho_So DESC LIMIT 1')->fetch();
+    $bodyWeight = $bwRow ? (float)$bwRow['Can_Nang_Kg'] : 68.0;
+
+    $wIds = array_values(array_unique(array_map(static fn($x) => (int)($x['workoutId'] ?? 0), $items)));
+    $wIds = array_filter($wIds, static fn($x) => $x > 0);
+    if (!$wIds) json_error('Danh sách bài tập không hợp lệ.', 422);
+
+    $ph = implode(',', array_fill(0, count($wIds), '?'));
+    $wStmt = $pdo->prepare("SELECT Ma_Bai_Tap, Ten_Bai_Tap, Chi_So_METs, La_Bodyweight FROM Bai_Tap WHERE Ma_Bai_Tap IN ({$ph})");
+    $wStmt->execute(array_values($wIds));
+    $wMap = [];
+    foreach ($wStmt->fetchAll() as $w) {
+        $wMap[(int)$w['Ma_Bai_Tap']] = $w;
+    }
+
+    $preparedItems = [];
+    $totDuration = 0.0;
+    $totCalories = 0;
+
+    foreach ($items as $idx => $it) {
+        $wid = (int)($it['workoutId'] ?? 0);
+        if (!isset($wMap[$wid])) {
+            json_error('Bài tập #' . ($idx + 1) . ' không tồn tại trong thư viện.', 404);
+        }
+        $sets = (int)($it['sets'] ?? 0);
+        $reps = (int)($it['reps'] ?? 0);
+        $loadKg = (float)($it['weightKg'] ?? 0);
+        $durationMin = (float)($it['durationMin'] ?? 0);
+        $notes = mb_substr(trim((string)($it['notes'] ?? '')), 0, 240);
+
+        if ($sets < 1 || $sets > 50 || $reps < 1 || $reps > 500 || $loadKg < 0 || $loadKg > 500 || $durationMin < 1 || $durationMin > 480) {
+            json_error("Thông số của bài \"{$wMap[$wid]['Ten_Bai_Tap']}\" ngoài ngưỡng hợp lệ (Set 1–50, Rep 1–500, Tạ 0–500kg, Phút 1–480).", 422);
+        }
+
+        $calc = fg_calc_workout_calories(
+            (float)$wMap[$wid]['Chi_So_METs'],
+            $bodyWeight,
+            $durationMin,
+            $sets,
+            $reps,
+            $loadKg,
+            (int)$wMap[$wid]['La_Bodyweight'] === 1
+        );
+        $totDuration += $durationMin;
+        $totCalories += $calc['caloriesBurned'];
+        $preparedItems[] = [
+            'workoutId' => $wid,
+            'name' => $wMap[$wid]['Ten_Bai_Tap'],
+            'sets' => $sets,
+            'reps' => $reps,
+            'loadKg' => $loadKg,
+            'durationMin' => $durationMin,
+            'calc' => $calc,
+            'notes' => $notes ?: null,
+        ];
+    }
+
+    $pdo->beginTransaction();
+    try {
+        $pdo->prepare(
+            'INSERT INTO Nhat_Ky_Tap_Luyen
+             (Ma_Nguoi_Dung, Ngay_Tap, Ten_Buoi_Tap, Tong_Thoi_Luong_Phut, Tong_Calo_Tieu_Hao, Ket_Thuc_Luc)
+             VALUES (?, ?, ?, ?, ?, NOW())'
+        )->execute([$uid, $date, $sessionName, round($totDuration), $totCalories]);
+        $sessionId = (int)$pdo->lastInsertId();
+
+        $ins = $pdo->prepare(
+            'INSERT INTO Chi_Tiet_Tap_Luyen
+             (Ma_Buoi_Tap, Ma_Bai_Tap, So_Set, So_Rep, Muc_Ta_Kg, Thoi_Luong_Phut, Total_Volume_Kg, He_So_Cuong_Do, Calo_Tieu_Hao, Ghi_Chu)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+        foreach ($preparedItems as $p) {
+            $ins->execute([
+                $sessionId, $p['workoutId'], $p['sets'], $p['reps'], $p['loadKg'], $p['durationMin'],
+                $p['calc']['totalVolumeKg'], $p['calc']['intensityFactor'], $p['calc']['caloriesBurned'], $p['notes'],
+            ]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        json_error('Lỗi lưu buổi tập: ' . $e->getMessage(), 500);
+    }
+
+    $summary = fg_recalc_daily_summary($pdo, $uid, $date);
+    $cnt = count($preparedItems);
+    fg_log_activity($pdo, $user, 'tracking', 'log_workout', "Hoàn tất buổi tập \"{$sessionName}\" ({$cnt} bài · " . round($totDuration) . " phút · {$totCalories} kcal)");
+    json_ok([
+        'sessionId' => $sessionId,
+        'exerciseCount' => $cnt,
+        'totalDurationMin' => round($totDuration),
+        'totalCaloriesBurned' => $totCalories,
+        'summary' => $summary,
+        'message' => "Đã lưu buổi tập \"{$sessionName}\" ({$cnt} bài · tiêu hao {$totCalories} kcal) vào Nhật ký hôm nay!",
+    ], 201);
+}
+
+// ---------------- WORKOUT LOGS (Single exercise log fallback) ----------------
 if ($action === 'log_workout' && $method === 'POST') {
     $date = fg_valid_date($body['date'] ?? null);
     $workoutId = (int)($body['workoutId'] ?? 0);
     $sets = (int)($body['sets'] ?? 0);
     $reps = (int)($body['reps'] ?? 0);
-    $loadKg = max(0.0, (float)($body['weightKg'] ?? 0));
+    $loadKg = (float)($body['weightKg'] ?? 0);
     $durationMin = (float)($body['durationMin'] ?? 0);
-    $notes = trim((string)($body['notes'] ?? ''));
+    $notes = mb_substr(trim((string)($body['notes'] ?? '')), 0, 240);
 
-    if ($workoutId <= 0 || $sets <= 0 || $reps <= 0 || $durationMin <= 0) {
-        json_error('Số Set, Số Rep và Thời lượng tập phải lớn hơn 0.', 422);
+    if ($workoutId <= 0 || $sets < 1 || $sets > 50 || $reps < 1 || $reps > 500 || $loadKg < 0 || $loadKg > 500 || $durationMin < 1 || $durationMin > 480) {
+        json_error('Thông số buổi tập ngoài ngưỡng hợp lệ (Set: 1–50, Rep: 1–500, Tạ: 0–500 kg, Thời lượng: 1–480 phút).', 422);
     }
 
     $wStmt = $pdo->prepare('SELECT Ma_Bai_Tap, Ten_Bai_Tap, Chi_So_METs, La_Bodyweight FROM Bai_Tap WHERE Ma_Bai_Tap = ? LIMIT 1');
@@ -455,12 +626,12 @@ if ($action === 'update_workout' && $method === 'PUT') {
 
     $sets = (int)($body['sets'] ?? 0);
     $reps = (int)($body['reps'] ?? 0);
-    $loadKg = max(0.0, (float)($body['weightKg'] ?? 0));
+    $loadKg = (float)($body['weightKg'] ?? 0);
     $durationMin = (float)($body['durationMin'] ?? 0);
-    $notes = trim((string)($body['notes'] ?? ''));
+    $notes = mb_substr(trim((string)($body['notes'] ?? '')), 0, 240);
 
-    if ($sets <= 0 || $reps <= 0 || $durationMin <= 0) {
-        json_error('Số Set, Số Rep và Thời lượng tập phải lớn hơn 0.', 422);
+    if ($sets < 1 || $sets > 50 || $reps < 1 || $reps > 500 || $loadKg < 0 || $loadKg > 500 || $durationMin < 1 || $durationMin > 480) {
+        json_error('Thông số buổi tập ngoài ngưỡng hợp lệ (Set: 1–50, Rep: 1–500, Tạ: 0–500 kg, Thời lượng: 1–480 phút).', 422);
     }
 
     $bwRow = $pdo->query('SELECT Can_Nang_Kg FROM Ho_So_Sinh_Trac_Hoc WHERE Ma_Nguoi_Dung = ' . $uid . ' ORDER BY Ngay_Cap_Nhat DESC, Ma_Ho_So DESC LIMIT 1')->fetch();
@@ -483,7 +654,7 @@ if ($action === 'update_workout' && $method === 'PUT') {
 if ($action === 'delete_workout' && $method === 'DELETE') {
     $id = (int)($_GET['id'] ?? ($body['id'] ?? 0));
     $chk = $pdo->prepare(
-        'SELECT ct.Ma_CT_Tap, nk.Ngay_Tap, nk.Ma_Nguoi_Dung
+        'SELECT ct.Ma_CT_Tap, ct.Ma_Buoi_Tap, nk.Ngay_Tap, nk.Ma_Nguoi_Dung
          FROM Chi_Tiet_Tap_Luyen ct
          JOIN Nhat_Ky_Tap_Luyen nk ON nk.Ma_Buoi_Tap = ct.Ma_Buoi_Tap
          WHERE ct.Ma_CT_Tap = ? LIMIT 1'
@@ -493,6 +664,12 @@ if ($action === 'delete_workout' && $method === 'DELETE') {
     if (!$row || (int)$row['Ma_Nguoi_Dung'] !== $uid) json_error('Không tìm thấy bản ghi tập luyện.', 404);
 
     $pdo->prepare('DELETE FROM Chi_Tiet_Tap_Luyen WHERE Ma_CT_Tap = ?')->execute([$id]);
+    // Clean up empty parent session so deleted workouts NEVER leave ghost streak/achievement days!
+    $remWk = $pdo->prepare('SELECT COUNT(*) FROM Chi_Tiet_Tap_Luyen WHERE Ma_Buoi_Tap = ?');
+    $remWk->execute([(int)$row['Ma_Buoi_Tap']]);
+    if ((int)$remWk->fetchColumn() === 0) {
+        $pdo->prepare('DELETE FROM Nhat_Ky_Tap_Luyen WHERE Ma_Buoi_Tap = ?')->execute([(int)$row['Ma_Buoi_Tap']]);
+    }
     $summary = fg_recalc_daily_summary($pdo, $uid, (string)$row['Ngay_Tap']);
     fg_log_activity($pdo, $user, 'tracking', 'delete_workout', 'Xóa 1 buổi tập khỏi nhật ký ngày ' . date('d/m/Y', strtotime((string)$row['Ngay_Tap'])));
     json_ok(['summary' => $summary, 'message' => 'Đã xóa buổi tập khỏi nhật ký hôm nay.']);

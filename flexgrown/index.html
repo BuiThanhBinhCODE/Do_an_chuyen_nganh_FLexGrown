@@ -5,16 +5,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FlexGrown – Theo dõi Thể chất &amp; Kiểm soát Calo Thông minh</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=20261225e">
+  <style>
+    /* Critical anti-FOUC / anti-cache guard for top-navbar dropdown panels */
+    .fg-dd-panel { display: none !important; }
+    .fg-dd-wrap.is-open > .fg-dd-panel { display: block !important; }
+    @media (hover: hover) and (pointer: fine) {
+      .fg-dd-wrap:hover:not(.is-force-closed) > .fg-dd-panel { display: block !important; }
+    }
+  </style>
 </head>
 
-<body class="font-sans antialiased bg-slate-50">
+<body class="font-sans antialiased bg-white text-slate-900">
 
-  <!-- ==================== TOP NAVBAR: FULL-WIDTH AT TOP -> FLOATING PILL ON SCROLL ==================== -->
+  <!-- ==================== TẦNG 1A: TOP NAVBAR SẠCH (<= 5 MỤC) ==================== -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 fg-home-nav navbar-transparent">
     <div class="fg-home-nav-shell">
       <div class="fg-home-nav-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 py-2">
@@ -24,488 +33,693 @@
           <i class="fas fa-heartbeat text-emerald-400"></i>
           Flex<span class="text-emerald-300">Grown</span>
         </a>
-        <!-- Desktop Nav -->
-        <div class="hidden lg:flex items-center gap-5 xl:gap-7">
-          <a href="#features" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Tính năng</a>
+
+        <!-- Desktop Nav (4 clean items) -->
+        <div class="hidden lg:flex items-center gap-7">
           <a href="#live-food-demo" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Trải nghiệm</a>
+          <a href="#features" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Tính năng</a>
           <a href="#stats" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Tính BMI</a>
-          <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Nhật ký</a>
-          <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Dinh dưỡng</a>
-          <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Bài tập</a>
-          <a href="pages/profile.html" data-lock-feature="Sinh trắc học & Máy tính Sức khỏe" class="nav-link text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap">Sinh trắc học</a>
+
+          <!-- Dropdown Chức năng (Click/Tap + Hover) -->
+          <div id="nav-explore-wrap" class="fg-dd-wrap relative">
+            <button type="button" class="fg-dd-trigger nav-dd-trigger nav-link inline-flex items-center gap-1.5 text-white text-sm font-medium hover:text-emerald-300 transition whitespace-nowrap py-1.5"
+              aria-haspopup="menu" aria-expanded="false">
+              <span>Chức năng</span>
+              <i class="fas fa-chevron-down text-[10px] opacity-80"></i>
+            </button>
+            <div class="fg-dd-panel absolute left-0 top-full pt-2.5 w-60 z-50" role="menu">
+              <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 overflow-hidden">
+                <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking" role="menuitem"
+                  class="min-h-[44px] px-4 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                  <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-calendar-check"></i></span>
+                  <span>Nhật ký Tracking</span>
+                </a>
+                <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo" role="menuitem"
+                  class="min-h-[44px] px-4 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                  <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-utensils"></i></span>
+                  <span>Dinh dưỡng &amp; AI Camera</span>
+                </a>
+                <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập" role="menuitem"
+                  class="min-h-[44px] px-4 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                  <span class="w-8 h-8 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-dumbbell"></i></span>
+                  <span>Bài tập &amp; Mô phỏng 2D</span>
+                </a>
+                <a href="pages/profile.html" data-lock-feature="Sinh trắc học & Mục tiêu" role="menuitem"
+                  class="min-h-[44px] px-4 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                  <span class="w-8 h-8 rounded-lg bg-cyan-50 text-cyan-600 flex items-center justify-center text-xs shrink-0"><i class="fas fa-heart-pulse"></i></span>
+                  <span>Sinh trắc học &amp; Mục tiêu</span>
+                </a>
+              </div>
+            </div>
+          </div>
         </div>
+
         <!-- Auth Area -->
         <div class="hidden lg:flex items-center gap-2.5 shrink-0" id="nav-auth">
-          <a href="pages/login.html" class="nav-outline-btn btn-outline border-white text-white hover:bg-white hover:text-emerald-700 text-sm whitespace-nowrap transition-all">Đăng nhập</a>
-          <a href="pages/register.html" class="nav-cta-pill btn-primary text-sm whitespace-nowrap transition-all">Đăng ký miễn phí</a>
+          <a href="pages/login.html" class="nav-outline-btn btn-outline border-white text-white hover:bg-white hover:text-emerald-700 text-sm min-h-[40px] px-4 whitespace-nowrap transition-all">Đăng nhập</a>
+          <a href="pages/register.html" class="nav-cta-pill btn-primary text-sm min-h-[40px] px-5 whitespace-nowrap transition-all">Đăng ký</a>
         </div>
-        <!-- Mobile Hamburger -->
-        <button id="mobile-menu-btn" class="lg:hidden text-white text-2xl shrink-0 p-2 -mr-2" aria-label="Mở menu">
+
+        <!-- Mobile / Tablet Hamburger -->
+        <button type="button" id="mobile-menu-btn"
+          class="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-xl text-white hover:bg-white/10 text-xl shrink-0 transition"
+          aria-label="Mở menu">
           <i class="fas fa-bars"></i>
         </button>
       </div>
     </div>
-    <!-- Mobile Menu -->
-    <div id="mobile-menu" class="hidden lg:hidden bg-white/95 backdrop-blur shadow-xl">
-      <div class="px-5 py-4 space-y-2">
-        <a href="#features" class="block text-gray-700 font-medium py-1.5">Tính năng</a>
-        <a href="#live-food-demo" class="block text-gray-700 font-medium py-1.5">Trải nghiệm</a>
-        <a href="#stats" class="block text-gray-700 font-medium py-1.5">Tính nhanh BMI/TDEE</a>
-        <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking" class="block text-gray-700 font-medium py-1.5">Nhật ký Tracking</a>
-        <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo" class="block text-gray-700 font-medium py-1.5">Dinh dưỡng &amp; AI Vision</a>
-        <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập" class="block text-gray-700 font-medium py-1.5">Bài tập</a>
-        <a href="pages/profile.html" data-lock-feature="Sinh trắc học & Máy tính Sức khỏe" class="block text-gray-700 font-medium py-1.5">Sinh trắc học &amp; Máy tính Sức khỏe</a>
-        <a href="pages/admin-login.html" class="block text-slate-500 text-xs font-semibold py-1">Cổng Quản trị Admin</a>
-        <hr>
-        <div id="mobile-auth" class="space-y-2 pt-1">
-          <a href="pages/login.html" class="block text-emerald-600 font-semibold py-1.5">Đăng nhập</a>
-          <a href="pages/register.html" class="block btn-primary text-center py-2 rounded-full">Đăng ký miễn phí</a>
+
+    <!-- Mobile / Tablet Menu -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-white/95 backdrop-blur shadow-xl border-b border-slate-200/80">
+      <div class="px-5 py-4 space-y-3">
+        <div class="space-y-0.5">
+          <a href="#live-food-demo" class="min-h-[44px] flex items-center text-slate-800 font-semibold text-sm hover:text-emerald-600">Trải nghiệm tương tác</a>
+          <a href="#features" class="min-h-[44px] flex items-center text-slate-800 font-semibold text-sm hover:text-emerald-600">Tính năng cốt lõi</a>
+          <a href="#stats" class="min-h-[44px] flex items-center text-slate-800 font-semibold text-sm hover:text-emerald-600">Tính nhanh BMI &amp; TDEE</a>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Công cụ ứng dụng</div>
+          <div class="grid grid-cols-2 gap-2">
+            <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking"
+              class="min-h-[44px] bg-slate-50 hover:bg-emerald-50 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 flex items-center gap-2 transition">
+              <i class="fas fa-calendar-check text-emerald-600"></i><span>Nhật ký</span>
+            </a>
+            <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo"
+              class="min-h-[44px] bg-slate-50 hover:bg-emerald-50 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 flex items-center gap-2 transition">
+              <i class="fas fa-utensils text-amber-500"></i><span>Dinh dưỡng</span>
+            </a>
+            <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập"
+              class="min-h-[44px] bg-slate-50 hover:bg-emerald-50 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 flex items-center gap-2 transition">
+              <i class="fas fa-dumbbell text-purple-600"></i><span>Bài tập 2D</span>
+            </a>
+            <a href="pages/profile.html" data-lock-feature="Sinh trắc học & Mục tiêu"
+              class="min-h-[44px] bg-slate-50 hover:bg-emerald-50 rounded-xl px-3 py-2.5 text-xs font-semibold text-slate-700 flex items-center gap-2 transition">
+              <i class="fas fa-heart-pulse text-cyan-600"></i><span>Sinh trắc học</span>
+            </a>
+          </div>
+        </div>
+
+        <div id="mobile-auth" class="grid grid-cols-2 gap-2.5 pt-3 border-t border-slate-100">
+          <a href="pages/login.html" class="min-h-[44px] inline-flex items-center justify-center rounded-xl border border-emerald-600 text-emerald-700 font-bold text-sm">Đăng nhập</a>
+          <a href="pages/register.html" class="min-h-[44px] btn-primary rounded-xl text-sm justify-center">Đăng ký</a>
         </div>
       </div>
     </div>
   </nav>
 
-  <!-- ==================== INTERACTIVE HERO SECTION (GIỮ NGUYÊN MÀU NỀN EMERALD) ==================== -->
+  <!-- ==================== TẦNG 1B: HERO 2 CỘT MỀM MẠI PHONG CÁCH WAVING ==================== -->
   <section class="hero-section flex items-center relative">
-    <!-- Subtle Ambient Orbs over Emerald BG -->
-    <div class="fg-hero-orb w-80 h-80 bg-emerald-300/25 -top-20 right-16"></div>
-    <div class="fg-hero-orb w-96 h-96 bg-teal-300/20 -bottom-24 left-10" style="animation-delay: 2.5s"></div>
+    <div class="fg-hero-orb w-96 h-96 bg-emerald-300/25 -top-24 right-10"></div>
+    <div class="fg-hero-orb w-[28rem] h-[28rem] bg-teal-300/20 -bottom-28 left-4" style="animation-delay: 2.5s"></div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16 md:pt-28 md:pb-20 w-full relative z-10">
-      <div class="grid lg:grid-cols-12 gap-10 items-center">
-        <!-- Left Copy & Actions (6 cols) -->
-        <div class="lg:col-span-6 text-white animate-fade-in-up min-w-0">
-          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full px-4 py-1.5 text-xs sm:text-sm font-semibold mb-5">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-24 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36 w-full relative z-10">
+      <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+        <!-- Left Copy & Actions -->
+        <div class="lg:col-span-6 space-y-6 text-white animate-fade-in-up min-w-0">
+          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full px-3.5 py-1.5 text-xs font-semibold">
             <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse shrink-0"></span>
-            <span>Nền tảng Theo dõi Thể chất &amp; AI Dinh dưỡng Việt Nam</span>
+            <span>Dinh dưỡng Việt &amp; Tập luyện thông minh</span>
           </div>
 
-          <h1 class="text-4xl sm:text-5xl xl:text-[3.4rem] font-extrabold leading-[1.12] tracking-tight mb-5">
+          <h1 class="text-[2.1rem] sm:text-5xl xl:text-[3.4rem] font-extrabold leading-[1.1] tracking-tight">
             Kiểm soát <span class="text-emerald-300">Calo.</span><br>
-            Theo dõi <span class="text-amber-300">Thể chất.</span><br>
-            Đạt mục tiêu <span class="underline decoration-emerald-300 decoration-4 underline-offset-4">nhanh hơn.</span>
+            Tập đúng <span class="text-amber-300">kỹ thuật.</span><br>
+            Đạt mục tiêu bền bỉ.
           </h1>
 
-          <p class="text-base sm:text-lg text-emerald-100/95 mb-7 max-w-xl leading-relaxed">
-            Hợp nhất <strong>Nhật ký In/Out</strong>, <strong>34+ món ăn Việt Nam &amp; AI quét ảnh Camera</strong>,
-            <strong>18 bài tập mô phỏng 2D</strong> và <strong>Trợ lý AI cá nhân hóa</strong> trong một giao diện duy nhất.
+          <p class="text-sm sm:text-base lg:text-lg text-emerald-100/90 max-w-lg leading-relaxed">
+            Ghi nhận món ăn Việt nhanh bằng AI Camera, theo dõi Calo nạp – đốt mỗi ngày và tập đúng form với mô phỏng 2D trực quan.
           </p>
 
           <!-- Primary CTAs -->
-          <div class="flex flex-wrap gap-3 mb-7" id="hero-cta-group">
-            <a href="pages/register.html" class="inline-flex items-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
+          <div class="flex flex-col sm:flex-row gap-3" id="hero-cta-group">
+            <a href="pages/register.html"
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
               <i class="fas fa-rocket text-emerald-600"></i> Bắt đầu miễn phí
             </a>
-            <a href="#live-food-demo" class="inline-flex items-center gap-2 bg-white/12 hover:bg-white/20 border border-white/30 text-white font-bold text-sm sm:text-base px-5 py-3.5 rounded-2xl backdrop-blur transition">
-              <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Trải nghiệm tương tác
+            <a href="#live-food-demo"
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
+              <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
             </a>
           </div>
 
-          <!-- Quick Capability Pills -->
-          <div class="grid grid-cols-3 gap-3 max-w-md pt-4 border-t border-white/15">
-            <div>
-              <div class="text-2xl sm:text-3xl font-extrabold text-white">34+</div>
-              <div class="text-emerald-200 text-xs">Món Việt &amp; AI Vision</div>
+          <!-- 3 Compact Highlights -->
+          <div class="grid grid-cols-3 gap-4 max-w-md pt-5 border-t border-white/15">
+            <div class="min-w-0">
+              <div class="text-xl sm:text-2xl font-extrabold text-white">34+</div>
+              <div class="text-emerald-200/90 text-xs mt-0.5">Món Việt</div>
             </div>
-            <div>
-              <div class="text-2xl sm:text-3xl font-extrabold text-amber-300">18</div>
-              <div class="text-emerald-200 text-xs">Bài tập mô phỏng 2D</div>
+            <div class="min-w-0">
+              <div class="text-xl sm:text-2xl font-extrabold text-amber-300">18</div>
+              <div class="text-emerald-200/90 text-xs mt-0.5">Bài tập 2D</div>
             </div>
-            <div>
-              <div class="text-2xl sm:text-3xl font-extrabold text-emerald-300">3 Vai trò</div>
-              <div class="text-emerald-200 text-xs">User · Coach · Admin</div>
+            <div class="min-w-0">
+              <div class="text-xl sm:text-2xl font-extrabold text-emerald-300">AI 24/7</div>
+              <div class="text-emerald-200/90 text-xs mt-0.5">Trợ lý riêng</div>
             </div>
           </div>
         </div>
 
-        <!-- Right Interactive Live Mini Dashboard (6 cols) -->
+        <!-- Right Single Focused Interactive Goal Card -->
         <div class="lg:col-span-6 animate-fade-in-up delay-200 min-w-0">
-          <div class="glass-card rounded-3xl p-5 sm:p-6 text-white shadow-2xl border border-white/25 relative">
-            <!-- Header + Interactive Goal Switcher -->
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="rounded-[2rem] p-5 sm:p-7 bg-white/[0.09] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_-15px_rgba(2,44,34,0.55)] text-white space-y-5">
+            <!-- Header + 3 Goal Switchers -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-200">Mô phỏng trực tiếp</div>
-                <h3 class="text-base sm:text-lg font-extrabold">Bảng điều khiển trong ngày</h3>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Mục tiêu mẫu trong ngày</div>
+                <h2 class="text-base sm:text-lg font-extrabold mt-0.5">Theo dõi Calo &amp; Macro</h2>
               </div>
-              <div class="flex bg-black/20 p-1 rounded-xl gap-1" role="tablist" aria-label="Chọn mục tiêu xem trước">
-                <button type="button" data-hero-goal="cut" onclick="setHeroGoal('cut')"
-                  class="hero-goal-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-emerald-800 shadow">
-                  🔥 Giảm mỡ
+              <div class="grid grid-cols-3 bg-black/25 p-1 rounded-xl gap-1 shrink-0" role="tablist" aria-label="Chọn mục tiêu xem trước">
+                <button type="button" data-hero-goal="cut" onclick="setHeroGoal('cut')" role="tab" aria-selected="true"
+                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-emerald-900 shadow">
+                  Giảm mỡ
                 </button>
-                <button type="button" data-hero-goal="maintain" onclick="setHeroGoal('maintain')"
-                  class="hero-goal-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
-                  ⚖️ Duy trì
+                <button type="button" data-hero-goal="maintain" onclick="setHeroGoal('maintain')" role="tab" aria-selected="false"
+                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
+                  Duy trì
                 </button>
-                <button type="button" data-hero-goal="bulk" onclick="setHeroGoal('bulk')"
-                  class="hero-goal-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
-                  💪 Tăng cơ
+                <button type="button" data-hero-goal="bulk" onclick="setHeroGoal('bulk')" role="tab" aria-selected="false"
+                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
+                  Tăng cơ
                 </button>
               </div>
             </div>
 
-            <!-- Interactive Ring + Macros -->
-            <div class="grid sm:grid-cols-12 gap-4 items-center mb-4">
-              <!-- Animated SVG Calorie Ring -->
-              <div class="sm:col-span-5 flex flex-col items-center justify-center bg-black/15 rounded-2xl p-4 border border-white/10">
-                <div class="relative w-32 h-32 flex items-center justify-center">
-                  <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
-                    <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.16)" stroke-width="10" fill="none"></circle>
+            <!-- Large Calorie Ring + Readable Macro Bars -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
+              <!-- Ring -->
+              <div class="sm:col-span-5 flex flex-col items-center justify-center bg-black/20 rounded-2xl p-4 sm:p-5 border border-white/10">
+                <div class="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
+                  <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                    <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.16)" stroke-width="9" fill="none"></circle>
                     <circle id="hero-ring-arc" class="fg-ring-progress" cx="60" cy="60" r="50"
-                      stroke="#fbbf24" stroke-width="10" stroke-linecap="round" fill="none"
-                      stroke-dasharray="314.16" stroke-dashoffset="78"></circle>
+                      stroke="#34d399" stroke-width="9" stroke-linecap="round" fill="none"
+                      stroke-dasharray="314.16" stroke-dashoffset="62.8"></circle>
                   </svg>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span id="hero-ring-kcal" class="text-2xl font-extrabold leading-none">1.480</span>
-                    <span id="hero-ring-target" class="text-[10px] text-emerald-200 mt-1">/ 1.850 kcal</span>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
+                    <span id="hero-ring-kcal" class="text-3xl font-extrabold leading-none">1.480</span>
+                    <span id="hero-ring-target" class="text-xs text-emerald-200 mt-1.5">/ 1.850 kcal</span>
                   </div>
                 </div>
-                <span id="hero-ring-badge" class="mt-2 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 text-[11px] font-bold">
+                <span id="hero-ring-badge" class="mt-3 px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-100 text-xs font-semibold text-center">
                   Thâm hụt −490 kcal
                 </span>
               </div>
 
-              <!-- Macro Breakdown + Workout Burn -->
-              <div class="sm:col-span-7 space-y-2.5">
-                <div class="bg-black/15 rounded-2xl p-3.5 border border-white/10 space-y-2.5">
-                  <div class="flex justify-between text-xs font-bold">
-                    <span class="text-emerald-200">Phân bổ Macro gợi ý</span>
-                    <span id="hero-macro-ratio" class="text-amber-300">P35 · C35 · F30</span>
+              <!-- 3 Macro Bars -->
+              <div class="sm:col-span-7 bg-black/20 rounded-2xl p-4 sm:p-5 border border-white/10 space-y-3.5">
+                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold">
+                  <span class="text-emerald-200">Tỉ lệ dinh dưỡng</span>
+                  <span id="hero-macro-ratio" class="text-xs font-bold text-amber-300">P35 · C35 · F30</span>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <span class="text-emerald-50">Protein (Đạm)</span>
+                    <strong id="hero-p-val">132 / 162g</strong>
                   </div>
-                  <div>
-                    <div class="flex justify-between text-[11px] mb-1"><span>Protein (Đạm)</span><strong id="hero-p-val">132 / 162g</strong></div>
-                    <div class="h-2 rounded-full bg-white/15 overflow-hidden"><div id="hero-p-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width:81%"></div></div>
-                  </div>
-                  <div>
-                    <div class="flex justify-between text-[11px] mb-1"><span>Carb (Tinh bột)</span><strong id="hero-c-val">128 / 162g</strong></div>
-                    <div class="h-2 rounded-full bg-white/15 overflow-hidden"><div id="hero-c-bar" class="h-full bg-sky-300 rounded-full transition-all duration-500" style="width:79%"></div></div>
-                  </div>
-                  <div>
-                    <div class="flex justify-between text-[11px] mb-1"><span>Fat (Chất béo)</span><strong id="hero-f-val">44 / 62g</strong></div>
-                    <div class="h-2 rounded-full bg-white/15 overflow-hidden"><div id="hero-f-bar" class="h-full bg-rose-300 rounded-full transition-all duration-500" style="width:71%"></div></div>
+                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
+                    <div id="hero-p-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width:81%"></div>
                   </div>
                 </div>
-
-                <!-- Interactive Water Mini-Tracker right in Hero! -->
-                <div class="bg-black/15 rounded-2xl p-3.5 border border-white/10 flex items-center justify-between gap-3">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <div class="relative w-11 h-12 rounded-xl border-2 border-cyan-300/70 bg-cyan-950/50 overflow-hidden shrink-0">
-                      <div id="hero-water-fill" class="fg-water-wave absolute bottom-0 left-0 right-0 bg-gradient-to-t from-cyan-400 to-sky-300/90" style="height:70%"></div>
-                      <i class="fas fa-droplet absolute inset-0 flex items-center justify-center text-white text-xs drop-shadow"></i>
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-[11px] text-cyan-200 font-semibold">Nước uống (thử bấm!)</div>
-                      <div id="hero-water-text" class="text-base font-extrabold">1.750 / 2.500 ml</div>
-                    </div>
+                <div>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <span class="text-emerald-50">Carb (Tinh bột)</span>
+                    <strong id="hero-c-val">128 / 162g</strong>
                   </div>
-                  <button type="button" onclick="addHeroWater()"
-                    class="shrink-0 px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs shadow transition active:scale-95">
-                    +250ml
-                  </button>
+                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
+                    <div id="hero-c-bar" class="h-full bg-sky-300 rounded-full transition-all duration-500" style="width:79%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
+                    <span class="text-emerald-50">Fat (Chất béo)</span>
+                    <strong id="hero-f-val">44 / 62g</strong>
+                  </div>
+                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
+                    <div id="hero-f-bar" class="h-full bg-rose-300 rounded-full transition-all duration-500" style="width:71%"></div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <!-- Live Bottom Strip -->
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-white/15 text-xs">
-              <div class="flex items-center gap-2 text-emerald-100">
-                <span class="w-2 h-2 rounded-full bg-amber-300"></span>
-                <span id="hero-workout-note">Buổi tập: Bench Press 4×10×60kg → <strong>−209 kcal</strong></span>
-              </div>
-              <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking" class="font-extrabold text-amber-300 hover:text-amber-200 whitespace-nowrap">
-                Mở Tracking thật <i class="fas fa-arrow-right ml-1"></i>
+            <!-- Compact 1-Line Footer -->
+            <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-3 text-xs">
+              <span class="text-emerald-100/80 truncate">Tự động cập nhật theo mục tiêu cá nhân</span>
+              <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking"
+                class="font-extrabold text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0">
+                Mở Tracking <i class="fas fa-arrow-right ml-1"></i>
               </a>
             </div>
           </div>
         </div>
       </div>
     </div>
-  </section>
 
-  <!-- ==================== INTERACTIVE SECTION 1: LIVE VIETNAMESE FOOD TRAY ==================== -->
-  <section id="live-food-demo" class="py-16 lg:py-20 bg-white border-b border-slate-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-8">
-        <div>
-          <span class="inline-block bg-amber-100 text-amber-700 font-bold text-xs px-3.5 py-1 rounded-full mb-3">TRẢI NGHIỆM TRỰC TIẾP · DINH DƯỠNG VIỆT NAM</span>
-          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900">
-            Thử ghép bữa ăn chuẩn Việt &amp; xem <span class="text-fg-gradient">Calo tức thì</span>
-          </h2>
-          <p class="text-slate-500 text-sm sm:text-base mt-1.5">Bấm chọn món bên dưới để cộng dồn năng lượng và Macro ngay trên trang chủ (ảnh thật từ thư viện 34 món của FlexGrown).</p>
-        </div>
-        <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo (3 cách)" class="btn-primary text-sm self-start lg:self-auto shrink-0">
-          <i class="fas fa-camera"></i> Mở Dinh dưỡng (Tìm kiếm + AI Camera)
-        </a>
-      </div>
-
-      <!-- Live Tray Counter Bar -->
-      <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-700 text-white rounded-3xl p-4 sm:p-5 mb-6 shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-amber-300 text-xl shrink-0">
-            <i class="fas fa-bowl-food"></i>
-          </div>
-          <div>
-            <div class="text-xs text-emerald-200 font-semibold">Khay bữa ăn thử nghiệm của bạn (<span id="tray-count">2</span> món)</div>
-            <div class="text-xl sm:text-2xl font-extrabold"><span id="tray-kcal">595</span> <span class="text-sm font-normal text-emerald-200">kcal</span></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
-          <div class="bg-white/12 rounded-xl px-3 sm:px-4 py-2">
-            <div class="text-[10px] text-emerald-200 font-bold">PROTEIN</div>
-            <div id="tray-p" class="text-base font-extrabold">57.0g</div>
-          </div>
-          <div class="bg-white/12 rounded-xl px-3 sm:px-4 py-2">
-            <div class="text-[10px] text-sky-200 font-bold">CARB</div>
-            <div id="tray-c" class="text-base font-extrabold">56.0g</div>
-          </div>
-          <div class="bg-white/12 rounded-xl px-3 sm:px-4 py-2">
-            <div class="text-[10px] text-rose-200 font-bold">FAT</div>
-            <div id="tray-f" class="text-base font-extrabold">14.6g</div>
-          </div>
-        </div>
-
-        <button type="button" onclick="resetFoodTray()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold self-start md:self-auto transition">
-          <i class="fas fa-rotate-left mr-1"></i>Chọn lại
-        </button>
-      </div>
-
-      <!-- 6 Real Food Cards -->
-      <div id="home-food-showcase" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4"></div>
+    <!-- Multi-Layer Continuous Rippling Hero Waves -->
+    <div class="fg-wave-divider" aria-hidden="true">
+      <svg class="fg-wave-track fg-wave-speed-slow" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="rgba(167, 243, 208, 0.24)"
+          d="M0,54 C240,106 480,106 720,54 C960,2 1200,2 1440,54 C1680,106 1920,106 2160,54 C2400,2 2640,2 2880,54 L2880,120 L0,120 Z"></path>
+      </svg>
+      <svg class="fg-wave-track fg-wave-speed-mid" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="rgba(255, 255, 255, 0.28)"
+          d="M0,62 C120,18 240,18 360,62 C480,106 600,106 720,62 C840,18 960,18 1080,62 C1200,106 1320,106 1440,62 C1560,18 1680,18 1800,62 C1920,106 2040,106 2160,62 C2280,18 2400,18 2520,62 C2640,106 2760,106 2880,62 L2880,120 L0,120 Z"></path>
+      </svg>
+      <svg class="fg-wave-track fg-wave-speed-fast" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="rgba(255, 255, 255, 0.45)"
+          d="M0,70 C80,36 160,36 240,70 C320,104 400,104 480,70 C560,36 640,36 720,70 C800,104 880,104 960,70 C1040,36 1120,36 1200,70 C1280,104 1360,104 1440,70 C1520,36 1600,36 1680,70 C1760,104 1840,104 1920,70 C2000,36 2080,36 2160,70 C2240,104 2320,104 2400,70 C2480,36 2560,36 2640,70 C2720,104 2800,104 2880,70 L2880,120 L0,120 Z"></path>
+      </svg>
+      <svg class="fg-wave-track fg-wave-speed-front" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="#ffffff"
+          d="M0,78 C120,44 240,44 360,78 C480,112 600,112 720,78 C840,44 960,44 1080,78 C1200,112 1320,112 1440,78 C1560,44 1680,44 1800,78 C1920,112 2040,112 2160,78 C2280,44 2400,44 2520,78 C2640,112 2760,112 2880,78 L2880,120 L0,120 Z"></path>
+      </svg>
     </div>
   </section>
 
-  <!-- ==================== INTERACTIVE SECTION 2: LIVE DYNAMIC WORKOUT CALORIE PLAYGROUND ==================== -->
-  <section class="py-16 lg:py-20 bg-slate-50 border-b border-slate-100">
+  <!-- ==================== TẦNG 2: TRẢI NGHIỆM TƯƠNG TÁC (2 TAB GỌN) ==================== -->
+  <section id="live-food-demo" class="pt-10 pb-14 lg:pt-14 lg:pb-20 bg-white">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid lg:grid-cols-12 gap-8 items-center">
-        <div class="lg:col-span-5 space-y-4">
-          <span class="inline-block bg-purple-100 text-purple-700 font-bold text-xs px-3.5 py-1 rounded-full">CÔNG THỨC CALO ĐỘNG · TOTAL VOLUME</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
-            Kéo thử Set, Rep &amp; Mức tạ để xem <span class="text-purple-600">Calo đốt cháy biến thiên thực tế</span>
+      <!-- Header + Segmented 2-Tab Switcher -->
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-5 mb-8">
+        <div>
+          <span class="inline-block bg-emerald-50 text-emerald-700 font-bold text-xs px-3.5 py-1 rounded-full mb-3">TRẢI NGHIỆM TƯƠNG TÁC</span>
+          <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+            Trải nghiệm trực tiếp trước khi đăng ký
           </h2>
-          <p class="text-sm sm:text-base text-slate-600 leading-relaxed">
-            Không còn tính cứng chỉ theo thời gian! FlexGrown kết hợp <strong>METs × Cân nặng × Thời lượng</strong> cùng <strong>Hệ số cường độ theo Total Volume</strong> (và nhánh riêng cho Bodyweight khi mức tạ = 0 kg).
+          <p class="text-slate-500 text-sm sm:text-base mt-1.5 max-w-2xl">
+            Chuyển nhanh giữa ghép bữa ăn chuẩn Việt và ước tính năng lượng buổi tập ngay bên dưới.
           </p>
-          <div class="flex flex-wrap gap-2.5 pt-1">
-            <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập & METs" class="btn-primary text-sm bg-purple-600 hover:bg-purple-700">
-              <i class="fas fa-dumbbell"></i> Khám phá 18 bài tập + Baki 2D
+        </div>
+
+        <div class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 sm:inline-flex gap-1.5 w-full lg:w-auto shrink-0" role="tablist" aria-label="Chọn trải nghiệm dùng thử">
+          <button type="button" data-demo-tab="food" onclick="switchDemoTab('food')" role="tab" aria-selected="true"
+            class="demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm bg-white text-emerald-800 shadow-sm font-extrabold transition">
+            🍜 Ghép bữa ăn Việt
+          </button>
+          <button type="button" data-demo-tab="workout" onclick="switchDemoTab('workout')" role="tab" aria-selected="false"
+            class="demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm text-slate-600 hover:text-slate-900 font-semibold transition">
+            🔥 Tính Calo tập luyện
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB 1: GHÉP BỮA ĂN VIỆT -->
+      <div id="demo-panel-food" role="tabpanel">
+        <!-- Summary Tray Strip -->
+        <div class="bg-gradient-to-r from-[#022c22] via-emerald-900 to-emerald-800 text-white rounded-2xl sm:rounded-3xl p-4 sm:p-5 mb-6 shadow-md">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div class="flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center text-amber-300 text-lg shrink-0">
+                  <i class="fas fa-bowl-food"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-xs text-emerald-200 font-semibold truncate">Khay đã chọn (<span id="tray-count">2</span> món)</div>
+                  <div class="text-xl sm:text-2xl font-extrabold leading-tight"><span id="tray-kcal">595</span> <span class="text-xs sm:text-sm font-normal text-emerald-200">kcal</span></div>
+                </div>
+              </div>
+              <button type="button" onclick="resetFoodTray()"
+                class="md:hidden min-h-[36px] px-3 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold shrink-0 transition">
+                <i class="fas fa-rotate-left mr-1"></i>Chọn lại
+              </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="bg-white/10 rounded-xl px-3 sm:px-4 py-2">
+                <div class="text-[11px] text-emerald-200 font-semibold">Protein</div>
+                <div id="tray-p" class="text-sm sm:text-base font-extrabold">57.0g</div>
+              </div>
+              <div class="bg-white/10 rounded-xl px-3 sm:px-4 py-2">
+                <div class="text-[11px] text-sky-200 font-semibold">Carb</div>
+                <div id="tray-c" class="text-sm sm:text-base font-extrabold">56.0g</div>
+              </div>
+              <div class="bg-white/10 rounded-xl px-3 sm:px-4 py-2">
+                <div class="text-[11px] text-rose-200 font-semibold">Fat</div>
+                <div id="tray-f" class="text-sm sm:text-base font-extrabold">14.6g</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" onclick="resetFoodTray()"
+                class="hidden md:inline-flex items-center justify-center min-h-[40px] px-3.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">
+                <i class="fas fa-rotate-left mr-1.5"></i>Chọn lại
+              </button>
+              <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo (3 cách)"
+                class="w-full md:w-auto min-h-[40px] px-4 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition">
+                <i class="fas fa-camera"></i> Mở AI Camera <i class="fas fa-arrow-right text-[11px]"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6 Large Food Cards (2 cols even on mobile & tablet 768px, 3 cols on desktop 1024px+) -->
+        <div id="home-food-showcase" class="grid grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5"></div>
+      </div>
+
+      <!-- TAB 2: ƯỚC TÍNH CALO TẬP LUYỆN -->
+      <div id="demo-panel-workout" class="hidden" role="tabpanel">
+        <div class="bg-slate-50 rounded-3xl border border-slate-200/80 p-5 sm:p-8 grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <!-- Sliders -->
+          <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/70">
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-2">
+                <span>Số hiệp tập</span>
+                <span id="demo-sets-v" class="text-emerald-700">4 hiệp</span>
+              </div>
+              <input type="range" id="demo-sets" min="1" max="8" value="4" oninput="updateWorkoutDemo()" class="fg-slider w-full accent-emerald-600 cursor-pointer">
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/70">
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-2">
+                <span>Số lần mỗi hiệp</span>
+                <span id="demo-reps-v" class="text-emerald-700">10 lần</span>
+              </div>
+              <input type="range" id="demo-reps" min="5" max="25" value="10" oninput="updateWorkoutDemo()" class="fg-slider w-full accent-emerald-600 cursor-pointer">
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/70">
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-2">
+                <span>Mức tạ (0 kg = Không tạ)</span>
+                <span id="demo-load-v" class="text-amber-600">60 kg</span>
+              </div>
+              <input type="range" id="demo-load" min="0" max="120" step="5" value="60" oninput="updateWorkoutDemo()" class="fg-slider w-full accent-amber-500 cursor-pointer">
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200/70">
+              <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700 mb-2">
+                <span>Thời gian tập</span>
+                <span id="demo-dur-v" class="text-emerald-700">25 phút</span>
+              </div>
+              <input type="range" id="demo-dur" min="5" max="60" step="5" value="25" oninput="updateWorkoutDemo()" class="fg-slider w-full accent-emerald-600 cursor-pointer">
+            </div>
+          </div>
+
+          <!-- High-Contrast Result Card -->
+          <div class="lg:col-span-5 bg-gradient-to-br from-[#022c22] via-emerald-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
+            <div>
+              <div class="text-xs font-semibold text-emerald-200">Calo ước tính đốt cháy</div>
+              <div id="demo-cal-out" class="text-3xl sm:text-4xl font-extrabold text-amber-300 mt-1">209 kcal</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 pt-3 border-t border-white/10">
+              <div class="bg-white/[0.06] rounded-xl p-3">
+                <div class="text-[11px] text-emerald-200/80">Tổng tải đã nâng</div>
+                <div id="demo-vol-out" class="text-base font-bold text-white mt-0.5">2.400 kg</div>
+              </div>
+              <div class="bg-white/[0.06] rounded-xl p-3">
+                <div class="text-[11px] text-emerald-200/80">Độ nặng buổi tập</div>
+                <div id="demo-fac-out" class="text-base font-bold text-emerald-300 mt-0.5">×1.23</div>
+              </div>
+            </div>
+
+            <p class="text-xs text-emerald-200/75">Ví dụ bài Đẩy ngực ngang · Người tập 68 kg</p>
+
+            <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập"
+              class="w-full min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm inline-flex items-center justify-center gap-2 transition">
+              <i class="fas fa-dumbbell"></i> Mở 18 bài tập &amp; Mô phỏng 2D
             </a>
           </div>
         </div>
-
-        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
-          <div class="grid sm:grid-cols-2 gap-4 mb-5">
-            <div>
-              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
-                <span>Số Set (hiệp)</span><span id="demo-sets-v" class="text-purple-600">4 set</span>
-              </div>
-              <input type="range" id="demo-sets" min="1" max="8" value="4" oninput="updateWorkoutDemo()" class="w-full accent-emerald-600">
-            </div>
-            <div>
-              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
-                <span>Số Rep (lần lặp)</span><span id="demo-reps-v" class="text-purple-600">10 rep</span>
-              </div>
-              <input type="range" id="demo-reps" min="5" max="25" value="10" oninput="updateWorkoutDemo()" class="w-full accent-emerald-600">
-            </div>
-            <div>
-              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
-                <span>Mức tạ (0 = Bodyweight)</span><span id="demo-load-v" class="text-amber-600">60 kg</span>
-              </div>
-              <input type="range" id="demo-load" min="0" max="120" step="5" value="60" oninput="updateWorkoutDemo()" class="w-full accent-amber-500">
-            </div>
-            <div>
-              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
-                <span>Thời lượng tập</span><span id="demo-dur-v" class="text-emerald-600">25 phút</span>
-              </div>
-              <input type="range" id="demo-dur" min="5" max="60" step="5" value="25" oninput="updateWorkoutDemo()" class="w-full accent-emerald-600">
-            </div>
-          </div>
-
-          <div class="grid grid-cols-3 gap-3 bg-gradient-to-r from-emerald-950 to-emerald-800 text-white rounded-2xl p-4 text-center">
-            <div>
-              <div class="text-[10px] text-emerald-200 uppercase font-bold">Total Volume</div>
-              <div id="demo-vol-out" class="text-lg sm:text-xl font-extrabold mt-0.5">2.400 kg</div>
-            </div>
-            <div class="border-x border-white/15">
-              <div class="text-[10px] text-emerald-200 uppercase font-bold">Hệ số cường độ</div>
-              <div id="demo-fac-out" class="text-lg sm:text-xl font-extrabold text-emerald-300 mt-0.5">×1.23</div>
-            </div>
-            <div>
-              <div class="text-[10px] text-amber-200 uppercase font-bold">Calo tiêu hao</div>
-              <div id="demo-cal-out" class="text-xl sm:text-2xl font-extrabold text-amber-300 mt-0.5">209 kcal</div>
-            </div>
-          </div>
-          <p class="text-[11px] text-slate-400 mt-2.5 text-center">Ví dụ tính với bài Bench Press (METs 6.0) · Người tập cân nặng 68 kg.</p>
-        </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== FEATURES SECTION (CLICKABLE CARDS) ==================== -->
-  <section id="features" class="py-16 lg:py-20 bg-white">
+  <!-- Rippling Wave Transition: White -> Soft Mint Sage -->
+  <div class="fg-section-wave bg-white -mb-px" aria-hidden="true">
+    <svg class="fg-wave-track fg-wave-speed-mid" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="rgba(16, 185, 129, 0.1)"
+        d="M0,44 C240,82 480,82 720,44 C960,6 1200,6 1440,44 C1680,82 1920,82 2160,44 C2400,6 2640,6 2880,44 L2880,90 L0,90 Z"></path>
+    </svg>
+    <svg class="fg-wave-track fg-wave-speed-front" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="#ecfdf5"
+        d="M0,52 C120,22 240,22 360,52 C480,82 600,82 720,52 C840,22 960,22 1080,52 C1200,82 1320,82 1440,52 C1560,22 1680,22 1800,52 C1920,82 2040,82 2160,52 C2280,22 2400,22 2520,52 C2640,82 2760,82 2880,52 L2880,90 L0,90 Z"></path>
+    </svg>
+  </div>
+
+  <!-- ==================== TẦNG 3: BENTO GRID 4 TÍNH NĂNG CỐT LÕI ==================== -->
+  <section id="features" class="py-12 lg:py-20 bg-gradient-to-b from-[#ecfdf5] via-[#f0fdfa] to-[#ecfdf5]">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="text-center mb-12" data-reveal>
-        <span class="inline-block bg-emerald-100 text-emerald-700 font-bold text-xs px-4 py-1 rounded-full mb-3">HỆ SINH THÁI TOÀN DIỆN</span>
-        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 mb-3">
-          Mọi công cụ bạn cần để <span class="text-fg-gradient">chinh phục vóc dáng</span>
+      <div class="max-w-2xl mb-10" data-reveal>
+        <span class="inline-block bg-emerald-100 text-emerald-700 font-bold text-xs px-3.5 py-1 rounded-full mb-3">TÍNH NĂNG CỐT LÕI</span>
+        <h2 class="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 tracking-tight">
+          Gọn gàng cho mục tiêu hằng ngày của bạn
         </h2>
-        <p class="text-slate-500 max-w-2xl mx-auto text-sm sm:text-base">Nhấn vào bất kỳ thẻ tính năng nào để trải nghiệm ngay.</p>
       </div>
 
-      <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <a href="pages/profile.html" data-lock-feature="Hồ sơ Sinh trắc học & Mục tiêu" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group block">
-          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl mb-4 group-hover:bg-emerald-600 group-hover:text-white transition">
-            <i class="fas fa-calculator"></i>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 md:gap-5 lg:gap-6">
+        <!-- Card 1 (Even 1/2 on Tablet 768px, 7 cols on Desktop – Dark Emerald) -->
+        <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo"
+          class="lg:col-span-7 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#022c22] via-emerald-900 to-emerald-800 text-white shadow-lg flex flex-col justify-between gap-5 text-left group">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 text-amber-300 flex items-center justify-center text-lg shrink-0">
+                <i class="fas fa-camera-retro"></i>
+              </span>
+              <span class="px-3 py-1 rounded-full bg-white/15 text-emerald-100 text-xs font-bold">34+ món · AI Vision</span>
+            </div>
+            <div>
+              <h3 class="text-xl sm:text-2xl font-extrabold">Dinh dưỡng Việt &amp; AI Camera</h3>
+              <p class="text-sm text-emerald-100/90 mt-2 max-w-md leading-relaxed">
+                Quét ảnh món ăn bằng Camera hoặc chọn nhanh từ 34+ món Việt chuẩn Macro.
+              </p>
+            </div>
           </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">BMI, BMR, TDEE &amp; Macro</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">Tự động tính chỉ số theo Mifflin-St Jeor, đặt mục tiêu Giảm mỡ / Duy trì / Tăng cơ với ngưỡng an toàn BMR.</p>
+
+          <div class="flex items-center justify-between gap-4 pt-2">
+            <div class="flex -space-x-2.5">
+              <img src="assets/images/foods/pho_bo_tai_nam.png" alt="Phở bò" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-900" loading="lazy">
+              <img src="assets/images/foods/uc_ga_luoc_ap_chao.png" alt="Ức gà" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-900" loading="lazy">
+              <img src="assets/images/foods/goi_cuon_tom_thit.png" alt="Gỏi cuốn" class="w-10 h-10 rounded-full object-cover ring-2 ring-emerald-900" loading="lazy">
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-amber-300">
+              Khám phá <i class="fas fa-arrow-right text-xs group-hover:translate-x-1 transition"></i>
+            </span>
+          </div>
         </a>
 
-        <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo (3 cách)" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group block">
-          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl mb-4 group-hover:bg-amber-500 group-hover:text-white transition">
-            <i class="fas fa-camera-retro"></i>
+        <!-- Card 2 (Even 1/2 on Tablet 768px, 5 cols on Desktop – Crisp White) -->
+        <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking Hằng ngày"
+          class="lg:col-span-5 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-xs hover:shadow-md flex flex-col justify-between gap-5 text-left group">
+          <div class="space-y-4">
+            <span class="w-11 h-11 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center text-lg">
+              <i class="fas fa-calendar-check"></i>
+            </span>
+            <div>
+              <h3 class="text-xl font-extrabold text-slate-900">Tracking In/Out hợp nhất</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Gộp ăn uống, nước uống và tập luyện về một nhật ký chốt ngày tự động.
+              </p>
+            </div>
           </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">Tính Calo Món ăn 3 Cách</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">Tìm kiếm 34+ món Việt có hình ảnh minh họa, tải ảnh AI Vision hoặc chụp trực tiếp bằng Camera điện thoại.</p>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <div class="flex flex-wrap gap-1.5 text-xs font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700">Nạp</span>
+              <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">Đốt</span>
+              <span class="px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700">Nước</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
+              Mở <i class="fas fa-arrow-right text-xs group-hover:translate-x-1 transition"></i>
+            </span>
+          </div>
         </a>
 
-        <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking Hằng ngày" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group block">
-          <div class="w-12 h-12 rounded-2xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-xl mb-4 group-hover:bg-cyan-500 group-hover:text-white transition">
-            <i class="fas fa-calendar-check"></i>
+        <!-- Card 3 (Even 1/2 on Tablet 768px, 5 cols on Desktop – Crisp White) -->
+        <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập & Baki 2D"
+          class="lg:col-span-5 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-white border border-slate-200/80 shadow-xs hover:shadow-md flex flex-col justify-between gap-5 text-left group">
+          <div class="space-y-4">
+            <span class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+              <i class="fas fa-dumbbell"></i>
+            </span>
+            <div>
+              <h3 class="text-xl font-extrabold text-slate-900">Bài tập &amp; Mô phỏng 2D</h3>
+              <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+                Lọc bài theo nhóm cơ và xem mô phỏng kỹ thuật 2D từng nhịp trực quan.
+              </p>
+            </div>
           </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">Tracking Hợp nhất &amp; Chốt ngày</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">1 nguồn dữ liệu duy nhất cho Ăn uống + Nước có đường + Tập luyện, cài giờ chốt ngày 22:00 &amp; nhận xét cuối ngày.</p>
+
+          <div class="flex items-center justify-between gap-2 pt-2">
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+              <span>0.5×</span><span class="text-slate-300">·</span><span class="text-emerald-700">1×</span><span class="text-slate-300">·</span><span>1.5×</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
+              Xem <i class="fas fa-arrow-right text-xs group-hover:translate-x-1 transition"></i>
+            </span>
+          </div>
         </a>
 
-        <a href="pages/workouts.html" data-lock-feature="Thư viện Bài tập & Baki 2D" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group block">
-          <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl mb-4 group-hover:bg-purple-600 group-hover:text-white transition">
-            <i class="fas fa-dumbbell"></i>
+        <!-- Card 4 (Even 1/2 on Tablet 768px, 7 cols on Desktop – Tinted Emerald) -->
+        <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()"
+          class="lg:col-span-7 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 border border-emerald-200/80 shadow-xs hover:shadow-md flex flex-col justify-between gap-5 text-left group">
+          <div class="space-y-4">
+            <div class="flex items-center justify-between gap-3">
+              <span class="w-11 h-11 rounded-2xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0">
+                <i class="fas fa-robot"></i>
+              </span>
+              <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">AI &amp; Coach / PT</span>
+            </div>
+            <div>
+              <h3 class="text-xl sm:text-2xl font-extrabold text-slate-900">Trợ lý AI &amp; Đồng hành Coach</h3>
+              <p class="text-sm text-slate-600 mt-2 max-w-lg leading-relaxed">
+                Hỏi đáp tiếng Việt về thay đổi thực đơn, kỹ thuật tập và kết nối Coach cá nhân.
+              </p>
+            </div>
           </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">Bài tập &amp; Mô phỏng Baki 2D</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">Lọc theo nhóm cơ kiểu MuscleWiki, xem chuyển động 2D từng nhịp (0.5x–1.5x) và tính Calo theo Total Volume.</p>
-        </a>
 
-        <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group text-left">
-          <div class="w-12 h-12 rounded-2xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl mb-4 group-hover:bg-teal-600 group-hover:text-white transition">
-            <i class="fas fa-robot"></i>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+            <div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl rounded-bl-sm bg-white border border-emerald-200 text-xs font-medium text-slate-700 shadow-xs">
+              <i class="fas fa-sparkles text-amber-500"></i>
+              <span>“Hôm nay ăn gì đủ 130g đạm?”</span>
+            </div>
+            <span class="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 shrink-0">
+              Hỏi AI ngay <i class="fas fa-arrow-right text-xs group-hover:translate-x-1 transition"></i>
+            </span>
           </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">Trợ lý AI FlexGrown</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">Hỏi đáp tiếng Việt tự nhiên về dinh dưỡng, thay thế món ăn giữ Macro và kỹ thuật tập dựa trên đúng hồ sơ của bạn.</p>
         </button>
-
-        <a href="pages/login.html" class="card-hover bg-white border border-slate-200/80 rounded-2xl p-6 group block">
-          <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center text-xl mb-4 group-hover:bg-indigo-600 group-hover:text-white transition">
-            <i class="fas fa-users-gear"></i>
-          </div>
-          <h3 class="text-lg font-extrabold text-slate-900 mb-2">Phân quyền 3 Thực thể</h3>
-          <p class="text-slate-500 text-sm leading-relaxed">Giao diện riêng cho <strong>User</strong>, <strong>Coach / PT</strong> (xác thực mã thành viên) và <strong>Admin</strong> quản trị dữ liệu chuẩn.</p>
-        </a>
       </div>
     </div>
   </section>
 
-  <!-- ==================== QUICK BMI & TDEE CALCULATOR ==================== -->
-  <section id="stats" class="py-16 lg:py-20 bg-slate-50">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid lg:grid-cols-2 gap-10 items-center">
-        <div data-reveal>
-          <span class="inline-block bg-emerald-100 text-emerald-700 font-bold text-xs px-3.5 py-1 rounded-full mb-3">TÍNH NHANH KHÔNG CẦN ĐĂNG KÝ</span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3">Tính nhanh BMI, BMR &amp; TDEE</h2>
-          <p class="text-slate-500 text-sm mb-6">Kiểm tra nhanh chỉ số cơ thể và nhu cầu nước uống khuyến nghị mỗi ngày.</p>
+  <!-- Rippling Wave Transition: Soft Mint Sage -> White -->
+  <div class="fg-section-wave bg-[#ecfdf5] -mb-px" aria-hidden="true">
+    <svg class="fg-wave-track fg-wave-speed-slow" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="rgba(255, 255, 255, 0.55)"
+        d="M0,46 C240,10 480,10 720,46 C960,82 1200,82 1440,46 C1680,10 1920,10 2160,46 C2400,82 2640,82 2880,46 L2880,90 L0,90 Z"></path>
+    </svg>
+    <svg class="fg-wave-track fg-wave-speed-mid" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="#ffffff"
+        d="M0,54 C120,24 240,24 360,54 C480,84 600,84 720,54 C840,24 960,24 1080,54 C1200,84 1320,84 1440,54 C1560,24 1680,24 1800,54 C1920,84 2040,84 2160,54 C2280,24 2400,24 2520,54 C2640,84 2760,84 2880,54 L2880,90 L0,90 Z"></path>
+    </svg>
+  </div>
 
-          <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm">
-            <div class="grid grid-cols-2 gap-4 mb-4">
+  <!-- ==================== TẦNG 4: SPLIT CARD BMI TƯƠNG PHẢN & CTA ĐỘNG ==================== -->
+  <section id="stats" class="py-12 lg:py-20 bg-white">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Unified Split Card -->
+      <div class="rounded-[2rem] overflow-hidden border border-slate-200/90 shadow-xl bg-white grid grid-cols-1 lg:grid-cols-12" data-reveal>
+        <!-- Left Form -->
+        <div class="lg:col-span-5 p-5 sm:p-8 bg-white flex flex-col justify-between">
+          <div>
+            <span class="inline-block bg-emerald-50 text-emerald-700 font-bold text-xs px-3 py-1 rounded-full mb-3">TÍNH NHANH KHÔNG CẦN ĐĂNG KÝ</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Kiểm tra chỉ số cơ thể</h2>
+            <p class="text-slate-500 text-sm mt-1.5 mb-6">Xem nhanh BMI, BMR, TDEE và nhu cầu nước hằng ngày.</p>
+
+            <div class="space-y-4">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="calc-gender" class="block text-xs font-bold text-slate-700 mb-1">Giới tính</label>
+                  <select id="calc-gender" class="form-input text-sm">
+                    <option value="male">Nam</option>
+                    <option value="female">Nữ</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="calc-age" class="block text-xs font-bold text-slate-700 mb-1">Tuổi</label>
+                  <input type="number" id="calc-age" class="form-input text-sm" value="22">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="calc-height" class="block text-xs font-bold text-slate-700 mb-1">Chiều cao (cm)</label>
+                  <input type="number" id="calc-height" class="form-input text-sm" value="172">
+                </div>
+                <div>
+                  <label for="calc-weight" class="block text-xs font-bold text-slate-700 mb-1">Cân nặng (kg)</label>
+                  <input type="number" id="calc-weight" class="form-input text-sm" value="68">
+                </div>
+              </div>
+
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Giới tính</label>
-                <select id="calc-gender" class="form-input text-sm">
-                  <option value="male">Nam</option>
-                  <option value="female">Nữ</option>
+                <label for="calc-activity" class="block text-xs font-bold text-slate-700 mb-1">Mức độ vận động</label>
+                <select id="calc-activity" class="form-input text-sm">
+                  <option value="sedentary">Ít vận động (văn phòng)</option>
+                  <option value="light">Vận động nhẹ (1–3 ngày/tuần)</option>
+                  <option value="moderate" selected>Vận động vừa (3–5 ngày/tuần)</option>
+                  <option value="active">Vận động nhiều (6–7 ngày/tuần)</option>
+                  <option value="very_active">Rất nhiều (2 lần/ngày)</option>
                 </select>
               </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Tuổi</label>
-                <input type="number" id="calc-age" class="form-input text-sm" value="22">
-              </div>
             </div>
-            <div class="grid grid-cols-2 gap-4 mb-4">
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Chiều cao (cm)</label>
-                <input type="number" id="calc-height" class="form-input text-sm" value="172">
-              </div>
-              <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Cân nặng (kg)</label>
-                <input type="number" id="calc-weight" class="form-input text-sm" value="68">
-              </div>
-            </div>
-            <div class="mb-5">
-              <label class="block text-xs font-bold text-slate-700 mb-1">Mức độ vận động</label>
-              <select id="calc-activity" class="form-input text-sm">
-                <option value="sedentary">Ít vận động (văn phòng)</option>
-                <option value="light">Vận động nhẹ (1–3 ngày/tuần)</option>
-                <option value="moderate" selected>Vận động vừa (3–5 ngày/tuần)</option>
-                <option value="active">Vận động nhiều (6–7 ngày/tuần)</option>
-                <option value="very_active">Rất nhiều (2 lần/ngày)</option>
-              </select>
-            </div>
-            <button onclick="quickCalc()" class="btn-primary w-full py-3 rounded-xl text-sm justify-center">
-              <i class="fas fa-calculator"></i> Tính chỉ số ngay
-            </button>
           </div>
+
+          <button type="button" onclick="quickCalc()" class="btn-primary w-full min-h-[46px] mt-6 rounded-xl text-sm justify-center">
+            <i class="fas fa-calculator"></i> Tính chỉ số ngay
+          </button>
         </div>
 
-        <div data-reveal>
-          <div id="calc-result" class="space-y-4"></div>
+        <!-- Right High-Contrast Dark Result Panel -->
+        <div class="lg:col-span-7 p-5 sm:p-8 bg-gradient-to-br from-slate-900 via-[#042f2e] to-[#022c22] text-white flex flex-col justify-center">
+          <div id="calc-result"></div>
+        </div>
+      </div>
+
+      <!-- Rounded Dynamic CTA Card -->
+      <div id="home-bottom-cta"
+        class="mt-10 lg:mt-14 rounded-[2rem] bg-gradient-to-r from-[#064e3b] via-emerald-700 to-teal-600 p-6 sm:p-8 lg:p-10 text-white shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="max-w-xl">
+          <h2 class="text-xl sm:text-2xl lg:text-3xl font-extrabold">Bắt đầu hành trình thể chất của bạn</h2>
+          <p class="text-emerald-100 text-sm sm:text-base mt-1.5">Tạo tài khoản miễn phí để lưu hồ sơ sức khỏe, nhật ký ăn uống và lịch tập mỗi ngày.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+          <a href="pages/register.html"
+            class="min-h-[46px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm px-6 rounded-xl shadow-lg transition">
+            <i class="fas fa-user-plus"></i> Đăng ký miễn phí
+          </a>
+          <a href="pages/login.html"
+            class="min-h-[46px] inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm px-5 rounded-xl transition">
+            <i class="fas fa-sign-in-alt"></i> Đăng nhập
+          </a>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== CTA BANNER ==================== -->
-  <section class="py-16 bg-fg-gradient relative overflow-hidden">
-    <div class="max-w-4xl mx-auto px-4 text-center relative z-10 text-white">
-      <h2 class="text-2xl sm:text-4xl font-extrabold mb-4">Sẵn sàng nâng cấp hành trình sức khỏe?</h2>
-      <p class="text-emerald-100 text-sm sm:text-base mb-8 max-w-xl mx-auto">Đăng ký miễn phí tài khoản Người dùng hoặc kích hoạt vai trò Coach / PT ngay hôm nay.</p>
-      <div class="flex flex-wrap justify-center gap-3">
-        <a href="pages/register.html" class="inline-flex items-center gap-2 bg-white text-emerald-800 font-extrabold text-sm sm:text-base px-8 py-3.5 rounded-2xl shadow-xl hover:scale-105 transition">
-          <i class="fas fa-user-plus"></i> Đăng ký ngay
-        </a>
-        <a href="pages/login.html" class="inline-flex items-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm sm:text-base px-7 py-3.5 rounded-2xl transition">
-          <i class="fas fa-sign-in-alt"></i> Đăng nhập
-        </a>
-      </div>
-    </div>
-  </section>
+  <!-- Rippling Wave Transition: White -> Deep Slate Footer -->
+  <div class="fg-section-wave bg-white -mb-px" aria-hidden="true">
+    <svg class="fg-wave-track fg-wave-speed-mid" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="rgba(16, 185, 129, 0.18)"
+        d="M0,42 C240,80 480,80 720,42 C960,4 1200,4 1440,42 C1680,80 1920,80 2160,42 C2400,4 2640,4 2880,42 L2880,90 L0,90 Z"></path>
+    </svg>
+    <svg class="fg-wave-track fg-wave-speed-front" viewBox="0 0 2880 90" preserveAspectRatio="none">
+      <path fill="#020617"
+        d="M0,54 C120,24 240,24 360,54 C480,84 600,84 720,54 C840,24 960,24 1080,54 C1200,84 1320,84 1440,54 C1560,24 1680,24 1800,54 C1920,84 2040,84 2160,54 C2280,24 2400,24 2520,54 C2640,84 2760,84 2880,54 L2880,90 L0,90 Z"></path>
+    </svg>
+  </div>
 
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="bg-slate-900 text-slate-400 py-12">
+  <!-- ==================== TẦNG 5: FOOTER GỌN ==================== -->
+  <footer class="bg-slate-950 text-slate-400 pt-8 pb-12 sm:pb-14">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 mb-8">
-        <div class="lg:col-span-4">
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 sm:gap-10 mb-8">
+        <div class="md:col-span-2 lg:col-span-4">
           <div class="flex items-center gap-2 text-white font-extrabold text-xl mb-3">
             <i class="fas fa-heartbeat text-emerald-400"></i>
             Flex<span class="text-emerald-400">Grown</span>
           </div>
-          <p class="text-sm leading-relaxed">Hệ thống theo dõi thể chất, dinh dưỡng Việt Nam và kiểm soát calo thông minh – Đồ án Chuyên ngành Khoa CNTT, ĐH Công nghệ Sài Gòn (STU).</p>
+          <p class="text-sm leading-relaxed max-w-xl">Hệ thống theo dõi thể chất, dinh dưỡng Việt Nam và kiểm soát calo thông minh – Đồ án Chuyên ngành Khoa CNTT, ĐH Công nghệ Sài Gòn (STU).</p>
         </div>
 
-        <div class="lg:col-span-4">
-          <h4 class="text-white font-semibold mb-3 text-sm">Về FlexGrown</h4>
+        <div class="md:col-span-1 lg:col-span-4">
+          <h4 class="text-white font-semibold mb-3.5 text-sm">Về FlexGrown</h4>
           <ul class="space-y-2 text-xs sm:text-sm">
-            <li><button type="button" onclick="openFooterInfo('privacy')" class="hover:text-emerald-400 transition">Chính sách bảo mật dữ liệu sức khỏe</button></li>
-            <li><button type="button" onclick="openFooterInfo('disclaimer')" class="hover:text-emerald-400 transition">Miễn trừ trách nhiệm y tế (Medical Disclaimer)</button></li>
-            <li><button type="button" onclick="openFooterInfo('guide')" class="hover:text-emerald-400 transition">Hướng dẫn sử dụng nhanh</button></li>
+            <li><button type="button" onclick="openFooterInfo('privacy')" class="py-1.5 inline-flex items-center hover:text-emerald-400 transition text-left leading-relaxed">Chính sách bảo mật dữ liệu sức khỏe</button></li>
+            <li><button type="button" onclick="openFooterInfo('disclaimer')" class="py-1.5 inline-flex items-center hover:text-emerald-400 transition text-left leading-relaxed">Miễn trừ trách nhiệm y tế (Medical Disclaimer)</button></li>
+            <li><button type="button" onclick="openFooterInfo('guide')" class="py-1.5 inline-flex items-center hover:text-emerald-400 transition text-left leading-relaxed">Hướng dẫn sử dụng nhanh</button></li>
+            <li><a href="pages/admin-login.html" class="py-1.5 inline-flex items-center gap-1.5 text-slate-400 hover:text-emerald-400 transition"><i class="fas fa-shield-halved text-xs text-emerald-500"></i>Cổng Quản trị Admin</a></li>
           </ul>
         </div>
 
-        <div class="lg:col-span-4 text-xs sm:text-sm space-y-2">
-          <h4 class="text-white font-semibold mb-3 text-sm">Nhóm thực hiện (STU)</h4>
-          <p><i class="fas fa-university text-emerald-400 mr-1.5"></i>180 Cao Lỗ, Phường Chánh Hưng, TP.HCM</p>
-          <p><i class="fas fa-user text-emerald-400 mr-1.5"></i>Bùi Thanh Bình · <a href="tel:0397634384" class="hover:text-emerald-400">039 763 4384</a></p>
-          <p><i class="fas fa-user text-emerald-400 mr-1.5"></i>Nguyễn Nhật Hoàng · <a href="tel:0707405737" class="hover:text-emerald-400">070 740 5737</a></p>
-          <p><i class="fas fa-chalkboard-teacher text-emerald-400 mr-1.5"></i>GVHD: TS. Trịnh Thanh Duy</p>
+        <div class="md:col-span-1 lg:col-span-4 text-xs sm:text-sm space-y-2.5">
+          <h4 class="text-white font-semibold mb-3.5 text-sm">Nhóm thực hiện (STU)</h4>
+          <p class="leading-relaxed"><i class="fas fa-university text-emerald-400 mr-1.5"></i>180 Cao Lỗ, Phường Chánh Hưng, TP.HCM</p>
+          <p class="leading-relaxed"><i class="fas fa-user text-emerald-400 mr-1.5"></i>Bùi Thanh Bình · <a href="tel:0397634384" class="hover:text-emerald-400 py-1 inline-block">039 763 4384</a></p>
+          <p class="leading-relaxed"><i class="fas fa-user text-emerald-400 mr-1.5"></i>Nguyễn Nhật Hoàng · <a href="tel:0707405737" class="hover:text-emerald-400 py-1 inline-block">070 740 5737</a></p>
+          <p class="leading-relaxed"><i class="fas fa-chalkboard-teacher text-emerald-400 mr-1.5"></i>GVHD: TS. Trịnh Thanh Duy</p>
         </div>
       </div>
-      <div class="border-t border-slate-800 pt-5 text-center text-xs">&copy; 2026 FlexGrown – Đồ án Chuyên ngành Công nghệ Thông tin.</div>
+      <div class="border-t border-slate-800 pt-6 text-center text-xs leading-relaxed">&copy; 2026 FlexGrown – Đồ án Chuyên ngành Công nghệ Thông tin.</div>
     </div>
   </footer>
 
@@ -515,48 +729,111 @@
       <div class="modal-content max-w-lg w-full mx-4">
         <div class="flex items-start justify-between gap-4 mb-3">
           <h3 id="footer-modal-title" class="text-lg font-extrabold text-slate-900"></h3>
-          <button type="button" onclick="closeFooterInfo()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center"><i class="fas fa-times"></i></button>
+          <button type="button" onclick="closeFooterInfo()" aria-label="Đóng"
+            class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0 transition">
+            <i class="fas fa-times"></i>
+          </button>
         </div>
         <div id="footer-modal-body" class="text-sm text-slate-600 leading-relaxed space-y-2.5"></div>
         <div class="mt-5 text-right">
-          <button type="button" onclick="closeFooterInfo()" class="btn-primary px-5 py-2 text-xs">Đóng</button>
+          <button type="button" onclick="closeFooterInfo()" class="btn-primary px-5 min-h-[40px] text-xs">Đóng</button>
         </div>
       </div>
     </div>
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/api.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/biometrics.js"></script>
-  <script src="js/workout.js"></script>
-  <script src="js/ui.js"></script>
+  <script src="js/api.js?v=20261225e"></script>
+  <script src="js/formulas.js?v=20261225e"></script>
+  <script src="js/auth.js?v=20261225e"></script>
+  <script src="js/biometrics.js?v=20261225e"></script>
+  <script src="js/ui.js?v=20261225e"></script>
   <script>
-    // ---------- Hero Interactive Simulator Data ----------
+    // ---------- Click/Tap + Hover Dropdown Controller (#nav-explore-wrap & #nav-user-wrap) ----------
+    function bindHomeDropdowns() {
+      document.querySelectorAll('.fg-dd-wrap').forEach(wrap => {
+        if (wrap.dataset.ddBound === '1') return;
+        wrap.dataset.ddBound = '1';
+        const trigger = wrap.querySelector('.fg-dd-trigger');
+        const panel = wrap.querySelector('.fg-dd-panel');
+        if (!trigger || !panel) return;
+
+        wrap.addEventListener('mouseenter', () => {
+          document.querySelectorAll('.fg-dd-wrap.is-open').forEach(other => {
+            if (other !== wrap) {
+              other.classList.remove('is-open');
+              other.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+            }
+          });
+        });
+
+        wrap.addEventListener('mouseleave', () => {
+          wrap.classList.remove('is-force-closed');
+        });
+
+        trigger.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+          const currentlyVisible = wrap.classList.contains('is-open') || (hasHover && wrap.matches(':hover') && !wrap.classList.contains('is-force-closed'));
+
+          document.querySelectorAll('.fg-dd-wrap').forEach(other => {
+            if (other !== wrap) {
+              other.classList.remove('is-open', 'is-force-closed');
+              other.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+            }
+          });
+
+          if (currentlyVisible) {
+            wrap.classList.remove('is-open');
+            if (hasHover) wrap.classList.add('is-force-closed');
+            trigger.setAttribute('aria-expanded', 'false');
+          } else {
+            wrap.classList.remove('is-force-closed');
+            wrap.classList.add('is-open');
+            trigger.setAttribute('aria-expanded', 'true');
+          }
+        });
+
+        panel.querySelectorAll('a, button').forEach(item => {
+          item.addEventListener('click', () => {
+            wrap.classList.remove('is-open');
+            wrap.classList.add('is-force-closed');
+            trigger.setAttribute('aria-expanded', 'false');
+          });
+        });
+      });
+
+      if (!window._fgHomeDdDocBound) {
+        window._fgHomeDdDocBound = true;
+        document.addEventListener('click', (e) => {
+          if (e.target.closest('.fg-dd-wrap')) return;
+          document.querySelectorAll('.fg-dd-wrap.is-open').forEach(wrap => {
+            wrap.classList.remove('is-open');
+            wrap.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+          });
+        });
+      }
+    }
+
+    // ---------- Hero Interactive Goal Simulator ----------
     const HERO_PRESETS = {
       cut: {
-        kcal: 1480, target: 1850, badge: 'Thâm hụt −490 kcal · Đạt chuẩn giảm mỡ',
+        kcal: 1480, target: 1850, badge: 'Thâm hụt −490 kcal',
         ratio: 'P35 · C35 · F30', p: '132 / 162g', c: '128 / 162g', f: '44 / 62g',
-        pPct: 81, cPct: 79, fPct: 71, ringColor: '#34d399',
-        workout: 'Cardio + Tập tạ: Burpee & Bench Press → <strong>−320 kcal</strong>'
+        pPct: 81, cPct: 79, fPct: 71, ringColor: '#34d399'
       },
       maintain: {
-        kcal: 1960, target: 2350, badge: 'Cân bằng năng lượng · Duy trì vóc dáng',
+        kcal: 1960, target: 2350, badge: 'Cân bằng năng lượng',
         ratio: 'P30 · C45 · F25', p: '148 / 176g', c: '215 / 264g', f: '55 / 65g',
-        pPct: 84, cPct: 81, fPct: 85, ringColor: '#38bdf8',
-        workout: 'Buổi tập: Squat 4×10×50kg → <strong>−245 kcal</strong>'
+        pPct: 84, cPct: 81, fPct: 85, ringColor: '#38bdf8'
       },
       bulk: {
-        kcal: 2540, target: 2900, badge: 'Thặng dư +340 kcal · Tăng cơ nạc sạch',
+        kcal: 2540, target: 2900, badge: 'Thặng dư +340 kcal',
         ratio: 'P30 · C48 · F22', p: '188 / 218g', c: '304 / 348g', f: '62 / 71g',
-        pPct: 86, cPct: 87, fPct: 87, ringColor: '#fbbf24',
-        workout: 'Buổi tập: Bench Press 4×10×60kg → <strong>−209 kcal</strong>'
+        pPct: 86, cPct: 87, fPct: 87, ringColor: '#fbbf24'
       }
     };
-
-    let heroWaterMl = 1750;
-    const heroWaterTarget = 2500;
 
     function setHeroGoal(key) {
       const p = HERO_PRESETS[key] || HERO_PRESETS.cut;
@@ -576,24 +853,28 @@
       document.getElementById('hero-p-bar').style.width = p.pPct + '%';
       document.getElementById('hero-c-bar').style.width = p.cPct + '%';
       document.getElementById('hero-f-bar').style.width = p.fPct + '%';
-      document.getElementById('hero-workout-note').innerHTML = p.workout;
 
       document.querySelectorAll('.hero-goal-btn').forEach(btn => {
         const active = btn.getAttribute('data-hero-goal') === key;
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
         btn.className = active
-          ? 'hero-goal-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-white text-emerald-800 shadow'
-          : 'hero-goal-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10';
+          ? 'hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-emerald-900 shadow'
+          : 'hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10';
       });
     }
 
-    function addHeroWater() {
-      heroWaterMl = heroWaterMl >= heroWaterTarget ? 500 : Math.min(heroWaterTarget, heroWaterMl + 250);
-      const pct = Math.round((heroWaterMl / heroWaterTarget) * 100);
-      document.getElementById('hero-water-fill').style.height = pct + '%';
-      document.getElementById('hero-water-text').textContent = `${FlexUI.formatNumber(heroWaterMl)} / ${FlexUI.formatNumber(heroWaterTarget)} ml`;
-      if (heroWaterMl >= heroWaterTarget) {
-        FlexUI.toast('Tuyệt vời! Bạn vừa hoàn thành 100% chỉ tiêu nước mẫu!', 'success');
-      }
+    // ---------- 2-Tab Demo Switcher ----------
+    function switchDemoTab(tab) {
+      const isFood = tab !== 'workout';
+      document.getElementById('demo-panel-food').classList.toggle('hidden', !isFood);
+      document.getElementById('demo-panel-workout').classList.toggle('hidden', isFood);
+      document.querySelectorAll('.demo-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-demo-tab') === (isFood ? 'food' : 'workout');
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        btn.className = active
+          ? 'demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm bg-white text-emerald-800 shadow-sm font-extrabold transition'
+          : 'demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm text-slate-600 hover:text-slate-900 font-semibold transition';
+      });
     }
 
     // ---------- Interactive Vietnamese Food Tray Demo ----------
@@ -610,17 +891,20 @@
       const box = document.getElementById('home-food-showcase');
       box.innerHTML = DEMO_FOODS.map(f => `
         <button type="button" onclick="toggleDemoFood(${f.id})"
-          class="text-left rounded-2xl overflow-hidden border-2 transition-all bg-white ${f.selected ? 'border-emerald-500 ring-2 ring-emerald-200 shadow-md -translate-y-0.5' : 'border-slate-200 hover:border-emerald-300'}">
-          <div class="relative h-28 bg-slate-100">
-            <img src="${f.img}" alt="${FlexUI.escapeHtml(f.name)}" class="w-full h-full object-cover" loading="lazy">
-            <span class="absolute top-2 right-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shadow ${f.selected ? 'bg-emerald-500 text-white' : 'bg-white/90 text-slate-600'}">
+          class="h-full flex flex-col text-left rounded-2xl overflow-hidden border-2 transition-all bg-white group ${f.selected ? 'border-emerald-500 ring-2 ring-emerald-200/80 shadow-md -translate-y-0.5' : 'border-slate-200/90 hover:border-emerald-300'}">
+          <div class="relative aspect-[16/10] bg-slate-100 overflow-hidden">
+            <img src="${FlexUI.escapeHtml(FlexUI.resolveAssetUrl(f.img))}" alt="${FlexUI.escapeHtml(f.name)}"
+              onerror="FlexUI.handleImgError(this, 'fa-utensils')"
+              class="w-full h-full object-cover group-hover:scale-105 transition duration-300" loading="lazy">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent pointer-events-none"></div>
+            <span class="absolute top-2.5 right-2.5 w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow ${f.selected ? 'bg-emerald-500 text-white' : 'bg-white/90 text-slate-700'}">
               <i class="fas ${f.selected ? 'fa-check' : 'fa-plus'}"></i>
             </span>
-            <span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/70 text-amber-300 text-[10px] font-extrabold">${f.kcal} kcal</span>
+            <span class="absolute bottom-2 left-2.5 text-xs font-extrabold text-amber-300 drop-shadow">${f.kcal} kcal</span>
           </div>
-          <div class="p-2.5">
-            <div class="font-bold text-xs text-slate-900 truncate">${FlexUI.escapeHtml(f.name)}</div>
-            <div class="text-[10px] text-slate-500 mt-0.5">${f.unit} · P ${f.p}g</div>
+          <div class="p-3 sm:p-3.5">
+            <div class="font-bold text-xs sm:text-sm text-slate-900 truncate">${FlexUI.escapeHtml(f.name)}</div>
+            <div class="text-[11px] sm:text-xs text-slate-500 mt-0.5">${FlexUI.escapeHtml(f.unit)} · Đạm ${f.p}g</div>
           </div>
         </button>`).join('');
 
@@ -643,25 +927,27 @@
       renderFoodShowcase();
     }
 
-    // ---------- Interactive Dynamic Workout Calorie Slider ----------
+    // ---------- Interactive Workout Calorie Slider ----------
     function updateWorkoutDemo() {
       const sets = parseInt(document.getElementById('demo-sets').value, 10);
       const reps = parseInt(document.getElementById('demo-reps').value, 10);
       const load = parseFloat(document.getElementById('demo-load').value);
       const dur = parseInt(document.getElementById('demo-dur').value, 10);
 
-      document.getElementById('demo-sets-v').textContent = sets + ' set';
-      document.getElementById('demo-reps-v').textContent = reps + ' rep';
-      document.getElementById('demo-load-v').textContent = load > 0 ? load + ' kg' : '0 kg (Bodyweight)';
+      document.getElementById('demo-sets-v').textContent = sets + ' hiệp';
+      document.getElementById('demo-reps-v').textContent = reps + ' lần';
+      document.getElementById('demo-load-v').textContent = load > 0 ? load + ' kg' : 'Tập không tạ';
       document.getElementById('demo-dur-v').textContent = dur + ' phút';
 
-      const r = FlexWorkout.calcDynamicCalories({ mets: 6.0, bodyWeightKg: 68, durationMin: dur, sets, reps, weightKg: load });
-      document.getElementById('demo-vol-out').textContent = r.mode === 'weighted' ? `${FlexUI.formatNumber(r.totalVolumeKg)} kg` : `${r.totalReps} reps (BW)`;
+      const r = FlexFormulas.calcDynamicCalories({ mets: 6.0, bodyWeightKg: 68, durationMin: dur, sets, reps, weightKg: load });
+      document.getElementById('demo-vol-out').textContent = r.mode === 'weighted'
+        ? `${FlexUI.formatNumber(r.totalVolumeKg)} kg`
+        : `${r.totalReps} lần không tạ`;
       document.getElementById('demo-fac-out').textContent = `×${r.intensityFactor.toFixed(2)}`;
       document.getElementById('demo-cal-out').textContent = `${FlexUI.formatNumber(r.caloriesBurned)} kcal`;
     }
 
-    // ---------- Quick BMI/TDEE Calculator ----------
+    // ---------- Quick BMI/TDEE Calculator (Dark High-Contrast Panel) ----------
     function quickCalc() {
       const data = {
         gender: document.getElementById('calc-gender').value,
@@ -675,78 +961,96 @@
       const r = FlexBio.whatIf(data);
       const bmi = Number(r.bmi);
       const theme = bmi < 18.5
-        ? { hex: '#3b82f6', bg: '#eff6ff', glow: 'rgba(59,130,246,0.35)', speed: '1.9s', status: 'Cần tăng cân', idx: 0 }
+        ? { hex: '#60a5fa', pillBg: 'rgba(96,165,250,0.18)', glow: 'rgba(96,165,250,0.45)', speed: '1.9s', status: 'Cần tăng cân', idx: 0 }
         : bmi < 23.0
-          ? { hex: '#10b981', bg: '#ecfdf5', glow: 'rgba(16,185,129,0.35)', speed: '1.5s', status: 'Khỏe mạnh', idx: 1 }
+          ? { hex: '#34d399', pillBg: 'rgba(52,211,153,0.18)', glow: 'rgba(52,211,153,0.45)', speed: '1.5s', status: 'Khỏe mạnh', idx: 1 }
           : bmi < 25.0
-            ? { hex: '#f59e0b', bg: '#fffbeb', glow: 'rgba(245,158,11,0.40)', speed: '1.25s', status: 'Cần kiểm soát', idx: 2 }
+            ? { hex: '#fbbf24', pillBg: 'rgba(251,191,36,0.18)', glow: 'rgba(251,191,36,0.45)', speed: '1.25s', status: 'Cần kiểm soát', idx: 2 }
             : bmi < 30.0
-              ? { hex: '#f97316', bg: '#fff7ed', glow: 'rgba(249,115,22,0.44)', speed: '1.05s', status: 'Cảnh báo cao', idx: 3 }
-              : { hex: '#dc2626', bg: '#fef2f2', glow: 'rgba(220,38,38,0.48)', speed: '0.85s', status: 'Nguy cơ cao', idx: 4 };
+              ? { hex: '#fb923c', pillBg: 'rgba(251,146,60,0.18)', glow: 'rgba(251,146,60,0.45)', speed: '1.05s', status: 'Cảnh báo cao', idx: 3 }
+              : { hex: '#f87171', pillBg: 'rgba(248,113,113,0.2)', glow: 'rgba(248,113,113,0.5)', speed: '0.85s', status: 'Nguy cơ cao', idx: 4 };
       const pct = Math.max(2, Math.min(98, ((bmi - 14.0) / 20.0) * 100)).toFixed(2);
-      const segOp = i => (i === theme.idx ? '1' : '0.42');
+      const segOp = i => (i === theme.idx ? '1' : '0.38');
+      const loggedIn = FlexAuth.isLoggedIn();
 
       document.getElementById('calc-result').innerHTML = `
-        <div class="grid grid-cols-2 gap-4 animate-fade-in-up">
-          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm col-span-2">
-            <div class="flex items-center justify-between gap-4">
-              <div>
-                <div class="text-xs font-bold uppercase" style="color:${theme.hex}">Chỉ số BMI (WHO Châu Á)</div>
-                <div class="text-4xl font-extrabold mt-0.5" style="color:${theme.hex}">${bmi.toFixed(1)}</div>
-                <span class="inline-block mt-1.5 badge ${r.bmiCategory.bg} ${r.bmiCategory.color}">${r.bmiLabel}</span>
-              </div>
-              <div class="flex flex-col items-center shrink-0">
-                <div class="stat-ring" style="background:${theme.bg}; --ring-color:${theme.glow};">
-                  <i class="fas fa-heart-pulse fg-heartbeat-icon text-3xl" style="color:${theme.hex}; --hb-speed:${theme.speed};"></i>
-                </div>
-                <span class="mt-1 text-[11px] font-extrabold" style="color:${theme.hex}">${theme.status}</span>
-              </div>
+        <div class="animate-fade-in">
+          <!-- Top BMI + Animated Heart Ring -->
+          <div class="flex items-center justify-between gap-4">
+            <div class="min-w-0">
+              <div class="text-xs font-bold uppercase tracking-wider text-emerald-300">Chỉ số BMI (WHO Châu Á)</div>
+              <div class="text-4xl sm:text-5xl font-extrabold mt-1 leading-none" style="color:${theme.hex}">${bmi.toFixed(1)}</div>
+              <span class="inline-flex items-center gap-1.5 mt-2.5 px-3 py-1 rounded-full text-xs font-bold"
+                style="background:${theme.pillBg}; color:${theme.hex};">
+                <i class="fas fa-circle text-[6px]"></i>${FlexUI.escapeHtml(r.bmiCategory.label)}
+              </span>
             </div>
-            <!-- True Linear Scale (14 -> 34) -->
-            <div class="mt-4 pt-6">
-              <div class="relative">
-                <div class="absolute -top-8 -translate-x-1/2 flex flex-col items-center" style="left:${pct}%;">
-                  <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-white shadow" style="background:${theme.hex};">${bmi.toFixed(1)}</span>
-                  <span class="w-0 h-0 border-l-[4px] border-r-[4px] border-t-[5px] border-l-transparent border-r-transparent" style="border-top-color:${theme.hex};"></span>
-                </div>
-                <div class="flex h-3.5 rounded-full overflow-hidden ring-1 ring-black/5">
-                  <div class="border-r border-white/80" style="width:22.5%; opacity:${segOp(0)}; background:#3b82f6;"></div>
-                  <div class="border-r border-white/80" style="width:22.5%; opacity:${segOp(1)}; background:#10b981;"></div>
-                  <div class="border-r border-white/80" style="width:10%; opacity:${segOp(2)}; background:#f59e0b;"></div>
-                  <div class="border-r border-white/80" style="width:25%; opacity:${segOp(3)}; background:#f97316;"></div>
-                  <div style="width:20%; opacity:${segOp(4)}; background:#dc2626;"></div>
-                </div>
-                <span class="w-4 h-4 rounded-full bg-white border-[3px] shadow absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style="left:${pct}%; border-color:${theme.hex};"></span>
+            <div class="flex flex-col items-center shrink-0">
+              <div class="stat-ring w-[84px] h-[84px] sm:w-[96px] sm:h-[96px] bg-white/[0.06]" style="--ring-color:${theme.glow};">
+                <i class="fas fa-heart-pulse fg-heartbeat-icon text-2xl sm:text-3xl" style="color:${theme.hex}; --hb-speed:${theme.speed};"></i>
               </div>
-              <div class="relative h-5 mt-1 text-[10px] font-bold text-slate-400">
-                <span class="absolute left-0">14</span>
-                <span class="absolute -translate-x-1/2" style="left:22.5%;">18.5</span>
-                <span class="absolute -translate-x-1/2" style="left:45%;">23.0</span>
-                <span class="absolute -translate-x-1/2" style="left:55%;">25.0</span>
-                <span class="absolute -translate-x-1/2" style="left:80%;">30.0</span>
-                <span class="absolute right-0">34+</span>
+              <span class="mt-1.5 text-[11px] font-bold" style="color:${theme.hex}">${theme.status}</span>
+            </div>
+          </div>
+
+          <!-- Linear WHO Asia BMI Scale (14 -> 34+) -->
+          <div class="mt-5 pt-6">
+            <div class="relative">
+              <div class="bmi-pointer-wrap absolute -top-8 -translate-x-1/2 flex flex-col items-center" style="left:${pct}%;">
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold text-slate-950 shadow" style="background:${theme.hex};">${bmi.toFixed(1)}</span>
+                <span class="w-0 h-0 border-l-[4px] border-r-[4px] border-t-[5px] border-l-transparent border-r-transparent" style="border-top-color:${theme.hex};"></span>
+              </div>
+              <div class="flex h-3 rounded-full overflow-hidden ring-1 ring-white/15">
+                <div class="border-r border-slate-900/60" style="width:22.5%; opacity:${segOp(0)}; background:#3b82f6;"></div>
+                <div class="border-r border-slate-900/60" style="width:22.5%; opacity:${segOp(1)}; background:#10b981;"></div>
+                <div class="border-r border-slate-900/60" style="width:10%; opacity:${segOp(2)}; background:#f59e0b;"></div>
+                <div class="border-r border-slate-900/60" style="width:25%; opacity:${segOp(3)}; background:#f97316;"></div>
+                <div style="width:20%; opacity:${segOp(4)}; background:#dc2626;"></div>
+              </div>
+              <span class="bmi-pointer-wrap w-4 h-4 rounded-full bg-white border-[3px] shadow absolute top-1/2 -translate-x-1/2 -translate-y-1/2" style="left:${pct}%; border-color:${theme.hex};"></span>
+            </div>
+            <div class="relative h-5 mt-1.5 text-[11px] font-semibold text-slate-300/80">
+              <span class="absolute left-0">14</span>
+              <span class="absolute -translate-x-1/2" style="left:22.5%;">18.5</span>
+              <span class="absolute -translate-x-1/2" style="left:45%;">23.0</span>
+              <span class="absolute -translate-x-1/2" style="left:55%;">25.0</span>
+              <span class="absolute -translate-x-1/2" style="left:80%;">30.0</span>
+              <span class="absolute right-0">34+</span>
+            </div>
+          </div>
+
+          <!-- 3 Metrics Grid (Water spans 2 cols on 375px -> zero squishing!) -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3 mt-5">
+            <div class="bg-white/[0.07] border border-white/10 rounded-2xl p-3.5 min-w-0">
+              <div class="text-[11px] font-bold text-sky-300">BMR cơ bản</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">${FlexUI.formatNumber(r.bmr)}</div>
+              <div class="text-[11px] text-slate-300/80">kcal / ngày</div>
+            </div>
+            <div class="bg-white/[0.07] border border-white/10 rounded-2xl p-3.5 min-w-0">
+              <div class="text-[11px] font-bold text-amber-300">TDEE tiêu hao</div>
+              <div class="text-xl sm:text-2xl font-extrabold text-white mt-1">${FlexUI.formatNumber(r.tdee)}</div>
+              <div class="text-[11px] text-slate-300/80">kcal / ngày</div>
+            </div>
+            <div class="col-span-2 sm:col-span-1 bg-cyan-500/10 border border-cyan-400/25 rounded-2xl p-3.5 min-w-0 flex sm:flex-col items-center sm:items-start justify-between sm:justify-start gap-2">
+              <div class="flex items-center gap-2">
+                <i class="fas fa-glass-water text-cyan-300 text-sm"></i>
+                <span class="text-[11px] font-bold text-cyan-200">Nước khuyến nghị</span>
+              </div>
+              <div class="sm:mt-1 text-right sm:text-left">
+                <span class="text-xl sm:text-2xl font-extrabold text-white">${FlexUI.formatNumber(r.water)}</span>
+                <span class="text-xs text-cyan-200/90 font-semibold ml-1">ml / ngày</span>
               </div>
             </div>
           </div>
-          <div class="bg-white rounded-2xl p-5 border border-blue-200/80 shadow-sm">
-            <div class="text-xs text-blue-600 font-bold">BMR (Mifflin-St Jeor)</div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${FlexUI.formatNumber(r.bmr)}</div>
-            <div class="text-xs text-slate-400">kcal / ngày</div>
-          </div>
-          <div class="bg-white rounded-2xl p-5 border border-amber-200/80 shadow-sm">
-            <div class="text-xs text-amber-600 font-bold">TDEE (Tổng tiêu hao)</div>
-            <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">${FlexUI.formatNumber(r.tdee)}</div>
-            <div class="text-xs text-slate-400">kcal / ngày</div>
-          </div>
-          <div class="bg-white rounded-2xl p-5 border border-cyan-200/80 shadow-sm col-span-2 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-xl bg-cyan-100 text-cyan-600 flex items-center justify-center text-lg"><i class="fas fa-glass-water"></i></div>
-              <div>
-                <div class="text-xs text-cyan-700 font-bold">Nhu cầu nước khuyến nghị</div>
-                <div class="text-2xl font-extrabold text-slate-900">${FlexUI.formatNumber(r.water)} ml <span class="text-xs font-normal text-slate-400">/ ngày</span></div>
-              </div>
-            </div>
-            <a href="pages/register.html" class="btn-primary text-xs py-2.5 px-4 shrink-0">Lưu hồ sơ →</a>
+
+          <!-- Panel Footer CTA -->
+          <div class="mt-5 pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <span class="text-xs text-slate-300/90">Lưu lại để tự động tính hạn mức Calo &amp; Macro mỗi ngày.</span>
+            <a href="${loggedIn ? 'pages/profile.html' : 'pages/register.html'}"
+              class="min-h-[42px] w-full sm:w-auto px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 shrink-0 transition">
+              <span>${loggedIn ? 'Mở Sinh trắc học' : 'Lưu hồ sơ'}</span>
+              <i class="fas fa-arrow-right text-xs"></i>
+            </a>
           </div>
         </div>`;
     }
@@ -774,73 +1078,92 @@
     }
     function closeFooterInfo() { document.getElementById('footer-info-modal').classList.add('hidden'); }
 
-    // ---------- Page Boot (Classic Top Navbar + Auth Lock for Guests) ----------
+    // ---------- Page Boot ----------
     document.addEventListener('DOMContentLoaded', async () => {
       FlexUI.initNavbar();
       FlexUI.initMobileMenu();
       FlexUI.initScrollReveal();
+      bindHomeDropdowns();
 
       const s = await FlexAuth.syncSession();
       const user = s.user;
 
-      // Update Top Navbar & Hero CTA if logged in
       if (user) {
         const safeName = FlexUI.escapeHtml(user.name);
-        const initial = FlexUI.escapeHtml((user.name || 'U').trim().charAt(0).toUpperCase() || 'U');
         const dest = FlexAuth.defaultHomeForRole(user.role, false);
         const lbl = user.role === 'admin' ? 'Bảng quản trị Admin' : user.role === 'coach' ? 'Coach Studio' : 'Nhật ký Tracking';
 
         const authArea = document.getElementById('nav-auth');
-        const homeAvatar = user.avatarUrl ? String(user.avatarUrl).replace(/^\.\.\//, '') : '';
-        const avatarBtnInner = homeAvatar
-          ? `<img src="${FlexUI.escapeHtml(homeAvatar)}" alt="${safeName}" class="w-9 h-9 rounded-full object-cover border-2 border-emerald-300 shadow">`
-          : `<span class="w-9 h-9 rounded-full bg-emerald-400 text-emerald-950 font-extrabold flex items-center justify-center text-sm shadow">${initial}</span>`;
+        const avatarBtnInner = FlexUI.renderAvatarWithBadge(user, { size: 'md', darkSurface: true });
         if (authArea) {
           authArea.innerHTML = `
             <div class="flex items-center gap-2.5">
               <a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[150px] truncate whitespace-nowrap">${safeName}</a>
-              <a href="pages/account.html#settings" title="Cài đặt (Bạn)" class="nav-gear-btn w-8 h-8 rounded-full bg-white/15 hover:bg-emerald-500 hover:text-white text-white flex items-center justify-center text-xs transition shrink-0">
+              <a href="pages/account.html#settings" title="Cài đặt (Bạn)" aria-label="Cài đặt tài khoản"
+                class="nav-gear-btn w-9 h-9 rounded-full bg-white/15 hover:bg-emerald-500 hover:text-white text-white flex items-center justify-center text-xs transition shrink-0">
                 <i class="fas fa-gear"></i>
               </a>
-              <div class="relative group shrink-0">
-                <button class="rounded-full flex items-center justify-center">${avatarBtnInner}</button>
-                <div class="absolute right-0 top-full pt-2 w-56 hidden group-hover:block z-50">
-                  <div class="bg-white rounded-xl shadow-xl border py-2">
-                    <a href="${dest}" class="block px-4 py-2 text-sm font-bold text-emerald-700 hover:bg-emerald-50"><i class="fas fa-gauge-high mr-2"></i>${lbl}</a>
-                    <a href="pages/account.html" class="block px-4 py-2 text-sm font-semibold text-slate-800 hover:bg-emerald-50"><i class="fas fa-circle-user mr-2 text-emerald-600"></i>Bạn &amp; Cài đặt</a>
-                    <a href="pages/tracking.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50"><i class="fas fa-calendar-check mr-2"></i>Nhật ký</a>
-                    <a href="pages/nutrition.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50"><i class="fas fa-utensils mr-2"></i>Dinh dưỡng</a>
-                    <a href="pages/workouts.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50"><i class="fas fa-dumbbell mr-2"></i>Bài tập</a>
-                    <a href="pages/profile.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-emerald-50"><i class="fas fa-heart-pulse mr-2"></i>Sinh trắc học</a>
-                    <hr class="my-1">
-                    <button onclick="FlexAuth.logout('index.html')" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50"><i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất</button>
+              <div id="nav-user-wrap" class="fg-dd-wrap relative shrink-0">
+                <button type="button" class="fg-dd-trigger h-10 px-0.5 rounded-full flex items-center justify-center" aria-haspopup="menu" aria-expanded="false" aria-label="Menu tài khoản">
+                  ${avatarBtnInner}
+                </button>
+                <div class="fg-dd-panel absolute right-0 top-full pt-2 w-56 z-50" role="menu">
+                  <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 overflow-hidden">
+                    <a href="${dest}" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm font-bold text-emerald-700 hover:bg-emerald-50"><i class="fas fa-gauge-high w-5 mr-2"></i>${lbl}</a>
+                    <a href="pages/account.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm font-semibold text-slate-800 hover:bg-emerald-50"><i class="fas fa-circle-user w-5 mr-2 text-emerald-600"></i>Bạn &amp; Cài đặt</a>
+                    <a href="pages/tracking.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm text-slate-700 hover:bg-emerald-50"><i class="fas fa-calendar-check w-5 mr-2"></i>Nhật ký</a>
+                    <a href="pages/nutrition.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm text-slate-700 hover:bg-emerald-50"><i class="fas fa-utensils w-5 mr-2"></i>Dinh dưỡng</a>
+                    <a href="pages/workouts.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm text-slate-700 hover:bg-emerald-50"><i class="fas fa-dumbbell w-5 mr-2"></i>Bài tập</a>
+                    <a href="pages/profile.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm text-slate-700 hover:bg-emerald-50"><i class="fas fa-heart-pulse w-5 mr-2"></i>Sinh trắc học</a>
+                    <hr class="my-1 border-slate-100">
+                    <button type="button" onclick="FlexAuth.logout('index.html')" role="menuitem" class="w-full min-h-[44px] px-4 flex items-center text-sm font-semibold text-red-600 hover:bg-red-50"><i class="fas fa-sign-out-alt w-5 mr-2"></i>Đăng xuất</button>
                   </div>
                 </div>
               </div>
             </div>`;
+          bindHomeDropdowns();
         }
+
         const mobAuth = document.getElementById('mobile-auth');
         if (mobAuth) {
+          mobAuth.className = 'space-y-2 pt-3 border-t border-slate-100';
           mobAuth.innerHTML = `
-            <a href="${dest}" class="block text-emerald-700 font-bold py-1.5"><i class="fas fa-gauge-high mr-2"></i>${lbl} (${safeName})</a>
-            <a href="pages/account.html" class="block text-slate-700 font-semibold py-1.5"><i class="fas fa-gear mr-2 text-emerald-600"></i>Bạn &amp; Cài đặt tài khoản</a>
-            <button onclick="FlexAuth.logout('index.html')" class="w-full text-left text-red-600 font-semibold py-1.5"><i class="fas fa-sign-out-alt mr-2"></i>Đăng xuất</button>`;
+            <a href="${dest}" class="min-h-[44px] px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center gap-2"><i class="fas fa-gauge-high"></i>${lbl} (${safeName})</a>
+            <div class="grid grid-cols-2 gap-2">
+              <a href="pages/account.html" class="min-h-[44px] px-3 rounded-xl bg-slate-100 text-slate-800 font-semibold text-xs flex items-center justify-center gap-1.5"><i class="fas fa-gear text-emerald-600"></i>Bạn &amp; Cài đặt</a>
+              <button type="button" onclick="FlexAuth.logout('index.html')" class="min-h-[44px] px-3 rounded-xl bg-red-50 text-red-600 font-semibold text-xs flex items-center justify-center gap-1.5"><i class="fas fa-sign-out-alt"></i>Đăng xuất</button>
+            </div>`;
         }
 
         document.getElementById('hero-cta-group').innerHTML = `
-          <a href="${dest}" class="inline-flex items-center gap-2 bg-white text-emerald-800 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 py-3.5 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
+          <a href="${dest}"
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
             <i class="fas fa-gauge-high text-emerald-600"></i> Mở ${lbl}
           </a>
-          <a href="#live-food-demo" class="inline-flex items-center gap-2 bg-white/12 hover:bg-white/20 border border-white/30 text-white font-bold text-sm sm:text-base px-5 py-3.5 rounded-2xl backdrop-blur transition">
-            <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Trải nghiệm tương tác
+          <a href="#live-food-demo"
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
+            <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử nhanh
           </a>`;
+
+        const bottomCta = document.getElementById('home-bottom-cta');
+        if (bottomCta) {
+          bottomCta.innerHTML = `
+            <div class="max-w-xl">
+              <h2 class="text-xl sm:text-2xl lg:text-3xl font-extrabold">Chào mừng trở lại, ${safeName}!</h2>
+              <p class="text-emerald-100 text-sm sm:text-base mt-1.5">Tiếp tục cập nhật nhật ký hôm nay và theo sát tiến độ mục tiêu của bạn.</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+              <a href="${dest}"
+                class="min-h-[46px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm px-6 rounded-xl shadow-lg transition">
+                <i class="fas fa-gauge-high"></i> Mở ${lbl} →
+              </a>
+              <a href="pages/account.html"
+                class="min-h-[46px] inline-flex items-center justify-center gap-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white font-bold text-sm px-5 rounded-xl transition">
+                <i class="fas fa-circle-user"></i> Bạn &amp; Cài đặt
+              </a>
+            </div>`;
+        }
       } else {
-        // Guest: Show subtle lock badge on top navbar feature links & block opening until login
-        document.querySelectorAll('#navbar a[data-lock-feature]').forEach(el => {
-          if (!el.querySelector('.fg-nav-lock-ic')) {
-            el.insertAdjacentHTML('beforeend', ' <i class="fg-nav-lock-ic fas fa-lock text-[10px] opacity-75 ml-0.5"></i>');
-          }
-        });
         document.querySelectorAll('[data-lock-feature]').forEach(el => {
           el.addEventListener('click', (e) => {
             e.preventDefault();
@@ -856,6 +1179,6 @@
       quickCalc();
     });
   </script>
-  <script src="js/chatbot.js"></script>
+  <script src="js/chatbot.js?v=20261225e"></script>
 </body>
 </html>

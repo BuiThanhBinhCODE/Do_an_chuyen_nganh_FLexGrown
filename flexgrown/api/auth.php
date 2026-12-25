@@ -9,6 +9,14 @@ require_once __DIR__ . '/mailer.php';
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $action = $_GET['action'] ?? '';
+fg_verify_csrf_origin();
+
+if ($action === 'config' && $method === 'GET') {
+    json_ok([
+        'isLocalEnv' => fg_is_local_env(),
+    ]);
+}
+
 $pdo = fg_db();
 fg_ensure_account_schema($pdo);
 
@@ -72,9 +80,6 @@ if ($action === 'register' && $method === 'POST') {
     $email = strtolower(trim((string)($body['email'] ?? '')));
     $password = (string)($body['password'] ?? '');
     $confirm = (string)($body['confirmPassword'] ?? '');
-    $requestedRole = strtolower(trim((string)($body['accountType'] ?? 'user'))); // 'user' | 'coach'
-    $coachCode = trim((string)($body['coachCode'] ?? ''));
-    $specialty = trim((string)($body['specialty'] ?? ''));
 
     $errors = [];
     if (mb_strlen($name) < 2) $errors[] = 'Họ tên phải có ít nhất 2 ký tự.';
@@ -94,49 +99,27 @@ if ($action === 'register' && $method === 'POST') {
 
     $hash = password_hash($password, PASSWORD_BCRYPT, ['cost' => 10]);
 
-    // Create account as User first, then validate Coach code if requested
-    $pdo->beginTransaction();
+    // Every new account starts cleanly as User (Ma_Vai_Tro = 1). Becoming Coach requires formal application & Admin review!
     try {
         $ins = $pdo->prepare(
-            'INSERT INTO Nguoi_Dung (Ma_Vai_Tro, Ho_Ten, Email, Mat_Khau_Hash, Gioi_Tinh, Chuyen_Mon, Trang_Thai)
-             VALUES (1, ?, ?, ?, "Nam", ?, 1)'
+            'INSERT INTO Nguoi_Dung (Ma_Vai_Tro, Ho_Ten, Email, Mat_Khau_Hash, Gioi_Tinh, Onboarding_Done, Trang_Thai)
+             VALUES (1, ?, ?, ?, "Nam", 0, 1)'
         );
-        $ins->execute([$name, $email, $hash, $specialty !== '' ? $specialty : null]);
+        $ins->execute([$name, $email, $hash]);
         $newId = (int)$pdo->lastInsertId();
 
-        $assignedRole = 'user';
-        $coachFallback = false;
-        $notice = 'Đăng ký tài khoản Người dùng thành công!';
-
-        if ($requestedRole === 'coach') {
-            $check = fg_validate_and_consume_coach_code($pdo, $coachCode, $newId);
-            if ($check['valid']) {
-                $pdo->prepare('UPDATE Nguoi_Dung SET Ma_Vai_Tro = 2, Chuyen_Mon = ? WHERE Ma_Nguoi_Dung = ?')
-                    ->execute([$specialty !== '' ? $specialty : 'Huấn luyện viên cá nhân (PT)', $newId]);
-                $assignedRole = 'coach';
-                $notice = 'Xác thực Mã thành viên Coach (' . $check['code'] . ') thành công! Chào mừng Coach/PT.';
-            } else {
-                $coachFallback = true;
-                $notice = $check['reason'] . ' Hệ thống đã tự động tạo và chuyển bạn sang tài khoản Người dùng (User) bình thường.';
-            }
-        }
-
-        $pdo->commit();
         session_regenerate_id(true);
         $_SESSION['fg_user_id'] = $newId;
 
         $user = fg_current_user($pdo);
-        $rl = $assignedRole === 'coach' ? 'Coach / PT' : 'Người dùng';
-        fg_log_activity($pdo, $user, 'auth', 'register', "Đăng ký tài khoản mới ({$rl})" . ($assignedRole === 'coach' ? " · Kích hoạt mã Coach" : ''));
+        fg_log_activity($pdo, $user, 'auth', 'register', 'Đăng ký tài khoản Người dùng mới');
         json_ok([
             'user' => $user,
-            'assignedRole' => $assignedRole,
-            'coachFallback' => $coachFallback,
-            'isNewUser' => $assignedRole === 'user',
-            'message' => $notice,
+            'assignedRole' => 'user',
+            'isNewUser' => true,
+            'message' => 'Đăng ký tài khoản thành công! Chào mừng bạn đến với FlexGrown.',
         ], 201);
     } catch (Throwable $e) {
-        $pdo->rollBack();
         json_error('Lỗi tạo tài khoản: ' . $e->getMessage(), 500);
     }
 }
@@ -145,8 +128,6 @@ if ($action === 'login' && $method === 'POST') {
     $body = read_json_body();
     $email = strtolower(trim((string)($body['email'] ?? '')));
     $password = (string)($body['password'] ?? '');
-    $selectedRole = strtolower(trim((string)($body['selectedRole'] ?? 'user'))); // 'user' | 'coach'
-    $coachCode = trim((string)($body['coachCode'] ?? ''));
 
     if ($email === '' || $password === '') {
         json_error('Vui lòng nhập đầy đủ email và mật khẩu.', 422);
@@ -177,27 +158,9 @@ if ($action === 'login' && $method === 'POST') {
 
     $userId = (int)$row['Ma_Nguoi_Dung'];
     $actualRole = (string)$row['role'];
-    $coachFallback = false;
-    $notice = 'Đăng nhập thành công! Chào mừng ' . $row['Ho_Ten'] . '.';
-
-    // Handle role selection on shared User/Coach login screen
-    if ($selectedRole === 'coach') {
-        if ($actualRole === 'coach') {
-            $notice = 'Đăng nhập thành công với vai trò Coach/PT – ' . $row['Ho_Ten'] . '.';
-        } else {
-            // Existing user trying to enter as Coach -> require valid Coach membership code
-            $check = fg_validate_and_consume_coach_code($pdo, $coachCode, $userId);
-            if ($check['valid']) {
-                $pdo->prepare('UPDATE Nguoi_Dung SET Ma_Vai_Tro = 2, Chuyen_Mon = COALESCE(Chuyen_Mon, "Huấn luyện viên cá nhân (PT)") WHERE Ma_Nguoi_Dung = ?')
-                    ->execute([$userId]);
-                $actualRole = 'coach';
-                $notice = 'Xác thực Mã Coach (' . $check['code'] . ') thành công! Tài khoản đã được nâng cấp lên Coach/PT.';
-            } else {
-                $coachFallback = true;
-                $notice = $check['reason'] . ' Hệ thống tự động đăng nhập bạn bằng giao diện Người dùng (User) bình thường.';
-            }
-        }
-    }
+    $notice = $actualRole === 'coach'
+        ? 'Đăng nhập thành công với vai trò Coach / PT – ' . $row['Ho_Ten'] . '.'
+        : 'Đăng nhập thành công! Chào mừng ' . $row['Ho_Ten'] . '.';
 
     session_regenerate_id(true);
     $_SESSION['fg_user_id'] = $userId;
@@ -211,10 +174,15 @@ if ($action === 'login' && $method === 'POST') {
 
     json_ok([
         'user' => $user,
-        'coachFallback' => $coachFallback,
-        'isNewUser' => ($actualRole === 'user' && !$bioExists),
+        'isNewUser' => ($actualRole === 'user' && (!$bioExists || !$user['onboardingDone'])),
         'message' => $notice,
     ]);
+}
+
+if ($action === 'complete_onboarding' && $method === 'POST') {
+    $u = fg_require_auth($pdo);
+    $pdo->prepare('UPDATE Nguoi_Dung SET Onboarding_Done = 1 WHERE Ma_Nguoi_Dung = ?')->execute([$u['id']]);
+    json_ok(['user' => fg_current_user($pdo), 'message' => 'Đã hoàn tất bước làm quen FlexGrown!']);
 }
 
 if ($action === 'admin_login' && $method === 'POST') {
@@ -308,22 +276,43 @@ if ($action === 'forgot_password_request' && $method === 'POST') {
     if ((int)$row['active'] !== 1) {
         json_error('Tài khoản này đang bị tạm khóa. Vui lòng liên hệ Quản trị viên.', 403);
     }
+    // Never allow public password reset for Admin accounts!
+    if ($row['role'] === 'admin') {
+        json_error('Tài khoản Quản trị viên (Admin) không hỗ trợ đặt lại mật khẩu qua cổng công khai vì lý do bảo mật.', 403);
+    }
 
     $uid = (int)$row['id'];
     $email = (string)$row['email'];
     $name = (string)$row['name'];
+
+    // Rate-limit: 60s cooldown per account & max 5 requests per hour (prevents email bombing)
+    $rlStmt = $pdo->prepare(
+        'SELECT COUNT(*) AS cnt, MAX(Ngay_Tao) AS lastAt
+         FROM Xac_Thuc_Email
+         WHERE Ma_Nguoi_Dung = ? AND Loai_Yeu_Cau = "reset_password" AND Ngay_Tao >= DATE_SUB(NOW(), INTERVAL 1 HOUR)'
+    );
+    $rlStmt->execute([$uid]);
+    $rl = $rlStmt->fetch();
+    if ($rl && !empty($rl['lastAt']) && (time() - strtotime((string)$rl['lastAt'])) < 60) {
+        $wait = max(1, 60 - (time() - strtotime((string)$rl['lastAt'])));
+        json_error("Vui lòng đợi {$wait} giây trước khi yêu cầu gửi lại mã OTP mới.", 429);
+    }
+    if ($rl && (int)$rl['cnt'] >= 5) {
+        json_error('Bạn đã yêu cầu gửi mã OTP quá 5 lần trong 1 giờ. Vui lòng thử lại sau.', 429);
+    }
 
     // Invalidate older unused reset OTPs for this account
     $pdo->prepare('UPDATE Xac_Thuc_Email SET Da_Su_Dung = 1 WHERE Ma_Nguoi_Dung = ? AND Loai_Yeu_Cau = "reset_password" AND Da_Su_Dung = 0')
         ->execute([$uid]);
 
     $otp = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-    $tokenHash = hash('sha256', bin2hex(random_bytes(24)));
+    $rawResetToken = bin2hex(random_bytes(24));
+    $tokenHash = hash('sha256', $rawResetToken);
     $expiresAt = date('Y-m-d H:i:s', time() + 15 * 60);
 
     $pdo->prepare(
-        'INSERT INTO Xac_Thuc_Email (Ma_Nguoi_Dung, Email, Loai_Yeu_Cau, Ma_OTP, Token_Hash, Het_Han_Luc, Da_Su_Dung)
-         VALUES (?, ?, "reset_password", ?, ?, ?, 0)'
+        'INSERT INTO Xac_Thuc_Email (Ma_Nguoi_Dung, Email, Loai_Yeu_Cau, Ma_OTP, Token_Hash, Het_Han_Luc, So_Lan_Thu, Da_Su_Dung)
+         VALUES (?, ?, "reset_password", ?, ?, ?, 0, 0)'
     )->execute([$uid, $email, $otp, $tokenHash, $expiresAt]);
 
     $subject = '[FlexGrown] Mã OTP khôi phục mật khẩu';
@@ -339,39 +328,55 @@ if ($action === 'forgot_password_request' && $method === 'POST') {
         $uid
     );
 
+    if ($mailRes['deliveryMode'] === 'failed') {
+        json_error('Hệ thống tạm thời chưa gửi được Email OTP qua máy chủ SMTP. Vui lòng thử lại sau ít phút.', 503);
+    }
+
     $masked = fg_mask_email($email);
-    fg_log_activity($pdo, ['id' => $uid, 'name' => $name, 'email' => $email, 'role' => $row['role']], 'auth', 'forgot_password_request', "Yêu cầu gửi mã OTP khôi phục mật khẩu tới {$email}");
+    $canPreviewLocal = (fg_is_local_env() && $mailRes['deliveryMode'] === 'local_outbox');
+    if ($canPreviewLocal) {
+        $_SESSION['fg_local_reset_mail_' . $tokenHash] = (int)$mailRes['mailId'];
+    }
+
+    fg_log_activity($pdo, ['id' => $uid, 'name' => $name, 'email' => $email, 'role' => $row['role']], 'auth', 'forgot_password_request', "Yêu cầu gửi mã OTP khôi phục mật khẩu tới {$masked}");
     $msg = $mailRes['sent']
-        ? "Đã gửi mã OTP 6 số tới email {$masked}. Vui lòng kiểm tra hộp thư và nhập mã OTP."
+        ? "Đã gửi mã OTP 6 số tới email {$masked}. Vui lòng kiểm tra hộp thư (hoặc Spam) và nhập mã OTP."
         : "Đã tạo email chứa mã OTP gửi tới {$masked} (chế độ Local chưa điền SMTP — bạn có thể bấm Mở xem Email ngay bên dưới để lấy mã OTP).";
 
+    // NEVER return raw unmasked email or enumerable mailId in JSON response!
     json_ok([
-        'email' => $email,
+        'resetToken' => $rawResetToken,
         'maskedEmail' => $masked,
-        'name' => $name,
         'expiresMinutes' => 15,
         'deliveryMode' => $mailRes['deliveryMode'],
-        'mailId' => $mailRes['mailId'],
+        'canPreviewLocal' => $canPreviewLocal,
         'message' => $msg,
     ]);
 }
 
 if ($action === 'preview_reset_mail' && $method === 'GET') {
-    $mailId = (int)($_GET['id'] ?? 0);
-    $email = strtolower(trim((string)($_GET['email'] ?? '')));
-    if ($mailId <= 0 || $email === '') json_error('Thiếu thông tin xem email.', 422);
+    // Strictly available ONLY in local development when SMTP is unconfigured, bound to opaque resetToken + session!
+    if (!fg_is_local_env()) {
+        json_error('Tính năng xem trước Email cục bộ bị tắt trên môi trường triển khai.', 403);
+    }
+    $resetToken = trim((string)($_GET['resetToken'] ?? ''));
+    if (strlen($resetToken) < 20) json_error('Phiên xem trước không hợp lệ.', 422);
+    $tokenHash = hash('sha256', $resetToken);
+    $mailId = (int)($_SESSION['fg_local_reset_mail_' . $tokenHash] ?? 0);
+    if ($mailId <= 0) json_error('Không tìm thấy email cục bộ trong phiên này.', 404);
+
     $st = $pdo->prepare(
         'SELECT * FROM Lich_Su_Email_He_Thong
-         WHERE Ma_Email = ? AND LOWER(Email_Nhan) = ? AND Loai_Email = "reset_password" AND Trang_Thai_Gui <> "smtp_sent"
+         WHERE Ma_Email = ? AND Loai_Email = "reset_password" AND Trang_Thai_Gui = "local_outbox"
          LIMIT 1'
     );
-    $st->execute([$mailId, $email]);
+    $st->execute([$mailId]);
     $m = $st->fetch();
     if (!$m) json_error('Không tìm thấy email cục bộ để xem trước.', 404);
     json_ok([
         'mail' => [
             'subject' => $m['Tieu_De'],
-            'toEmail' => $m['Email_Nhan'],
+            'toEmail' => fg_mask_email((string)$m['Email_Nhan']),
             'sentAt' => $m['Ngay_Gui'],
             'html' => $m['Noi_Dung_Html'],
         ],
@@ -380,26 +385,42 @@ if ($action === 'preview_reset_mail' && $method === 'GET') {
 
 if ($action === 'forgot_password_verify_otp' && $method === 'POST') {
     $body = read_json_body();
-    $email = strtolower(trim((string)($body['email'] ?? '')));
+    $resetToken = trim((string)($body['resetToken'] ?? ''));
     $otp = preg_replace('/\D+/', '', (string)($body['otp'] ?? ''));
 
-    if ($email === '' || strlen($otp) !== 6) {
+    if (strlen($resetToken) < 20 || strlen($otp) !== 6) {
         json_error('Vui lòng nhập đủ 6 chữ số mã OTP.', 422);
     }
 
+    $tokenHash = hash('sha256', $resetToken);
     $st = $pdo->prepare(
-        'SELECT Ma_Xac_Thuc, Het_Han_Luc
+        'SELECT Ma_Xac_Thuc, Ma_OTP, So_Lan_Thu, Het_Han_Luc
          FROM Xac_Thuc_Email
-         WHERE LOWER(Email) = ? AND Loai_Yeu_Cau = "reset_password" AND Ma_OTP = ? AND Da_Su_Dung = 0
+         WHERE Token_Hash = ? AND Loai_Yeu_Cau = "reset_password" AND Da_Su_Dung = 0
          ORDER BY Ma_Xac_Thuc DESC LIMIT 1'
     );
-    $st->execute([$email, $otp]);
+    $st->execute([$tokenHash]);
     $row = $st->fetch();
     if (!$row) {
-        json_error('Mã OTP không chính xác hoặc đã được sử dụng.', 422);
+        json_error('Phiên OTP không tồn tại, đã hết hiệu lực hoặc đã bị khóa do nhập sai quá nhiều lần.', 422);
     }
     if (strtotime((string)$row['Het_Han_Luc']) < time()) {
         json_error('Mã OTP đã hết hạn (quá 15 phút). Vui lòng bấm Gửi lại mã mới.', 410);
+    }
+    if ((int)$row['So_Lan_Thu'] >= 5) {
+        $pdo->prepare('UPDATE Xac_Thuc_Email SET Da_Su_Dung = 1 WHERE Ma_Xac_Thuc = ?')->execute([(int)$row['Ma_Xac_Thuc']]);
+        json_error('Bạn đã nhập sai OTP quá 5 lần. Mã OTP đã bị hủy, vui lòng gửi lại mã mới.', 429);
+    }
+    if (!hash_equals((string)$row['Ma_OTP'], $otp)) {
+        $nextTries = (int)$row['So_Lan_Thu'] + 1;
+        $lock = $nextTries >= 5 ? 1 : 0;
+        $pdo->prepare('UPDATE Xac_Thuc_Email SET So_Lan_Thu = ?, Da_Su_Dung = IF(? = 1, 1, Da_Su_Dung) WHERE Ma_Xac_Thuc = ?')
+            ->execute([$nextTries, $lock, (int)$row['Ma_Xac_Thuc']]);
+        $remain = max(0, 5 - $nextTries);
+        $errMsg = $remain > 0
+            ? "Mã OTP không chính xác (còn {$remain} lần thử)."
+            : 'Bạn đã nhập sai OTP 5 lần. Mã OTP đã bị hủy, vui lòng yêu cầu mã mới.';
+        json_error($errMsg, $remain > 0 ? 422 : 429);
     }
 
     json_ok(['verified' => true, 'message' => 'Xác thực mã OTP thành công! Hãy đặt mật khẩu mới của bạn.']);
@@ -407,12 +428,12 @@ if ($action === 'forgot_password_verify_otp' && $method === 'POST') {
 
 if ($action === 'forgot_password_reset' && $method === 'POST') {
     $body = read_json_body();
-    $email = strtolower(trim((string)($body['email'] ?? '')));
+    $resetToken = trim((string)($body['resetToken'] ?? ''));
     $otp = preg_replace('/\D+/', '', (string)($body['otp'] ?? ''));
     $newPw = (string)($body['newPassword'] ?? '');
     $confirm = (string)($body['confirmPassword'] ?? '');
 
-    if ($email === '' || strlen($otp) !== 6) {
+    if (strlen($resetToken) < 20 || strlen($otp) !== 6) {
         json_error('Phiên xác thực OTP không hợp lệ. Vui lòng thử lại.', 422);
     }
     if (strlen($newPw) < 6 || !preg_match('/[a-zA-Z]/', $newPw) || !preg_match('/\d/', $newPw)) {
@@ -422,19 +443,29 @@ if ($action === 'forgot_password_reset' && $method === 'POST') {
         json_error('Xác nhận mật khẩu mới không khớp.', 422);
     }
 
+    $tokenHash = hash('sha256', $resetToken);
     $st = $pdo->prepare(
-        'SELECT Ma_Xac_Thuc, Ma_Nguoi_Dung, Het_Han_Luc
-         FROM Xac_Thuc_Email
-         WHERE LOWER(Email) = ? AND Loai_Yeu_Cau = "reset_password" AND Ma_OTP = ? AND Da_Su_Dung = 0
-         ORDER BY Ma_Xac_Thuc DESC LIMIT 1'
+        'SELECT x.Ma_Xac_Thuc, x.Ma_Nguoi_Dung, x.Ma_OTP, x.So_Lan_Thu, x.Het_Han_Luc, r.Ten_Vai_Tro AS role
+         FROM Xac_Thuc_Email x
+         JOIN Nguoi_Dung u ON u.Ma_Nguoi_Dung = x.Ma_Nguoi_Dung
+         JOIN Vai_Tro r ON r.Ma_Vai_Tro = u.Ma_Vai_Tro
+         WHERE x.Token_Hash = ? AND x.Loai_Yeu_Cau = "reset_password" AND x.Da_Su_Dung = 0
+         ORDER BY x.Ma_Xac_Thuc DESC LIMIT 1'
     );
-    $st->execute([$email, $otp]);
+    $st->execute([$tokenHash]);
     $row = $st->fetch();
-    if (!$row) {
-        json_error('Mã OTP không hợp lệ hoặc đã sử dụng.', 422);
+    if (!$row || $row['role'] === 'admin') {
+        json_error('Phiên OTP không hợp lệ hoặc đã sử dụng.', 422);
     }
     if (strtotime((string)$row['Het_Han_Luc']) < time()) {
         json_error('Mã OTP đã hết hạn. Vui lòng gửi lại mã OTP mới.', 410);
+    }
+    if ((int)$row['So_Lan_Thu'] >= 5 || !hash_equals((string)$row['Ma_OTP'], $otp)) {
+        $nextTries = (int)$row['So_Lan_Thu'] + 1;
+        $lock = $nextTries >= 5 ? 1 : 0;
+        $pdo->prepare('UPDATE Xac_Thuc_Email SET So_Lan_Thu = ?, Da_Su_Dung = IF(? = 1, 1, Da_Su_Dung) WHERE Ma_Xac_Thuc = ?')
+            ->execute([$nextTries, $lock, (int)$row['Ma_Xac_Thuc']]);
+        json_error('Mã OTP không hợp lệ hoặc đã vượt quá số lần thử cho phép.', 422);
     }
 
     $newHash = password_hash($newPw, PASSWORD_BCRYPT, ['cost' => 10]);
@@ -445,6 +476,7 @@ if ($action === 'forgot_password_reset' && $method === 'POST') {
         $pdo->prepare('UPDATE Xac_Thuc_Email SET Da_Su_Dung = 1 WHERE Ma_Xac_Thuc = ?')
             ->execute([(int)$row['Ma_Xac_Thuc']]);
         $pdo->commit();
+        unset($_SESSION['fg_local_reset_mail_' . $tokenHash]);
         $uInfo = $pdo->prepare('SELECT u.Ma_Nguoi_Dung AS id, u.Ho_Ten AS name, u.Email AS email, r.Ten_Vai_Tro AS role FROM Nguoi_Dung u JOIN Vai_Tro r ON r.Ma_Vai_Tro = u.Ma_Vai_Tro WHERE u.Ma_Nguoi_Dung = ? LIMIT 1');
         $uInfo->execute([(int)$row['Ma_Nguoi_Dung']]);
         if ($acc = $uInfo->fetch()) {
@@ -455,7 +487,7 @@ if ($action === 'forgot_password_reset' && $method === 'POST') {
         json_error('Không thể cập nhật mật khẩu lúc này: ' . $e->getMessage(), 500);
     }
 
-    json_ok(['email' => $email, 'message' => 'Đổi mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.']);
+    json_ok(['message' => 'Đổi mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.']);
 }
 
 json_error('Hành động không hợp lệ.', 400);

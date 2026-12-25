@@ -31,10 +31,7 @@
   box-sizing: border-box;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
+/* Root html & body keep native browser viewport overflow (never set overflow-x on body with min-h-screen, which causes scroll jitter in Chromium) */
 section[id] {
   scroll-margin-top: 5rem;
 }
@@ -44,20 +41,49 @@ body {
   color: var(--fg-body);
   background-color: var(--fg-light);
   line-height: 1.6;
+  margin: 0;
 }
 
-/* ---------- Scrollbar ---------- */
+img,
+video,
+canvas {
+  max-width: 100%;
+  height: auto;
+}
+
+main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+footer {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+main .grid > *,
+main .flex > .flex-1 {
+  min-width: 0;
+}
+
+/* ---------- Scrollbar (Usable width & height, smooth thumb hover, never traps root scroll) ---------- */
 ::-webkit-scrollbar {
-  width: 6px;
+  width: 10px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: transparent;
+  background: #f1f5f9;
 }
 
 ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+  border-radius: 9999px;
+  border: 2px solid #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb:hover {
   background: var(--fg-primary);
-  border-radius: 3px;
 }
 
 /* ---------- Animations ---------- */
@@ -343,20 +369,102 @@ body {
   background-clip: text;
 }
 
-/* ---------- Hero Section ---------- */
+/* ---------- Hero Section (Soft Aurora Mesh & Waving Curves) ---------- */
 .hero-section {
   position: relative;
   overflow: hidden;
-  min-height: 100vh;
-  background: linear-gradient(160deg, #064e3b 0%, #065f46 30%, #047857 60%, #10b981 100%);
+  min-height: auto;
+  background:
+    radial-gradient(65% 55% at 18% 20%, rgba(52, 211, 153, 0.24) 0%, transparent 70%),
+    radial-gradient(55% 60% at 84% 28%, rgba(20, 184, 166, 0.26) 0%, transparent 72%),
+    radial-gradient(50% 45% at 55% 88%, rgba(16, 185, 129, 0.22) 0%, transparent 70%),
+    linear-gradient(155deg, #033327 0%, #065541 42%, #056c52 75%, #0d8a68 100%);
+}
+
+@media (min-width: 1024px) {
+  .hero-section {
+    min-height: min(90vh, 820px);
+  }
 }
 
 .hero-section::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  background:
+    radial-gradient(circle at 75% 18%, rgba(253, 224, 71, 0.08) 0%, transparent 38%),
+    radial-gradient(circle at 22% 78%, rgba(167, 243, 208, 0.1) 0%, transparent 42%);
   pointer-events: none;
+}
+
+/* Continuous Seamless Multi-Layer Rippling Waves (width: 200% periodic C1 Bezier tracks) */
+.fg-wave-divider {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: clamp(64px, 8vw, 118px);
+  overflow: hidden;
+  line-height: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.fg-section-wave {
+  position: relative;
+  width: 100%;
+  height: clamp(50px, 6vw, 88px);
+  overflow: hidden;
+  line-height: 0;
+  pointer-events: none;
+}
+
+.fg-wave-track {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 200%;
+  height: 100%;
+  display: block;
+  will-change: transform;
+}
+
+@keyframes fgWaveRollLeft {
+  0%   { transform: translate3d(0, 0, 0); }
+  50%  { transform: translate3d(-25%, 3px, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
+}
+
+@keyframes fgWaveRollRight {
+  0%   { transform: translate3d(-50%, 0, 0); }
+  50%  { transform: translate3d(-25%, -3px, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+
+.fg-wave-speed-slow {
+  animation: fgWaveRollLeft 16s linear infinite;
+}
+
+.fg-wave-speed-mid {
+  animation: fgWaveRollRight 11s linear infinite;
+}
+
+.fg-wave-speed-fast {
+  animation: fgWaveRollLeft 8.5s linear infinite;
+}
+
+.fg-wave-speed-front {
+  animation: fgWaveRollLeft 13s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-wave-speed-slow,
+  .fg-wave-speed-mid,
+  .fg-wave-speed-fast,
+  .fg-wave-speed-front {
+    animation: none;
+  }
 }
 
 /* ---------- Card Hover ---------- */
@@ -529,9 +637,18 @@ body {
   color: #fff;
 }
 
+.navbar-solid .nav-dd-trigger {
+  color: #374151;
+}
+
+.navbar-solid .nav-dd-trigger:hover {
+  color: var(--fg-primary-dark);
+}
+
 /* ---------- Form Inputs ---------- */
 .form-input {
   width: 100%;
+  min-width: 0;
   padding: .625rem 1rem;
   border: 1.5px solid var(--fg-border);
   border-radius: .5rem;
@@ -666,18 +783,38 @@ input[type="password"]::-ms-clear {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: .75rem;
+  overscroll-behavior: contain;
   animation: fadeIn .2s ease-out both;
 }
 
 .modal-content {
+  --fg-modal-pad: 1.5rem;
   background: #fff;
   border-radius: 1.25rem;
-  padding: 1.5rem;
+  padding: var(--fg-modal-pad);
   width: 94%;
-  max-height: 90vh;
+  max-width: calc(100vw - 1.5rem);
+  max-height: min(90vh, 90dvh);
   overflow-y: auto;
+  overflow-x: hidden;
   animation: fadeInUp .25s ease-out both;
   box-shadow: 0 24px 48px rgba(0, 0, 0, .18);
+}
+
+.modal-bleed {
+  margin-left: calc(var(--fg-modal-pad) * -1);
+  margin-right: calc(var(--fg-modal-pad) * -1);
+}
+
+html.fg-modal-open {
+  overflow: hidden;
+}
+
+@media (max-width: 768px) {
+  .modal-content {
+    --fg-modal-pad: 1.25rem;
+  }
 }
 
 @media (max-width: 640px) {
@@ -691,9 +828,26 @@ input[type="password"]::-ms-clear {
     max-width: 100%;
   }
   .modal-content {
-    padding: 1.15rem;
+    --fg-modal-pad: 1.15rem;
     width: 96%;
-    max-height: 88vh;
+    max-height: min(90vh, 90dvh);
+  }
+  .form-input {
+    font-size: 1rem;
+    padding: .6rem .75rem;
+    min-height: 2.5rem;
+  }
+  input,
+  select,
+  textarea {
+    max-width: 100%;
+  }
+  .filter-pill {
+    min-height: 2.25rem;
+  }
+  .stat-ring {
+    width: 84px;
+    height: 84px;
   }
 }
 
@@ -763,16 +917,7 @@ input[type="password"]::-ms-clear {
   background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, .55));
 }
 
-/* ---------- Responsive Utilities ---------- */
-@media (max-width: 768px) {
-  .hero-section {
-    min-height: 90vh;
-  }
-
-  .modal-content {
-    padding: 1.25rem;
-  }
-}
+/* ---------- Responsive Utilities (handled via --fg-modal-pad & hero rules) ---------- */
 
 /* =====================================================================
    BAKI HANMA – PHASED MOTIONS (High Knees / Reverse Crunch / Flutter Kicks)
@@ -1380,9 +1525,19 @@ html {
   --fg-sidebar-rail-w: 84px;
 }
 
-/* Reserve topbar height from Frame 0 so <main> never jumps downward */
+/* Reserve topbar height from Frame 0 so <main> never jumps downward, and ensure full bottom scroll clearance */
 body.fg-has-sidebar #app-navbar {
   min-height: 3.5rem;
+}
+
+body.fg-has-sidebar > main {
+  padding-bottom: 5.5rem;
+}
+
+@media (max-width: 767.98px) {
+  body.fg-has-sidebar > main {
+    padding-bottom: 7rem;
+  }
 }
 
 /* Only animate sidebar width / body padding on manual toggle click (NEVER on page load!) */
@@ -1637,7 +1792,8 @@ body.fg-sb-animating .fg-sidebar,
   .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-brand-text,
   .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-section-title,
   .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-user-meta,
-  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-dot {
+  .fg-sidebar:not(.fg-tablet-expanded) .fg-sb-dot,
+  .fg-sidebar:not(.fg-tablet-expanded) #fg-sb-logout .fg-sb-text {
     display: none;
   }
   .fg-sidebar:not(.fg-tablet-expanded) .fg-nav-item {
@@ -1769,4 +1925,104 @@ body.fg-sb-animating .fg-sidebar,
 
 .fg-water-wave {
   transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* =====================================================
+   ROUND 2 RESPONSIVE POLISH (DV-01, DV-02, DV-03, DV-05)
+   ===================================================== */
+
+/* Tablet sidebar backdrop (768px - 1023px) */
+.fg-sb-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 44;
+  background: rgba(15, 23, 42, .45);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: fadeIn .2s ease-out both;
+}
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  body.fg-sb-open .fg-sb-backdrop {
+    display: block;
+  }
+}
+
+/* Horizontal scroll fade affordance for tab strips & data tables (pure horizontal, never hijacks vertical scroll) */
+.fg-scroll-fade {
+  --fade-l: 0px;
+  --fade-r: 28px;
+  overflow-y: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.fg-scroll-fade.is-start { --fade-l: 0px; }
+.fg-scroll-fade.is-scrolled { --fade-l: 28px; }
+.fg-scroll-fade.is-end { --fade-r: 0px; }
+@media (min-width: 1024px) {
+  .fg-scroll-fade {
+    -webkit-mask-image: none;
+            mask-image: none;
+  }
+}
+
+/* Sticky first column for Admin tables on mobile/tablet horizontal scroll */
+.fg-sticky-table th:first-child,
+.fg-sticky-table td:first-child:not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #ffffff;
+}
+.fg-sticky-table thead th:first-child {
+  z-index: 2;
+  background: #f8fafc;
+}
+.fg-sticky-table tbody tr:hover td:first-child:not([colspan]) {
+  background: #f8fafc;
+}
+@media (max-width: 1023.98px) {
+  .fg-sticky-table th:first-child,
+  .fg-sticky-table td:first-child:not([colspan]) {
+    box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.08);
+  }
+}
+
+/* Touch target expansion utility */
+.fg-tap {
+  position: relative;
+}
+.fg-tap::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+}
+
+/* Homepage DV-05 Bento cards & Click/Tap + Hover dropdown */
+.fg-bento-card {
+  transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
+}
+.fg-bento-card:hover {
+  transform: translateY(-4px);
+}
+.fg-dd-panel {
+  display: none !important;
+  animation: fadeIn .14s ease-out both;
+}
+.fg-dd-wrap.is-open > .fg-dd-panel {
+  display: block !important;
+}
+.fg-dd-trigger .fa-chevron-down {
+  transition: transform .18s ease;
+}
+.fg-dd-wrap.is-open .fg-dd-trigger .fa-chevron-down {
+  transform: rotate(180deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fg-dd-wrap:hover:not(.is-force-closed) > .fg-dd-panel {
+    display: block !important;
+  }
+  .fg-dd-wrap:hover:not(.is-force-closed) .fg-dd-trigger .fa-chevron-down {
+    transform: rotate(180deg);
+  }
 }

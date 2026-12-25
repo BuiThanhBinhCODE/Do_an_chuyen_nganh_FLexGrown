@@ -14,6 +14,15 @@ SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- Xóa bảng cũ theo thứ tự phụ thuộc (an toàn khi re-import)
+DROP TABLE IF EXISTS `coach_profile_media`;
+DROP TABLE IF EXISTS `user_behavior_settings`;
+DROP TABLE IF EXISTS `meal_verifications`;
+DROP TABLE IF EXISTS `user_meal_plan_enrollments`;
+DROP TABLE IF EXISTS `coach_workout_plans`;
+DROP TABLE IF EXISTS `coach_reputation_logs`;
+DROP TABLE IF EXISTS `coach_applications`;
+DROP TABLE IF EXISTS `Danh_Gia_Coach`;
+DROP TABLE IF EXISTS `Lich_Su_Hoat_Dong`;
 DROP TABLE IF EXISTS `Lich_Su_Email_He_Thong`;
 DROP TABLE IF EXISTS `Xac_Thuc_Email`;
 DROP TABLE IF EXISTS `Anh_Tien_Do`;
@@ -66,8 +75,13 @@ CREATE TABLE `Nguoi_Dung` (
   `Tieu_Su` VARCHAR(300) DEFAULT NULL,
   `Ma_Coach_Phu_Trach` INT DEFAULT NULL,
   `Chuyen_Mon` VARCHAR(180) DEFAULT NULL,
+  `So_Nam_Kinh_Nghiem` TINYINT UNSIGNED NOT NULL DEFAULT 2,
+  `Mo_Ta_Goi_Coach` VARCHAR(320) DEFAULT NULL,
+  `Link_MXH` VARCHAR(255) DEFAULT NULL,
   `Danh_Hieu` VARCHAR(120) DEFAULT NULL,
-  `Ma_Coach_Thuong` VARCHAR(40) DEFAULT NULL,
+  `Diem_Uy_Tin` INT NOT NULL DEFAULT 90,
+  `Khoa_Nhan_Hoc_Vien` TINYINT(1) NOT NULL DEFAULT 0,
+  `Onboarding_Done` TINYINT(1) NOT NULL DEFAULT 0,
   `Gio_Chot_Ngay` TIME NOT NULL DEFAULT '22:00:00',
   `Don_Vi_Do` ENUM('metric','imperial') NOT NULL DEFAULT 'metric',
   `Ngay_Dau_Tuan` ENUM('mon','sun') NOT NULL DEFAULT 'mon',
@@ -83,26 +97,7 @@ CREATE TABLE `Nguoi_Dung` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -----------------------------------------------------------------------------
--- 3. Ma_Thanh_Vien_Coach (Đồng bộ với config/coach_codes.json)
--- -----------------------------------------------------------------------------
-CREATE TABLE `Ma_Thanh_Vien_Coach` (
-  `Ma_Code_Id` INT NOT NULL AUTO_INCREMENT,
-  `Ma_Coach` VARCHAR(50) NOT NULL,
-  `Mo_Ta` VARCHAR(255) DEFAULT NULL,
-  `So_Lan_Toi_Da` INT NOT NULL DEFAULT 1,
-  `So_Lan_Da_Dung` INT NOT NULL DEFAULT 0,
-  `Trang_Thai` TINYINT(1) NOT NULL DEFAULT 1,
-  `Ma_Nguoi_Dung_Su_Dung` INT DEFAULT NULL,
-  `Ngay_Kich_Hoat` DATETIME DEFAULT NULL,
-  `Ngay_Tao` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`Ma_Code_Id`),
-  UNIQUE KEY `uk_ma_coach` (`Ma_Coach`),
-  KEY `idx_coach_code_user` (`Ma_Nguoi_Dung_Su_Dung`),
-  CONSTRAINT `fk_coach_code_user` FOREIGN KEY (`Ma_Nguoi_Dung_Su_Dung`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- -----------------------------------------------------------------------------
--- 4. Ho_So_Sinh_Trac_Hoc (FR02, FR03, BR01, BR02)
+-- 3. Ho_So_Sinh_Trac_Hoc (FR02, FR03, BR01, BR02)
 -- -----------------------------------------------------------------------------
 CREATE TABLE `Ho_So_Sinh_Trac_Hoc` (
   `Ma_Ho_So` INT NOT NULL AUTO_INCREMENT,
@@ -166,6 +161,8 @@ CREATE TABLE `Thuc_Pham` (
   `Carb_G` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `Fat_G` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `La_Mon_Tuy_Chinh` TINYINT(1) NOT NULL DEFAULT 0,
+  `Nguon_Tao` ENUM('admin','user','ai') NOT NULL DEFAULT 'admin',
+  `Trang_Thai_Duyet` ENUM('approved','pending_review','rejected') NOT NULL DEFAULT 'approved',
   `Ghi_Chu_Coach` VARCHAR(255) DEFAULT NULL,
   `Url_Hinh_Anh` VARCHAR(255) DEFAULT NULL,
   `Trang_Thai` TINYINT(1) NOT NULL DEFAULT 1,
@@ -205,7 +202,9 @@ CREATE TABLE `Chi_Tiet_Bua_An` (
   `Protein_G` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `Carb_G` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
   `Fat_G` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
-  `Nguon_Ghi` ENUM('search','ai_image','ai_camera','custom') NOT NULL DEFAULT 'search',
+  `Nguon_Ghi` ENUM('search','ai_image','ai_camera','custom','coach_verified') NOT NULL DEFAULT 'search',
+  `Url_Anh_Mon` VARCHAR(255) DEFAULT NULL,
+  `Ma_Thuc_Don_Ap_Dung` INT DEFAULT NULL,
   `Thoi_Gian_Ghi` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`Ma_CT_Bua_An`),
   KEY `idx_ctba_nka` (`Ma_Nhat_Ky_An`),
@@ -233,6 +232,8 @@ CREATE TABLE `Nhat_Ky_Nuoc_Uong` (
   `Ngay_Uong` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `Luong_Nuoc_Ml` INT NOT NULL,
   `Calo_Nuoc` DECIMAL(6,2) NOT NULL DEFAULT 0.00,
+  `Nguon_Ghi` ENUM('quick','manual','ai_scan') NOT NULL DEFAULT 'quick',
+  `Url_Anh_Nuoc` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`Ma_Nhat_Ky_Nuoc`),
   KEY `idx_nkn_nd_date` (`Ma_Nguoi_Dung`, `Ngay_Uong`),
   KEY `idx_nkn_loai` (`Ma_Loai_Nuoc`),
@@ -275,6 +276,7 @@ CREATE TABLE `Bai_Tap` (
   `Do_Kho` ENUM('Dễ','Trung bình','Khó') NOT NULL DEFAULT 'Trung bình',
   `Dung_Cu` VARCHAR(180) NOT NULL DEFAULT 'Không cần',
   `Chi_So_METs` DECIMAL(4,2) NOT NULL DEFAULT 5.00,
+  `METs_Chuan_Admin` DECIMAL(4,2) DEFAULT NULL,
   `La_Bodyweight` TINYINT(1) NOT NULL DEFAULT 0,
   `Mo_Ta` TEXT DEFAULT NULL,
   `Huong_Dan_Json` TEXT DEFAULT NULL,
@@ -299,11 +301,19 @@ CREATE TABLE `Nhat_Ky_Tap_Luyen` (
   `Ma_Buoi_Tap` INT NOT NULL AUTO_INCREMENT,
   `Ma_Nguoi_Dung` INT NOT NULL,
   `Ngay_Tap` DATE NOT NULL,
+  `Ten_Buoi_Tap` VARCHAR(160) DEFAULT NULL,
+  `Ma_Giao_An_Coach` INT DEFAULT NULL,
+  `Bat_Dau_Luc` DATETIME DEFAULT NULL,
+  `Ket_Thuc_Luc` DATETIME DEFAULT NULL,
+  `Thoi_Gian_Thuc_Te_Giay` INT DEFAULT NULL,
+  `Url_Anh_Checkin` VARCHAR(255) DEFAULT NULL,
+  `Trang_Thai_Checkin` ENUM('none','pending','verified') NOT NULL DEFAULT 'none',
   `Tong_Thoi_Luong_Phut` INT NOT NULL DEFAULT 0,
   `Tong_Calo_Tieu_Hao` DECIMAL(7,2) NOT NULL DEFAULT 0.00,
   `Ghi_Chu` VARCHAR(255) DEFAULT NULL,
   PRIMARY KEY (`Ma_Buoi_Tap`),
-  UNIQUE KEY `uk_nktl_user_date` (`Ma_Nguoi_Dung`, `Ngay_Tap`),
+  KEY `idx_nktl_user_date` (`Ma_Nguoi_Dung`, `Ngay_Tap`),
+  KEY `idx_nktl_plan` (`Ma_Giao_An_Coach`),
   CONSTRAINT `fk_nktl_nd` FOREIGN KEY (`Ma_Nguoi_Dung`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -378,6 +388,7 @@ CREATE TABLE `Thuc_Don_Goi_Y` (
   `Tong_Calo_Du_Kien` INT NOT NULL DEFAULT 2000,
   `Mo_Ta` TEXT DEFAULT NULL,
   `Chi_Tiet_Json` TEXT DEFAULT NULL,
+  `So_Luot_Ap_Dung` INT NOT NULL DEFAULT 0,
   `Trang_Thai` TINYINT(1) NOT NULL DEFAULT 1,
   `Ngay_Tao` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`Ma_Thuc_Don`),
@@ -392,6 +403,7 @@ CREATE TABLE `So_Do_Co_The` (
   `Ma_So_Do` INT NOT NULL AUTO_INCREMENT,
   `Ma_Nguoi_Dung` INT NOT NULL,
   `Ngay_Do` DATE NOT NULL,
+  `Chieu_Cao_Cm` DECIMAL(5,2) DEFAULT NULL,
   `Phan_Tram_Mo` DECIMAL(4,1) DEFAULT NULL,
   `Vong_Co_Cm` DECIMAL(5,1) DEFAULT NULL,
   `Vai_Cm` DECIMAL(5,1) DEFAULT NULL,
@@ -437,6 +449,7 @@ CREATE TABLE `Xac_Thuc_Email` (
   `Ma_OTP` VARCHAR(10) NOT NULL,
   `Token_Hash` VARCHAR(128) NOT NULL,
   `Het_Han_Luc` DATETIME NOT NULL,
+  `So_Lan_Thu` TINYINT NOT NULL DEFAULT 0,
   `Da_Su_Dung` TINYINT(1) NOT NULL DEFAULT 0,
   `Ngay_Tao` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`Ma_Xac_Thuc`),
@@ -499,10 +512,149 @@ CREATE TABLE `Danh_Gia_Coach` (
   `Ngay_Tao` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `Ngay_Cap_Nhat` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`Ma_Danh_Gia`),
+  UNIQUE KEY `uk_dgc_coach_author` (`Ma_Coach`, `Ma_Nguoi_Danh_Gia`),
   KEY `idx_dgc_coach` (`Ma_Coach`, `Ngay_Tao`),
   KEY `idx_dgc_author` (`Ma_Nguoi_Danh_Gia`),
   CONSTRAINT `fk_dgc_coach` FOREIGN KEY (`Ma_Coach`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
   CONSTRAINT `fk_dgc_author` FOREIGN KEY (`Ma_Nguoi_Danh_Gia`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 26. coach_applications (Hồ sơ đăng ký trở thành Coach / PT thay thế Mã Coach)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `coach_applications` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `specialties_json` TEXT NOT NULL,
+  `quiz_score` TINYINT NOT NULL DEFAULT 0,
+  `quiz_answers_json` TEXT DEFAULT NULL,
+  `cert_files_json` TEXT DEFAULT NULL,
+  `portfolio_photos_json` TEXT DEFAULT NULL,
+  `social_links_json` TEXT DEFAULT NULL,
+  `coaching_packages_text` TEXT NOT NULL,
+  `experience_years` TINYINT NOT NULL DEFAULT 1,
+  `bio_summary` TEXT DEFAULT NULL,
+  `ethics_agreed` TINYINT(1) NOT NULL DEFAULT 0,
+  `status` ENUM('pending','approved','rejected') NOT NULL DEFAULT 'pending',
+  `reject_reason` TEXT DEFAULT NULL,
+  `reviewed_by` INT DEFAULT NULL,
+  `reviewed_at` DATETIME DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_ca_user_status` (`user_id`, `status`),
+  KEY `idx_ca_status_time` (`status`, `created_at`),
+  CONSTRAINT `fk_ca_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+  CONSTRAINT `fk_ca_reviewer` FOREIGN KEY (`reviewed_by`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 27. coach_reputation_logs (Thanh Uy Tín Coach – thang 100, tự khóa < 70)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `coach_reputation_logs` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `coach_id` INT NOT NULL,
+  `delta_score` INT NOT NULL DEFAULT 0,
+  `score_after` INT NOT NULL DEFAULT 90,
+  `event_type` VARCHAR(50) NOT NULL,
+  `reason` VARCHAR(255) NOT NULL,
+  `evidence_note` TEXT DEFAULT NULL,
+  `status` ENUM('applied','pending_review','rejected') NOT NULL DEFAULT 'applied',
+  `actor_id` INT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_crl_coach_time` (`coach_id`, `created_at`),
+  KEY `idx_crl_status` (`status`),
+  CONSTRAINT `fk_crl_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+  CONSTRAINT `fk_crl_actor` FOREIGN KEY (`actor_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 28. coach_workout_plans (Giáo án tập có cấu trúc của Coach)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `coach_workout_plans` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `coach_id` INT NOT NULL,
+  `name` VARCHAR(160) NOT NULL,
+  `goal_type` ENUM('GiamCan','DuyTri','TangCo') NOT NULL DEFAULT 'TangCo',
+  `difficulty` ENUM('Dễ','Trung bình','Khó') NOT NULL DEFAULT 'Trung bình',
+  `min_duration_min` INT NOT NULL DEFAULT 15,
+  `description` TEXT DEFAULT NULL,
+  `items_json` TEXT NOT NULL,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cwp_coach` (`coach_id`, `is_active`),
+  CONSTRAINT `fk_cwp_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 29. user_meal_plan_enrollments (Thực đơn Coach mà User đang áp dụng)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `user_meal_plan_enrollments` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `meal_plan_id` INT NOT NULL,
+  `started_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `idx_umpe_user` (`user_id`, `is_active`),
+  CONSTRAINT `fk_umpe_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+  CONSTRAINT `fk_umpe_plan` FOREIGN KEY (`meal_plan_id`) REFERENCES `Thuc_Don_Goi_Y` (`Ma_Thuc_Don`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 30. meal_verifications (Xác thực bữa ăn thực đơn Coach bằng AI Vision >= 80%)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `meal_verifications` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `user_id` INT NOT NULL,
+  `meal_plan_id` INT NOT NULL,
+  `meal_date` DATE NOT NULL,
+  `meal_slot` ENUM('Sang','Trua','Toi','Phu') NOT NULL,
+  `image_url` VARCHAR(255) NOT NULL,
+  `target_summary` TEXT DEFAULT NULL,
+  `ai_match_percent` TINYINT NOT NULL DEFAULT 0,
+  `ai_feedback` TEXT DEFAULT NULL,
+  `is_verified` TINYINT(1) NOT NULL DEFAULT 0,
+  `meal_detail_id` INT DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_mv_user_date` (`user_id`, `meal_date`, `meal_plan_id`),
+  CONSTRAINT `fk_mv_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE,
+  CONSTRAINT `fk_mv_plan` FOREIGN KEY (`meal_plan_id`) REFERENCES `Thuc_Don_Goi_Y` (`Ma_Thuc_Don`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 31. user_behavior_settings (Nhắc Gmail thật & Tự học giờ chốt Tracking 7 ngày)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `user_behavior_settings` (
+  `user_id` INT NOT NULL,
+  `email_water_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+  `email_summary_enabled` TINYINT(1) NOT NULL DEFAULT 0,
+  `auto_cutoff_enabled` TINYINT(1) NOT NULL DEFAULT 1,
+  `predicted_cutoff_time` TIME DEFAULT NULL,
+  `last_water_email_at` DATETIME DEFAULT NULL,
+  `last_summary_email_date` DATE DEFAULT NULL,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_ubs_user` FOREIGN KEY (`user_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -----------------------------------------------------------------------------
+-- 32. coach_profile_media (Hồ sơ năng lực trực quan của Coach: Physique, Chứng chỉ, Hành trình, Kèm 1-1)
+-- -----------------------------------------------------------------------------
+CREATE TABLE `coach_profile_media` (
+  `id` INT NOT NULL AUTO_INCREMENT,
+  `coach_id` INT NOT NULL,
+  `category` ENUM('physique_recent','certificate','training_journey','coaching_1on1') NOT NULL,
+  `title` VARCHAR(180) NOT NULL,
+  `caption` VARCHAR(320) DEFAULT NULL,
+  `image_url` VARCHAR(255) NOT NULL,
+  `captured_date` DATE DEFAULT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_cpm_coach_cat` (`coach_id`, `category`, `created_at`),
+  CONSTRAINT `fk_cpm_coach` FOREIGN KEY (`coach_id`) REFERENCES `Nguoi_Dung` (`Ma_Nguoi_Dung`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================================================
@@ -520,21 +672,28 @@ INSERT INTO `Vai_Tro` (`Ma_Vai_Tro`, `Ten_Vai_Tro`, `Mo_Ta`) VALUES
 --    Coach1: coach.minh@flexgrown.vn / Coach@123
 --    Coach2: coach.lan@flexgrown.vn  / Coach@123
 --    User  : user@flexgrown.vn       / User@123
-INSERT INTO `Nguoi_Dung` (`Ma_Nguoi_Dung`, `Ma_Vai_Tro`, `Ho_Ten`, `Email`, `Mat_Khau_Hash`, `Gioi_Tinh`, `Ngay_Sinh`, `Ma_Coach_Phu_Trach`, `Chuyen_Mon`, `Gio_Chot_Ngay`, `Trang_Thai`) VALUES
-(1, 3, 'Admin FlexGrown',        'admin@flexgrown.vn',      '$2y$10$FrIb3gWQvMiX29f12/I7GucefeJuG51k.HYdbFMy4f6W4L1LAVJNW', 'Nam', '1998-01-01', NULL, 'Quản trị hệ thống', '22:00:00', 1),
-(2, 2, 'HLV Trần Quang Minh',    'coach.minh@flexgrown.vn', '$2y$10$aRw0qn7BAQYmZLg2u.ujoeNV/W5QPm.XF29hFBlUfB14R/AmoPPNO', 'Nam', '1995-05-14', NULL, 'Sức mạnh & Tăng cơ (Hypertrophy)', '22:00:00', 1),
-(3, 2, 'HLV Lê Thu Lan',         'coach.lan@flexgrown.vn',  '$2y$10$aRw0qn7BAQYmZLg2u.ujoeNV/W5QPm.XF29hFBlUfB14R/AmoPPNO', 'Nữ',  '1997-08-22', NULL, 'Giảm mỡ & Dinh dưỡng Việt Nam', '22:00:00', 1),
-(4, 1, 'Nguyễn Nhật Hoàng',      'user@flexgrown.vn',       '$2y$10$75UeltN0KhSfyPpFEokk7u3vxZhZY456HNCWEvUO6jx3m9A9xdCQi', 'Nam', '2004-06-15', 2,    NULL, '22:00:00', 1);
+INSERT INTO `Nguoi_Dung` (`Ma_Nguoi_Dung`, `Ma_Vai_Tro`, `Ho_Ten`, `Email`, `Mat_Khau_Hash`, `Gioi_Tinh`, `Ngay_Sinh`, `Ma_Coach_Phu_Trach`, `Chuyen_Mon`, `So_Nam_Kinh_Nghiem`, `Mo_Ta_Goi_Coach`, `Link_MXH`, `Diem_Uy_Tin`, `Khoa_Nhan_Hoc_Vien`, `Onboarding_Done`, `Gio_Chot_Ngay`, `Trang_Thai`) VALUES
+(1, 3, 'Admin FlexGrown',        'admin@flexgrown.vn',      '$2y$10$FrIb3gWQvMiX29f12/I7GucefeJuG51k.HYdbFMy4f6W4L1LAVJNW', 'Nam', '1998-01-01', NULL, 'Quản trị hệ thống', 5, NULL, NULL, 100, 0, 1, '22:00:00', 1),
+(2, 2, 'HLV Trần Quang Minh',    'coach.minh@flexgrown.vn', '$2y$10$aRw0qn7BAQYmZLg2u.ujoeNV/W5QPm.XF29hFBlUfB14R/AmoPPNO', 'Nam', '1995-05-14', NULL, 'Sức mạnh & Tăng cơ (Hypertrophy)', 4, 'Kèm 1-1 tại phòng gym (350k/buổi) · Online Coaching chỉnh form & thực đơn (1.200k/tháng). Cam kết không ép mua TPBS.', 'https://tiktok.com/@hlv.tranquangminh', 94, 0, 1, '22:00:00', 1),
+(3, 2, 'HLV Lê Thu Lan',         'coach.lan@flexgrown.vn',  '$2y$10$aRw0qn7BAQYmZLg2u.ujoeNV/W5QPm.XF29hFBlUfB14R/AmoPPNO', 'Nữ',  '1997-08-22', NULL, 'Giảm mỡ & Dinh dưỡng Việt Nam', 3, 'Kèm giảm mỡ nữ 1-1 & Online (1.000k/tháng) · Thiết kế thực đơn món Việt dễ nấu, giữ cơ bền vững.', 'https://instagram.com/hlv.lethulan.fit', 90, 0, 1, '22:00:00', 1),
+(4, 1, 'Nguyễn Nhật Hoàng',      'user@flexgrown.vn',       '$2y$10$75UeltN0KhSfyPpFEokk7u3vxZhZY456HNCWEvUO6jx3m9A9xdCQi', 'Nam', '2004-06-15', 2,    NULL, 0, NULL, NULL, 90, 0, 1, '22:00:00', 1);
 
--- 3. Mã thành viên Coach (đồng bộ với config/coach_codes.json)
-INSERT INTO `Ma_Thanh_Vien_Coach` (`Ma_Coach`, `Mo_Ta`, `So_Lan_Toi_Da`, `So_Lan_Da_Dung`, `Trang_Thai`, `Ma_Nguoi_Dung_Su_Dung`, `Ngay_Kich_Hoat`) VALUES
-('FG-COACH-2026-01', 'Mã HLV chính thức #1 – Trần Quang Minh', 1, 1, 1, 2, NOW()),
-('FG-COACH-2026-02', 'Mã HLV chính thức #2 – Lê Thu Lan', 1, 1, 1, 3, NOW()),
-('FG-COACH-2026-03', 'Mã Coach mới (chưa sử dụng) – Test đăng ký Coach #1', 1, 0, 1, NULL, NULL),
-('FG-COACH-2026-04', 'Mã Coach mới (chưa sử dụng) – Test đăng ký Coach #2', 1, 0, 1, NULL, NULL),
-('FG-COACH-2026-05', 'Mã Coach mới (chưa sử dụng) – Test đăng ký / nâng cấp Coach #3', 1, 0, 1, NULL, NULL),
-('FG-PT-STU-2026',   'Mã Coach dùng nhiều lần cho buổi chấm / demo Đồ án Chuyên ngành STU', 50, 0, 1, NULL, NULL),
-('FG-COACH-DEMO',    'Mã Coach Demo nhanh (dùng nhiều lần)', 50, 0, 1, NULL, NULL);
+-- 2b. Ảnh Hồ sơ năng lực trực quan mẫu cho Coach Minh & Coach Lan (Physique 1 tuần gần đây, Chứng chỉ, Hành trình tập luyện, Kèm 1-1)
+INSERT INTO `coach_profile_media` (`coach_id`, `category`, `title`, `caption`, `image_url`, `captured_date`) VALUES
+(2, 'physique_recent',  'Physique check tuần này – 74kg (~11% mỡ)',           'Cập nhật thể hình thực tế 3 ngày trước sau buổi tập thân trên, duy trì siết cơ tự nhiên quanh năm.', '../assets/images/coaches/minh_physique_recent.jpg', DATE_SUB(CURDATE(), INTERVAL 3 DAY)),
+(2, 'certificate',      'Chứng chỉ Certified Personal Trainer (Strength)',     'Bằng cấp chuyên môn Huấn luyện viên Sức mạnh & Hypertrophy được cấp phép quốc tế.',                   '../assets/images/coaches/minh_certificate.jpg',     '2024-06-15'),
+(2, 'training_journey', 'Hành trình tập luyện kỷ luật hơn 4 năm',              'Thực hành kỹ thuật Deadlift chuẩn trục lưng — tập thật, nâng thật trước khi hướng dẫn học viên.',     '../assets/images/coaches/minh_journey_2yr.jpg',     DATE_SUB(CURDATE(), INTERVAL 20 DAY)),
+(2, 'coaching_1on1',    'Kèm 1-1 chỉnh form Đẩy ngực dốc lên cùng học viên',   'Theo sát từng set tập, hỗ trợ đỡ tạ an toàn và kiểm soát nhịp thở cho người mới bắt đầu.',            '../assets/images/coaches/minh_coaching_1on1.jpg',   DATE_SUB(CURDATE(), INTERVAL 5 DAY)),
+(3, 'physique_recent',  'Physique check tuần này – Giữ dáng săn chắc',         'Cập nhật thể hình 2 ngày trước sau buổi tập mông – đùi, duy trì mức mỡ khỏe mạnh & bền vững.',        '../assets/images/coaches/lan_physique_recent.jpg',  DATE_SUB(CURDATE(), INTERVAL 2 DAY)),
+(3, 'certificate',      'Chứng chỉ Fitness & Sports Nutrition Coach',          'Bằng cấp chuyên sâu Huấn luyện thể hình & Dinh dưỡng thể thao áp dụng thực đơn món Việt.',            '../assets/images/coaches/lan_certificate.jpg',      '2024-09-10'),
+(3, 'training_journey', 'Hơn 3 năm rèn luyện kháng lực & thân dưới',           'Rèn luyện đều đặn với bài tập RDL & kháng lực để giữ sức bền và phòng chấn thương lưng dưới.',       '../assets/images/coaches/lan_journey_2yr.jpg',      DATE_SUB(CURDATE(), INTERVAL 18 DAY)),
+(3, 'coaching_1on1',    'Hướng dẫn 1-1 kỹ thuật Squat cho học viên nữ',        'Chỉnh góc đầu gối, độ sâu hông và theo dõi lịch sử tập trực tiếp qua bảng theo dõi cùng học viên.',   '../assets/images/coaches/lan_coaching_1on1.jpg',    DATE_SUB(CURDATE(), INTERVAL 4 DAY));
+
+-- 3. Nhật ký Thanh Uy Tín khởi tạo cho 2 Coach mẫu
+INSERT INTO `coach_reputation_logs` (`coach_id`, `delta_score`, `score_after`, `event_type`, `reason`, `status`, `actor_id`) VALUES
+(2, 0, 90, 'init_approved', 'Khởi tạo Thanh Uy Tín mặc định 90/100 sau khi được Admin phê duyệt hồ sơ Coach.', 'applied', 1),
+(2, 4, 94, 'student_verified_completion', 'Học viên hoàn thành lộ trình tăng cơ có xác thực AI & đánh giá 5★.', 'applied', 1),
+(3, 0, 90, 'init_approved', 'Khởi tạo Thanh Uy Tín mặc định 90/100 sau khi được Admin phê duyệt hồ sơ Coach.', 'applied', 1);
 
 -- 4. Tham số hệ thống
 INSERT INTO `Tham_So_He_Thong` (`Ten_Tham_So`, `Gia_Tri`, `Mo_Ta`) VALUES
@@ -686,6 +845,9 @@ INSERT INTO `Bai_Tap`
  '../assets/images/exercises/flutter-kicks.jpg', 'flutter',
  '{"modelName":"Baki Hanma (Core Lock)","focusNote":"Baki giữ chân thẳng lơ lửng, biên độ đá nhỏ và lưng dưới khóa chặt xuống sàn.","tempo":"1 nhịp đá / 0,4 giây","commonMistake":"Đá biên độ quá lớn, cong lưng dưới hoặc nín thở."}', 3, 1);
 
+UPDATE `Bai_Tap` SET `METs_Chuan_Admin` = `Chi_So_METs` WHERE `METs_Chuan_Admin` IS NULL;
+UPDATE `Bai_Tap` SET `Muc_Tieu_Phu_Hop` = REPLACE(`Muc_Tieu_Phu_Hop`, 'Duy trì sức khỏe', 'Duy trì');
+
 -- 7. Nhóm thực phẩm (7 nhóm)
 INSERT INTO `Nhom_Thuc_Pham` (`Ma_Nhom_TP`, `Ten_Nhom_TP`, `Mo_Ta`) VALUES
 (1, 'Món chính Việt Nam', 'Phở, bún, cơm tấm, bánh mì và món ăn truyền thống'),
@@ -751,17 +913,17 @@ INSERT INTO `Loai_Nuoc` (`Ma_Loai_Nuoc`, `Ten_Loai_Nuoc`, `So_Calo_Moi_100ml`, `
 (8, 'Trà sữa trân châu đường đen', 95.00, 1),
 (9, 'Sữa tươi không đường',        60.00, 1);
 
--- 10. Thực đơn gợi ý mẫu của Coach/PT
+-- 10. Thực đơn gợi ý mẫu của Coach/PT (đồng bộ 100% structured items từ Danh mục Món ăn Admin)
 INSERT INTO `Thuc_Don_Goi_Y` (`Ma_Coach`, `Ten_Thuc_Don`, `Muc_Tieu`, `Tong_Calo_Du_Kien`, `Mo_Ta`, `Chi_Tiet_Json`, `Trang_Thai`) VALUES
-(3, 'Thực đơn Giảm mỡ chuẩn Việt 1.650 kcal', 'GiamCan', 1650,
+(3, 'Thực đơn Giảm mỡ chuẩn Việt 1.384 kcal', 'GiamCan', 1384,
  'Ưu tiên món Việt dễ nấu/dễ mua, giàu đạm giữ cơ và đủ chất xơ giúp no lâu.',
- '{"Sang":"1 ổ bánh mì nguyên cám + 2 trứng luộc + 1 ly cà phê đen không đường (~340 kcal)","Trua":"1 chén cơm gạo lứt + 150g ức gà áp chảo + 1 đĩa bông cải xanh (~460 kcal)","Phu":"1 hũ sữa chua Hy Lạp + 1 quả táo (~140 kcal)","Toi":"1 tô miến gà ta ít da + 1 đĩa rau muống luộc (~390 kcal)","GhiChu":"Uống đủ 2.300ml nước lọc, hạn chế nước ngọt & trà sữa."}', 1),
-(2, 'Thực đơn Tăng cơ nạc (Lean Bulk) 2.650 kcal', 'TangCo', 2650,
+ '{"Sang":"Bánh mì nguyên cám (2 lát (60g) · 155 kcal) + Trứng gà luộc (nguyên quả) (2 × 1 quả (50g) · 156 kcal)","Trua":"Cơm gạo lứt (1 chén (150g) · 170 kcal) + Ức gà luộc / áp chảo không da (1.5 × 100g · 248 kcal) + Bông cải xanh luộc (100g · 35 kcal)","Phu":"Sữa chua Hy Lạp không đường (1 hũ (100g) · 62 kcal) + Táo tươi (1 quả (150g) · 78 kcal) + Hạt hạnh nhân rang mộc (0.75 × 25g · 109 kcal)","Toi":"Miến gà ta (1 tô · 340 kcal) + Rau muống luộc (1 đĩa (150g) · 32 kcal)","GhiChu":"Uống đủ 2.300ml nước lọc, hạn chế nước ngọt & trà sữa.","items":{"Sang":[{"foodId":16,"name":"Bánh mì nguyên cám","unit":"2 lát (60g)","servings":1,"calories":155,"protein":7.5,"carb":26,"fat":2.4,"imageUrl":"../assets/images/foods/banh_mi_nguyen_cam.png"},{"foodId":20,"name":"Trứng gà luộc (nguyên quả)","unit":"1 quả (50g)","servings":2,"calories":156,"protein":12.6,"carb":1.2,"fat":10.6,"imageUrl":"../assets/images/foods/trung_ga_luoc.png"}],"Trua":[{"foodId":13,"name":"Cơm gạo lứt","unit":"1 chén (150g)","servings":1,"calories":170,"protein":4.2,"carb":35.5,"fat":1.4,"imageUrl":"../assets/images/foods/com_gao_lut.png"},{"foodId":17,"name":"Ức gà luộc / áp chảo không da","unit":"100g","servings":1.5,"calories":247.5,"protein":46.5,"carb":0,"fat":5.4,"imageUrl":"../assets/images/foods/uc_ga_luoc_ap_chao.png"},{"foodId":25,"name":"Bông cải xanh luộc","unit":"100g","servings":1,"calories":35,"protein":2.4,"carb":7.2,"fat":0.4,"imageUrl":"../assets/images/foods/bong_cai_xanh_luoc.png"}],"Phu":[{"foodId":31,"name":"Sữa chua Hy Lạp không đường","unit":"1 hũ (100g)","servings":1,"calories":62,"protein":10,"carb":3.6,"fat":0.7,"imageUrl":"../assets/images/foods/sua_chua_hy_lap.png"},{"foodId":29,"name":"Táo tươi","unit":"1 quả (150g)","servings":1,"calories":78,"protein":0.4,"carb":20.7,"fat":0.3,"imageUrl":"../assets/images/foods/tao_tuoi.png"},{"foodId":32,"name":"Hạt hạnh nhân rang mộc","unit":"25g","servings":0.75,"calories":108.8,"protein":4,"carb":4.1,"fat":9.4,"imageUrl":"../assets/images/foods/hat_hanh_nhan_rang_moc.png"}],"Toi":[{"foodId":10,"name":"Miến gà ta","unit":"1 tô","servings":1,"calories":340,"protein":25,"carb":44,"fat":6.5,"imageUrl":"../assets/images/foods/mien_ga_ta.png"},{"foodId":26,"name":"Rau muống luộc","unit":"1 đĩa (150g)","servings":1,"calories":32,"protein":3.2,"carb":5.4,"fat":0.3,"imageUrl":"../assets/images/foods/rau_muong_luoc.png"}]},"macros":{"calories":1384,"protein":115.8,"carb":147.7,"fat":37.4}}', 1),
+(2, 'Thực đơn Tăng cơ nạc (Lean Bulk) 2.539 kcal', 'TangCo', 2539,
  'Thặng dư ~350 kcal/ngày với 150g+ Protein giúp tối ưu phục hồi sau tập tạ nặng.',
- '{"Sang":"1 tô phở bò tái nạm + 1 quả trứng chần (~510 kcal)","Trua":"2 chén cơm trắng + 180g thịt bò thăn áp chảo + rau luộc (~760 kcal)","Phu":"50g yến mạch + 1 quả chuối + 25g hạnh nhân + 250ml sữa tươi (~575 kcal)","Toi":"1.5 chén cơm gạo lứt + 180g cá hồi áp chảo + salad dầu giấm (~725 kcal)","GhiChu":"Bổ sung chuối trước tập 30 phút để đủ glycogen."}', 1),
-(3, 'Thực đơn Duy trì vóc dáng cân bằng 2.050 kcal', 'DuyTri', 2050,
+ '{"Sang":"Phở bò tái nạm (1 tô vừa · 430 kcal) + Trứng gà luộc (nguyên quả) (2 × 1 quả (50g) · 156 kcal)","Trua":"Cơm trắng (2 × 1 chén (150g) · 390 kcal) + Thịt bò thăn nạc áp chảo (2 × 100g · 390 kcal) + Bông cải xanh luộc (100g · 35 kcal)","Phu":"Yến mạch cán dẹt (khô) (50g · 190 kcal) + Chuối tiêu chín (1 quả (100g) · 89 kcal) + Hạt hạnh nhân rang mộc (25g · 145 kcal)","Toi":"Cơm gạo lứt (1.5 × 1 chén (150g) · 255 kcal) + Cá hồi phi lê áp chảo (1.75 × 100g · 364 kcal) + Salad rau trộn dầu giấm (1 tô (180g) · 95 kcal)","GhiChu":"Bổ sung chuối trước tập 30 phút để đủ glycogen.","items":{"Sang":[{"foodId":1,"name":"Phở bò tái nạm","unit":"1 tô vừa","servings":1,"calories":430,"protein":26,"carb":56,"fat":11,"imageUrl":"../assets/images/foods/pho_bo_tai_nam.png"},{"foodId":20,"name":"Trứng gà luộc (nguyên quả)","unit":"1 quả (50g)","servings":2,"calories":156,"protein":12.6,"carb":1.2,"fat":10.6,"imageUrl":"../assets/images/foods/trung_ga_luoc.png"}],"Trua":[{"foodId":12,"name":"Cơm trắng","unit":"1 chén (150g)","servings":2,"calories":390,"protein":8,"carb":86,"fat":0.8,"imageUrl":"../assets/images/foods/com_trang.png"},{"foodId":18,"name":"Thịt bò thăn nạc áp chảo","unit":"100g","servings":2,"calories":390,"protein":55,"carb":0,"fat":17.6,"imageUrl":"../assets/images/foods/thit_bo_than_nac_ap_chao.png"},{"foodId":25,"name":"Bông cải xanh luộc","unit":"100g","servings":1,"calories":35,"protein":2.4,"carb":7.2,"fat":0.4,"imageUrl":"../assets/images/foods/bong_cai_xanh_luoc.png"}],"Phu":[{"foodId":15,"name":"Yến mạch cán dẹt (khô)","unit":"50g","servings":1,"calories":190,"protein":6.8,"carb":33,"fat":3.5,"imageUrl":"../assets/images/foods/yen_mach_can_det.png"},{"foodId":28,"name":"Chuối tiêu chín","unit":"1 quả (100g)","servings":1,"calories":89,"protein":1.1,"carb":22.8,"fat":0.3,"imageUrl":"../assets/images/foods/chuoi_tieu_chin.png"},{"foodId":32,"name":"Hạt hạnh nhân rang mộc","unit":"25g","servings":1,"calories":145,"protein":5.3,"carb":5.4,"fat":12.5,"imageUrl":"../assets/images/foods/hat_hanh_nhan_rang_moc.png"}],"Toi":[{"foodId":13,"name":"Cơm gạo lứt","unit":"1 chén (150g)","servings":1.5,"calories":255,"protein":6.3,"carb":53.3,"fat":2.1,"imageUrl":"../assets/images/foods/com_gao_lut.png"},{"foodId":19,"name":"Cá hồi phi lê áp chảo","unit":"100g","servings":1.75,"calories":364,"protein":35.7,"carb":0,"fat":23.5,"imageUrl":"../assets/images/foods/ca_hoi_phi_le_ap_chao.png"},{"foodId":27,"name":"Salad rau trộn dầu giấm","unit":"1 tô (180g)","servings":1,"calories":95,"protein":2.5,"carb":10,"fat":5.2,"imageUrl":"../assets/images/foods/salad_rau_tron_dau_giam.png"}]},"macros":{"calories":2539,"protein":161.7,"carb":274.9,"fat":87.5}}', 1),
+(3, 'Thực đơn Duy trì vóc dáng cân bằng 1.868 kcal', 'DuyTri', 1868,
  'Cân đối Carb 45% – Protein 30% – Fat 25% cho sinh viên và người đi làm.',
- '{"Sang":"1 ổ bánh mì ốp la 2 trứng + 1 ly sữa đậu nành không đường (~500 kcal)","Trua":"1 đĩa cơm gà luộc xé phay + canh rau (~510 kcal)","Phu":"2 cuốn gỏi cuốn tôm thịt + 1 quả táo (~245 kcal)","Toi":"1 chén cơm trắng + 150g tôm sú hấp + 100g đậu hũ + rau xanh (~520 kcal)","GhiChu":"Có thể linh hoạt đổi bữa trưa sang hủ tiếu Nam Vang hoặc bún bò ít béo."}', 1);
+ '{"Sang":"Bánh mì ốp la 2 trứng (1 ổ · 420 kcal) + Chuối tiêu chín (1 quả (100g) · 89 kcal)","Trua":"Cơm gà luộc xé phay (1 đĩa · 470 kcal) + Rau muống luộc (1 đĩa (150g) · 32 kcal)","Phu":"Gỏi cuốn tôm thịt (không sốt) (2 cuốn (140g) · 165 kcal) + Táo tươi (1 quả (150g) · 78 kcal) + Sữa chua Hy Lạp không đường (1 hũ (100g) · 62 kcal)","Toi":"Cơm trắng (1.5 × 1 chén (150g) · 293 kcal) + Tôm sú hấp (1.5 × 100g · 149 kcal) + Đậu hũ trắng (đậu phụ) (100g · 76 kcal) + Bông cải xanh luộc (100g · 35 kcal)","GhiChu":"Có thể linh hoạt đổi bữa trưa sang hủ tiếu Nam Vang hoặc bún bò ít béo.","items":{"Sang":[{"foodId":7,"name":"Bánh mì ốp la 2 trứng","unit":"1 ổ","servings":1,"calories":420,"protein":20,"carb":48,"fat":16,"imageUrl":"../assets/images/foods/banh_mi_op_la_2_trung.png"},{"foodId":28,"name":"Chuối tiêu chín","unit":"1 quả (100g)","servings":1,"calories":89,"protein":1.1,"carb":22.8,"fat":0.3,"imageUrl":"../assets/images/foods/chuoi_tieu_chin.png"}],"Trua":[{"foodId":9,"name":"Cơm gà luộc xé phay","unit":"1 đĩa","servings":1,"calories":470,"protein":35,"carb":58,"fat":9.5,"imageUrl":"../assets/images/foods/com_ga_luoc_xe_phay.png"},{"foodId":26,"name":"Rau muống luộc","unit":"1 đĩa (150g)","servings":1,"calories":32,"protein":3.2,"carb":5.4,"fat":0.3,"imageUrl":"../assets/images/foods/rau_muong_luoc.png"}],"Phu":[{"foodId":33,"name":"Gỏi cuốn tôm thịt (không sốt)","unit":"2 cuốn (140g)","servings":1,"calories":165,"protein":11.5,"carb":22,"fat":3.2,"imageUrl":"../assets/images/foods/goi_cuon_tom_thit.png"},{"foodId":29,"name":"Táo tươi","unit":"1 quả (150g)","servings":1,"calories":78,"protein":0.4,"carb":20.7,"fat":0.3,"imageUrl":"../assets/images/foods/tao_tuoi.png"},{"foodId":31,"name":"Sữa chua Hy Lạp không đường","unit":"1 hũ (100g)","servings":1,"calories":62,"protein":10,"carb":3.6,"fat":0.7,"imageUrl":"../assets/images/foods/sua_chua_hy_lap.png"}],"Toi":[{"foodId":12,"name":"Cơm trắng","unit":"1 chén (150g)","servings":1.5,"calories":292.5,"protein":6,"carb":64.5,"fat":0.6,"imageUrl":"../assets/images/foods/com_trang.png"},{"foodId":22,"name":"Tôm sú hấp","unit":"100g","servings":1.5,"calories":148.5,"protein":36,"carb":0.3,"fat":0.5,"imageUrl":"../assets/images/foods/tom_su_hap.png"},{"foodId":24,"name":"Đậu hũ trắng (đậu phụ)","unit":"100g","servings":1,"calories":76,"protein":8.1,"carb":1.9,"fat":4.8,"imageUrl":"../assets/images/foods/dau_hu_trang.png"},{"foodId":25,"name":"Bông cải xanh luộc","unit":"100g","servings":1,"calories":35,"protein":2.4,"carb":7.2,"fat":0.4,"imageUrl":"../assets/images/foods/bong_cai_xanh_luoc.png"}]},"macros":{"calories":1868,"protein":133.7,"carb":254.4,"fat":36.6}}', 1);
 
 -- 11. Dữ liệu mẫu đầy đủ cho User Test #4 (Nguyễn Nhật Hoàng – user@flexgrown.vn)
 INSERT INTO `Ho_So_Sinh_Trac_Hoc` (`Ma_Nguoi_Dung`, `Ngay_Cap_Nhat`, `Tuoi`, `Chieu_Cao_Cm`, `Can_Nang_Kg`, `Muc_Do_Van_Dong`, `He_So_Van_Dong`, `BMI`, `Phan_Loai_BMI`, `BMR`, `TDEE`, `Nuoc_Muc_Tieu_Ml`) VALUES

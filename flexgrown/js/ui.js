@@ -43,6 +43,126 @@ const FlexUI = (() => {
     }, duration);
   }
 
+  /* ---------- Universal Double-Submit Button Lock Helper ---------- */
+  async function withLock(btnOrEvent, asyncFn, loadingHtml = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...') {
+    let btn = null;
+    if (btnOrEvent && typeof btnOrEvent === 'object') {
+      if (btnOrEvent.tagName) {
+        btn = btnOrEvent;
+      } else if (btnOrEvent.submitter) {
+        btn = btnOrEvent.submitter;
+      } else if (btnOrEvent.currentTarget && btnOrEvent.currentTarget.tagName === 'FORM') {
+        btn = btnOrEvent.currentTarget.querySelector('button[type="submit"], button:not([type])');
+      } else if (btnOrEvent.currentTarget && btnOrEvent.currentTarget.tagName === 'BUTTON') {
+        btn = btnOrEvent.currentTarget;
+      }
+    }
+    if (btn && btn.dataset.fgLocked === '1') return;
+    const origHtml = btn ? btn.innerHTML : '';
+    const origDisabled = btn ? btn.disabled : false;
+    if (btn) {
+      btn.dataset.fgLocked = '1';
+      btn.disabled = true;
+      btn.classList.add('opacity-70', 'cursor-wait');
+      if (loadingHtml) btn.innerHTML = loadingHtml;
+    }
+    try {
+      return await asyncFn(btn);
+    } finally {
+      if (btn) {
+        delete btn.dataset.fgLocked;
+        btn.disabled = origDisabled;
+        btn.classList.remove('opacity-70', 'cursor-wait');
+        btn.innerHTML = origHtml;
+      }
+    }
+  }
+
+  /* ---------- Sleek Custom Confirmation Modal (replaces native window.confirm) ---------- */
+  function confirmModal({
+    title = 'Xác nhận thao tác',
+    message = 'Bạn có chắc chắn muốn thực hiện thao tác này?',
+    confirmText = 'Xác nhận',
+    cancelText = 'Hủy',
+    danger = true
+  } = {}) {
+    return new Promise((resolve) => {
+      let wrap = document.getElementById('fg-confirm-modal');
+      if (!wrap) {
+        wrap = document.createElement('div');
+        wrap.id = 'fg-confirm-modal';
+        document.body.appendChild(wrap);
+      }
+      const finish = (val) => {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        resolve(val);
+      };
+      wrap.className = '';
+      wrap.innerHTML = `
+        <div class="modal-overlay" id="fg-cfm-backdrop">
+          <div class="modal-content max-w-sm w-full mx-4 text-center">
+            <div class="w-14 h-14 rounded-2xl ${danger ? 'bg-red-100 text-red-600' : 'bg-emerald-100 text-emerald-600'} flex items-center justify-center text-2xl mx-auto mb-3.5">
+              <i class="fas ${danger ? 'fa-triangle-exclamation' : 'fa-circle-question'}"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900 mb-1.5">${escapeHtml(title)}</h3>
+            <p class="text-sm text-slate-600 leading-relaxed mb-5">${escapeHtml(message)}</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="fg-cfm-cancel" class="btn-outline py-2.5 rounded-xl text-sm justify-center">${escapeHtml(cancelText)}</button>
+              <button type="button" id="fg-cfm-ok" class="py-2.5 px-4 rounded-xl text-sm font-extrabold text-white shadow transition ${danger ? 'bg-red-600 hover:bg-red-700' : 'bg-emerald-600 hover:bg-emerald-700'}">${escapeHtml(confirmText)}</button>
+            </div>
+          </div>
+        </div>`;
+      document.getElementById('fg-cfm-cancel').addEventListener('click', () => finish(false));
+      document.getElementById('fg-cfm-ok').addEventListener('click', () => finish(true));
+      document.getElementById('fg-cfm-backdrop').addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) finish(false);
+      });
+    });
+  }
+
+  /* ---------- Real Scheduled Water Reminder Engine (FR11 / BR06) ---------- */
+  let _waterTimerId = null;
+  function _startWaterReminderEngine() {
+    if (_waterTimerId) return;
+    const checkWaterReminder = () => {
+      try {
+        if (typeof FlexAuth !== 'undefined' && !FlexAuth.isLoggedIn()) return;
+        const raw = localStorage.getItem('fg_water_reminder');
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+        if (!cfg || !cfg.enabled) return;
+        const intervalMin = Math.max(15, Math.min(480, Number(cfg.intervalMin) || 90));
+        const now = new Date();
+        const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+        const start = cfg.startTime || '07:30';
+        const end = cfg.endTime || '21:30';
+        if (hhmm < start || hhmm > end) return;
+
+        const lastTs = Number(localStorage.getItem('fg_water_last_notified') || 0);
+        const nowMs = Date.now();
+        if (lastTs > 0 && (nowMs - lastTs) < intervalMin * 60 * 1000) return;
+
+        // First initialization sets baseline timestamp so it reminds after the interval rather than immediately on login
+        if (lastTs === 0) {
+          localStorage.setItem('fg_water_last_notified', String(nowMs));
+          return;
+        }
+        localStorage.setItem('fg_water_last_notified', String(nowMs));
+        toast('💧 Đã đến giờ uống nước! Hãy bổ sung 200–350ml nước lọc để duy trì thể lực nhé.', 'info', 6500);
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification('FlexGrown – Nhắc uống nước 💧', {
+              body: 'Đã đến chu kỳ uống nước của bạn. Hãy uống 1 ly nước lọc ngay nhé!'
+            });
+          } catch {}
+        }
+      } catch {}
+    };
+    checkWaterReminder();
+    _waterTimerId = setInterval(checkWaterReminder, 60 * 1000);
+  }
+
   /* ---------- Classic Top Navbar Scroll Effect (Home page index.html) ---------- */
   function initNavbar() {
     const nav = document.getElementById('navbar');
@@ -70,6 +190,19 @@ const FlexUI = (() => {
     };
     syncNavbarState();
     window.addEventListener('scroll', syncNavbarState, { passive: true });
+
+    // Smooth scroll only for explicit hash anchor clicks (so native wheel scrolling never stutters)
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        const hash = a.getAttribute('href');
+        if (!hash || hash.length < 2) return;
+        const target = document.querySelector(hash);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      });
+    });
   }
 
   /* ---------- Classic Mobile Menu Toggle (Home page index.html) ---------- */
@@ -134,117 +267,81 @@ const FlexUI = (() => {
     return _inPagesDir() ? file : `pages/${file}`;
   }
 
+  function resolveAssetUrl(rawUrl, fallback = '') {
+    const pick = (rawUrl !== undefined && rawUrl !== null && String(rawUrl).trim() !== '')
+      ? String(rawUrl).trim()
+      : String(fallback || '').trim();
+    if (!pick) return '';
+    if (/^(https?:)?\/\//i.test(pick) || pick.startsWith('data:') || pick.startsWith('blob:')) return pick;
+    let clean = pick.replace(/^(\.\.\/)+/, '').replace(/^\.\//, '');
+    if (clean.startsWith('/assets/')) clean = clean.slice(1);
+    return _inPagesDir() ? `../${clean}` : clean;
+  }
+
   function _resolveAvatarUrl(rawUrl) {
-    if (!rawUrl) return '';
-    const s = String(rawUrl).trim();
-    if (!s) return '';
-    if (/^https?:\/\//i.test(s) || s.startsWith('data:')) return s;
-    if (_inPagesDir()) return s.startsWith('../') ? s : `../${s.replace(/^\.?\//, '')}`;
-    return s.replace(/^\.\.\//, '');
+    return resolveAssetUrl(rawUrl);
   }
 
-  /* ---------- Feature Coming Soon Flag (Đổi thành false khi muốn mở khóa BXH Coach) ---------- */
-  const FG_BXH_COMING_SOON = true;
-
-  function showComingSoonModal(featureName = 'Bảng xếp hạng & Đánh giá Coach', desc = '', iconClass = 'fa-trophy') {
-    let modal = document.getElementById('fg-coming-soon-modal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'fg-coming-soon-modal';
-      document.body.appendChild(modal);
-    }
-    const bodyText = desc || 'Tính năng Xếp hạng Coach theo điểm đánh giá sao, bình luận/ảnh thực tế, chuỗi giữ tập (Streak) và đặc quyền theo hạng (Đồng → Kim Cương) đang được hoàn thiện và sẽ sớm ra mắt ở bản cập nhật tiếp theo!';
-
-    modal.className = '';
-    modal.innerHTML = `
-      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-coming-soon-modal').classList.add('hidden')">
-        <div class="modal-content max-w-md w-full mx-4 text-center">
-          <div class="relative w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-100 to-orange-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-4 shadow-sm border border-amber-200">
-            <i class="fas ${escapeHtml(iconClass)}"></i>
-            <span class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-slate-900 text-amber-300 border-2 border-white flex items-center justify-center text-xs shadow">
-              <i class="fas fa-lock"></i>
-            </span>
-          </div>
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold uppercase tracking-wider mb-2.5">
-            <i class="fas fa-clock"></i> Coming Soon
-          </span>
-          <h3 class="text-xl font-extrabold text-slate-900 mb-2">${escapeHtml(featureName)}</h3>
-          <p class="text-sm text-slate-600 leading-relaxed mb-6">${escapeHtml(bodyText)}</p>
-          <button type="button" onclick="document.getElementById('fg-coming-soon-modal').classList.add('hidden')"
-            class="btn-primary w-full py-3 rounded-xl text-sm font-extrabold justify-center">
-            <i class="fas fa-check"></i> Đã hiểu
-          </button>
-        </div>
-      </div>`;
+  function handleImgError(imgEl, iconClass = 'fa-image') {
+    if (!imgEl || imgEl.dataset.fgFallbackApplied === '1') return;
+    imgEl.dataset.fgFallbackApplied = '1';
+    const box = document.createElement('span');
+    box.className = `${imgEl.className} inline-flex items-center justify-center bg-slate-100 text-slate-400`;
+    box.setAttribute('aria-hidden', 'true');
+    box.innerHTML = `<i class="fas ${escapeHtml(iconClass)} text-sm"></i>`;
+    imgEl.replaceWith(box);
   }
 
-  function renderComingSoonGate(featureName = 'Bảng xếp hạng & Đánh giá Coach / PT', desc = '') {
-    const main = document.querySelector('main');
-    if (!main) return;
-    const homeHref = _resolveHref('tracking.html');
-    const bodyText = desc || 'Tính năng Bảng xếp hạng Coach, chấm sao/bình luận kèm ảnh, chuỗi giữ tập (Streak) và đặc quyền theo hạng hiện đang tạm khóa và sẽ sớm mở khóa trong phiên bản tiếp theo.';
-    main.innerHTML = `
-      <div class="max-w-xl mx-auto my-8 sm:my-16">
-        <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xl p-7 sm:p-10 text-center animate-fade-in-up">
-          <div class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-100 to-orange-100 text-amber-600 flex items-center justify-center text-3xl mx-auto mb-5 shadow-inner border border-amber-200">
-            <i class="fas fa-trophy"></i>
-            <span class="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-slate-900 text-amber-300 border-2 border-white flex items-center justify-center text-xs shadow">
-              <i class="fas fa-lock"></i>
-            </span>
-          </div>
-          <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold uppercase tracking-wider mb-3">
-            <i class="fas fa-clock"></i> Coming Soon
-          </span>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3">${escapeHtml(featureName)}</h1>
-          <p class="text-sm text-slate-600 leading-relaxed mb-7">${escapeHtml(bodyText)}</p>
-          <div class="flex flex-col sm:flex-row gap-3 justify-center">
-            <a href="${homeHref}" class="btn-primary py-3 px-6 rounded-2xl text-sm font-extrabold justify-center shadow">
-              <i class="fas fa-arrow-left"></i> Quay lại Nhật ký Tracking
-            </a>
-          </div>
-        </div>
-      </div>`;
-  }
-
-  function openBxhOrComingSoon(e) {
-    if (FG_BXH_COMING_SOON) {
-      if (e && typeof e.preventDefault === 'function') e.preventDefault();
-      showComingSoonModal('Bảng xếp hạng & Đánh giá Coach');
-      return false;
-    }
-    window.location.href = _resolveHref('coaches-rank.html');
-    return true;
-  }
-
-  /* ---------- Full List of All Feature Pages (Always Visible in Fixed Menu) ---------- */
+  /* ---------- Role-Focused Navigation (Gọn gàng, không nhồi thừa mục giữa 3 vai trò) ---------- */
   function getNavItems(role, activeKey = '') {
-    const base = [
-      { key: 'home',      href: _resolveHref('index.html'),     icon: 'fa-house',          label: 'Trang chủ',        shortLabel: 'Trang chủ',  requiresAuth: false },
-      { key: 'tracking',  href: _resolveHref('tracking.html'),  icon: 'fa-calendar-check', label: 'Nhật ký Tracking', shortLabel: 'Nhật ký',    requiresAuth: true  },
-      { key: 'nutrition', href: _resolveHref('nutrition.html'), icon: 'fa-utensils',       label: 'Dinh dưỡng',       shortLabel: 'Dinh dưỡng', requiresAuth: true  },
-      { key: 'workouts',  href: _resolveHref('workouts.html'),  icon: 'fa-dumbbell',       label: 'Thư viện Bài tập', shortLabel: 'Bài tập',    requiresAuth: true  },
-      { key: 'profile',   href: _resolveHref('profile.html'),   icon: 'fa-heart-pulse',    label: 'Sinh trắc học',    shortLabel: 'Sinh trắc',  requiresAuth: true  },
-      { key: 'rank',      href: _resolveHref('coaches-rank.html'), icon: 'fa-trophy',      label: 'BXH & Review Coach', shortLabel: 'BXH Coach', requiresAuth: true, comingSoon: FG_BXH_COMING_SOON },
-      { key: 'account',   href: _resolveHref('account.html'),   icon: 'fa-circle-user',    label: 'Bạn & Cài đặt',    shortLabel: 'Bạn',        requiresAuth: true  }
+    if (role === 'admin') {
+      return [
+        { key: 'admin',     href: _resolveHref('admin.html'),     icon: 'fa-shield-halved',  label: 'Trung tâm Quản trị', shortLabel: 'Quản trị',   requiresAuth: true  },
+        { key: 'workouts',  href: _resolveHref('workouts.html'),  icon: 'fa-dumbbell',       label: 'Thư viện Bài tập',   shortLabel: 'Bài tập',    requiresAuth: true  },
+        { key: 'nutrition', href: _resolveHref('nutrition.html'), icon: 'fa-utensils',       label: 'Kho Dinh dưỡng',     shortLabel: 'Dinh dưỡng', requiresAuth: true  },
+        { key: 'account',   href: _resolveHref('account.html'),   icon: 'fa-circle-user',    label: 'Bạn & Cài đặt',      shortLabel: 'Bạn',        requiresAuth: true  },
+        { key: 'home',      href: _resolveHref('index.html'),     icon: 'fa-house',          label: 'Trang chủ',          shortLabel: 'Trang chủ',  requiresAuth: false }
+      ];
+    }
+    if (role === 'coach') {
+      return [
+        { key: 'coach',     href: _resolveHref('coach.html'),     icon: 'fa-chalkboard-user', label: 'Coach Studio',      shortLabel: 'Studio',     requiresAuth: true  },
+        { key: 'tracking',  href: _resolveHref('tracking.html'),  icon: 'fa-calendar-check',  label: 'Nhật ký cá nhân',   shortLabel: 'Nhật ký',    requiresAuth: true  },
+        { key: 'nutrition', href: _resolveHref('nutrition.html'), icon: 'fa-utensils',        label: 'Dinh dưỡng',        shortLabel: 'Dinh dưỡng', requiresAuth: true  },
+        { key: 'workouts',  href: _resolveHref('workouts.html'),  icon: 'fa-dumbbell',        label: 'Thư viện Bài tập',  shortLabel: 'Bài tập',    requiresAuth: true  },
+        { key: 'account',   href: _resolveHref('account.html'),   icon: 'fa-circle-user',     label: 'Bạn & Cài đặt',     shortLabel: 'Bạn',        requiresAuth: true  },
+        { key: 'home',      href: _resolveHref('index.html'),     icon: 'fa-house',           label: 'Trang chủ',         shortLabel: 'Trang chủ',  requiresAuth: false }
+      ];
+    }
+    // User / Guest clean journey
+    const items = [
+      { key: 'tracking',    href: _resolveHref('tracking.html'),    icon: 'fa-calendar-check', label: 'Hôm nay (Tracking)',  shortLabel: 'Hôm nay',    requiresAuth: true  },
+      { key: 'nutrition',   href: _resolveHref('nutrition.html'),   icon: 'fa-utensils',       label: 'Dinh dưỡng & Macro',  shortLabel: 'Dinh dưỡng', requiresAuth: true  },
+      { key: 'workouts',    href: _resolveHref('workouts.html'),    icon: 'fa-dumbbell',       label: 'Bài tập & Giáo án',   shortLabel: 'Bài tập',    requiresAuth: true  },
+      { key: 'profile',     href: _resolveHref('profile.html'),     icon: 'fa-heart-pulse',    label: 'Chỉ số & Mục tiêu',   shortLabel: 'Chỉ số',     requiresAuth: true  },
+      { key: 'account',     href: _resolveHref('account.html'),     icon: 'fa-circle-user',    label: 'Bạn & Cài đặt',       shortLabel: 'Bạn',        requiresAuth: true  },
+      { key: 'coach_apply', href: _resolveHref('coach-apply.html'), icon: 'fa-award',          label: 'Đăng ký làm Coach',   shortLabel: 'Làm Coach',  requiresAuth: true  },
+      { key: 'home',        href: _resolveHref('index.html'),       icon: 'fa-house',          label: 'Trang chủ',           shortLabel: 'Trang chủ',  requiresAuth: false }
     ];
-    if (role === 'coach' || activeKey === 'coach') {
-      base.splice(1, 0, { key: 'coach', href: _resolveHref('coach.html'), icon: 'fa-chalkboard-user', label: 'Coach Studio', shortLabel: 'Coach', requiresAuth: true });
+    if (activeKey === 'coach') {
+      items.unshift({ key: 'coach', href: _resolveHref('coach.html'), icon: 'fa-chalkboard-user', label: 'Coach Studio', shortLabel: 'Studio', requiresAuth: true });
     }
-    if (role === 'admin' || activeKey === 'admin') {
-      base.splice(1, 0, { key: 'admin', href: _resolveHref('admin.html'), icon: 'fa-shield-halved', label: 'Quản trị Admin', shortLabel: 'Quản trị', requiresAuth: true });
+    if (activeKey === 'admin') {
+      items.unshift({ key: 'admin', href: _resolveHref('admin.html'), icon: 'fa-shield-halved', label: 'Quản trị Admin', shortLabel: 'Quản trị', requiresAuth: true });
     }
-    return base;
+    return items;
   }
 
   function _pageTitleByKey(key) {
     return {
       home: 'Trang chủ FlexGrown',
-      tracking: 'Nhật ký Tracking Hằng ngày',
-      nutrition: 'Dinh dưỡng & Tính Calo (3 cách)',
-      workouts: 'Thư viện Bài tập & METs',
-      profile: 'Sinh trắc học & Máy tính Sức khỏe',
+      tracking: 'Hôm nay – Nhật ký Tracking',
+      nutrition: 'Dinh dưỡng & Tính Calo',
+      workouts: 'Thư viện Bài tập & Giáo án',
+      profile: 'Chỉ số & Mục tiêu Sức khỏe',
+      coach_apply: 'Đăng ký trở thành Coach / PT',
       rank: 'Bảng xếp hạng & Đánh giá Coach / PT',
-      account: 'Bạn & Cài đặt Tài khoản',
+      account: 'Bạn & Cài đặt',
       coach: 'Coach / PT Studio',
       admin: 'Trung tâm Quản trị Admin'
     }[key] || 'FlexGrown';
@@ -332,17 +429,6 @@ const FlexUI = (() => {
 
   /* ---------- Render Persistent Left Sidebar (Desktop & Tablet) + Fixed Bottom Dock (Smartphone) ---------- */
   let _lastShellSig = '';
-  const _prefetchedUrls = new Set();
-
-  function _prefetchUrl(href) {
-    if (!href || href.startsWith('#') || _prefetchedUrls.has(href)) return;
-    _prefetchedUrls.add(href);
-    const link = document.createElement('link');
-    link.rel = 'prefetch';
-    link.as = 'document';
-    link.href = href;
-    document.head.appendChild(link);
-  }
 
   function _startNavProgress() {
     let bar = document.getElementById('fg-nav-progress');
@@ -361,8 +447,6 @@ const FlexUI = (() => {
     container.querySelectorAll('a[href]').forEach(a => {
       const href = a.getAttribute('href') || '';
       if (!href || href.startsWith('#') || a.hasAttribute('onclick')) return;
-      a.addEventListener('pointerenter', () => _prefetchUrl(href), { passive: true });
-      a.addEventListener('touchstart', () => _prefetchUrl(href), { passive: true });
       a.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
         const targetUrl = new URL(a.href, window.location.href);
@@ -385,7 +469,7 @@ const FlexUI = (() => {
 
   function renderAppShell(activeKey, user) {
     const role = user ? user.role : 'user';
-    const sig = [activeKey, role, user?.id || 0, user?.name || '', user?.avatarUrl || '', FG_BXH_COMING_SOON ? '1' : '0'].join('|');
+    const sig = [activeKey, role, user?.id || 0, user?.name || '', user?.avatarUrl || '', user?.reputationScore ?? ''].join('|');
     if (_lastShellSig === sig && document.getElementById('fg-sidebar') && document.getElementById('app-navbar')?.children.length) {
       return; // Skip redundant DOM rebuild -> zero flicker after syncSession()!
     }
@@ -419,6 +503,16 @@ const FlexUI = (() => {
     }
     sidebar.className = `fg-sidebar ${themeClass} text-white select-none`;
 
+    let sbBackdrop = document.getElementById('fg-sb-backdrop');
+    if (!sbBackdrop) {
+      sbBackdrop = document.createElement('div');
+      sbBackdrop.id = 'fg-sb-backdrop';
+      sbBackdrop.className = 'fg-sb-backdrop';
+      sbBackdrop.setAttribute('aria-hidden', 'true');
+      sidebar.insertAdjacentElement('afterend', sbBackdrop);
+      sbBackdrop.addEventListener('click', () => _closeTabletSidebar(true));
+    }
+
     const initial = user ? escapeHtml((user.name || 'U').trim().charAt(0).toUpperCase() || 'U') : '?';
     const loginHref = _resolveHref('login.html');
     const registerHref = _resolveHref('register.html');
@@ -437,8 +531,8 @@ const FlexUI = (() => {
             <div class="text-[10px] text-emerald-200/80 font-medium mt-0.5 truncate">Fitness &amp; Calorie Hub</div>
           </div>
         </a>
-        <button type="button" id="fg-sb-toggle" title="Thu gọn / Mở rộng thanh menu"
-          class="w-8 h-8 rounded-lg bg-white/12 hover:bg-white/25 text-emerald-100 flex items-center justify-center shrink-0 transition">
+        <button type="button" id="fg-sb-toggle" title="Thu gọn / Mở rộng thanh menu" aria-label="Thu gọn / Mở rộng thanh menu"
+          class="w-9 h-9 rounded-lg bg-white/12 hover:bg-white/25 text-emerald-100 flex items-center justify-center shrink-0 transition">
           <i class="fas ${startsCompact ? 'fa-angles-right' : 'fa-angles-left'} text-xs"></i>
         </button>
       </div>
@@ -448,38 +542,26 @@ const FlexUI = (() => {
         <div class="fg-sb-section-title px-5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">Tất cả chức năng</div>
         ${items.map(it => {
           const isAct = it.key === activeKey;
-          const isSoon = !!it.comingSoon;
           const isLocked = it.requiresAuth && !isLoggedIn;
-          const soonClick = isSoon ? ` onclick="event.preventDefault(); FlexUI.showComingSoonModal('${escapeHtml(it.label)}');"` : '';
           return `
-            <a href="${isSoon ? '#coming-soon' : it.href}"${soonClick} class="fg-nav-item ${isAct ? 'fg-nav-active' : ''} ${isSoon ? 'opacity-80' : ''}" title="${escapeHtml(it.label)}${isSoon ? ' (Coming Soon)' : (isLocked ? ' (Cần đăng nhập)' : '')}">
+            <a href="${it.href}" class="fg-nav-item ${isAct ? 'fg-nav-active' : ''}" title="${escapeHtml(it.label)}${isLocked ? ' (Cần đăng nhập)' : ''}">
               <span class="fg-nav-icon"><i class="fas ${it.icon}"></i></span>
               <span class="fg-sb-text flex-1 truncate">${escapeHtml(it.label)}</span>
-              ${isSoon
-                ? '<span class="fg-sb-dot inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[9px] font-extrabold mr-1 shrink-0"><i class="fas fa-lock text-[8px]"></i>Soon</span>'
-                : (isLocked
-                    ? '<i class="fas fa-lock text-[10px] opacity-70 mr-1.5 fg-sb-dot"></i>'
-                    : (isAct ? '<span class="fg-sb-dot w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>' : ''))}
+              ${isLocked
+                ? '<i class="fas fa-lock text-[10px] opacity-70 mr-1.5 fg-sb-dot"></i>'
+                : (isAct ? '<span class="fg-sb-dot w-2 h-2 rounded-full bg-emerald-500 mr-1.5 shrink-0"></span>' : '')}
             </a>`;
         }).join('')}
 
-        ${(activeKey !== 'admin' || role !== 'admin') ? `
+        ${activeKey !== 'admin' ? `
         <div class="pt-4 mt-4 border-t border-white/10">
           <div class="fg-sb-section-title px-5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">Tiện ích nhanh</div>
-          ${activeKey !== 'admin' ? `
-            <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()"
-              class="fg-nav-item w-[calc(100%-0.75rem)] text-left" title="Mở Trợ lý AI FlexGrown">
-              <span class="fg-nav-icon text-amber-300"><i class="fas fa-robot"></i></span>
-              <span class="fg-sb-text flex-1 truncate">Trợ lý AI FlexGrown</span>
-              ${!isLoggedIn ? '<i class="fas fa-lock text-[10px] opacity-70 mr-1.5 fg-sb-dot"></i>' : ''}
-            </button>
-            <a href="#coming-soon-community"
-              onclick="event.preventDefault(); FlexUI.showComingSoonModal('Cộng đồng &amp; Blog FlexGrown', 'Không gian diễn đàn &amp; blog để người tập và Coach giao lưu, chia sẻ hành trình thay đổi vóc dáng, kinh nghiệm tập luyện, tips dinh dưỡng và mẹo sửa kỹ thuật. Tính năng đang được giữ lại để phát triển mở rộng ở giai đoạn tiếp theo!', 'fa-comments');"
-              class="fg-nav-item opacity-80" title="Cộng đồng &amp; Blog FlexGrown (Coming Soon)">
-              <span class="fg-nav-icon text-emerald-300"><i class="fas fa-comments"></i></span>
-              <span class="fg-sb-text flex-1 truncate">Cộng đồng &amp; Blog</span>
-              <span class="fg-sb-dot inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-400/20 text-amber-300 border border-amber-300/30 text-[9px] font-extrabold mr-1 shrink-0"><i class="fas fa-lock text-[8px]"></i>Soon</span>
-            </a>` : ''}
+          <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()"
+            class="fg-nav-item w-[calc(100%-0.75rem)] text-left" title="Mở Trợ lý AI FlexGrown">
+            <span class="fg-nav-icon text-amber-300"><i class="fas fa-robot"></i></span>
+            <span class="fg-sb-text flex-1 truncate">Trợ lý AI FlexGrown</span>
+            ${!isLoggedIn ? '<i class="fas fa-lock text-[10px] opacity-70 mr-1.5 fg-sb-dot"></i>' : ''}
+          </button>
         </div>` : ''}
       </div>
 
@@ -494,7 +576,10 @@ const FlexUI = (() => {
               ${avHtml}
               <div class="fg-sb-user-meta min-w-0 flex-1">
                 <div class="text-xs font-bold text-white group-hover:text-emerald-200 truncate">${escapeHtml(user.name)}</div>
-                <div class="mt-0.5">${roleBadge(user.role)}</div>
+                <div class="mt-0.5 flex flex-wrap items-center gap-1">
+                  ${roleBadge(user.role)}
+                  ${user.role === 'coach' ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${Number(user.reputationScore ?? 90) < 70 ? 'bg-red-500/90 text-white' : 'bg-emerald-400/25 text-emerald-200'}">Uy tín ${Number(user.reputationScore ?? 90)}</span>` : ''}
+                </div>
               </div>
             </a>
             <a href="${accHref}#settings" title="Cài đặt (Bạn)"
@@ -533,11 +618,19 @@ const FlexUI = (() => {
         const ic = document.querySelector('#fg-sb-toggle i');
         if (ic) ic.className = `fas ${next ? 'fa-angles-right' : 'fa-angles-left'} text-xs`;
       } else {
-        sidebar.classList.toggle('fg-tablet-expanded');
-        const exp = sidebar.classList.contains('fg-tablet-expanded');
+        const exp = !sidebar.classList.contains('fg-tablet-expanded');
+        sidebar.classList.toggle('fg-tablet-expanded', exp);
+        document.body.classList.toggle('fg-sb-open', exp);
         const ic = document.querySelector('#fg-sb-toggle i');
         if (ic) ic.className = `fas ${exp ? 'fa-angles-left' : 'fa-angles-right'} text-xs`;
       }
+    });
+    sidebar.querySelectorAll('.fg-nav-item').forEach(el => {
+      el.addEventListener('click', () => {
+        if (window.innerWidth < 1024 && sidebar.classList.contains('fg-tablet-expanded')) {
+          _closeTabletSidebar(false);
+        }
+      });
     });
     _bindSmoothNavLinks(sidebar);
 
@@ -555,46 +648,47 @@ const FlexUI = (() => {
       const todayFormatted = `${_wd}, ${String(_now.getDate()).padStart(2, '0')}/${String(_now.getMonth() + 1).padStart(2, '0')}/${_now.getFullYear()}`;
       const activeItem = items.find(i => i.key === activeKey);
       slot.innerHTML = `
-        <header class="fg-topbar-shell sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <a href="${_resolveHref('index.html')}" class="md:hidden flex items-center gap-1.5 font-extrabold text-base text-slate-900 shrink-0">
-              <i class="fas fa-heartbeat text-emerald-500"></i>Flex<span class="text-emerald-500">Grown</span>
+        <header class="fg-topbar-shell sticky top-0 z-30 w-full max-w-full bg-white/95 backdrop-blur border-b border-slate-200/80 px-3.5 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-3">
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <a href="${_resolveHref('index.html')}" class="md:hidden inline-flex items-center gap-1.5 font-extrabold text-base text-slate-900 shrink-0" aria-label="FlexGrown Trang chủ">
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 inline-flex items-center justify-center"><i class="fas fa-heartbeat"></i></span>
+              <span class="hidden sm:inline">Flex<span class="text-emerald-500">Grown</span></span>
             </a>
-            <span class="md:hidden text-slate-300">/</span>
-            <div class="flex items-center gap-2 min-w-0">
+            <span class="hidden sm:inline md:hidden text-slate-300">/</span>
+            <div class="flex items-center gap-2 min-w-0 flex-1">
               <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500 text-white text-xs shadow-sm shrink-0">
                 <i class="fas ${activeItem ? activeItem.icon : 'fa-heartbeat'}"></i>
               </span>
-              <span class="text-sm font-extrabold text-slate-800 truncate">${escapeHtml(_pageTitleByKey(activeKey))}</span>
+              <span class="text-[13px] sm:text-sm font-extrabold text-slate-800 truncate">${escapeHtml(_pageTitleByKey(activeKey))}</span>
             </div>
           </div>
 
-          <div class="flex items-center gap-3 shrink-0">
-            <span class="hidden lg:inline text-xs font-medium text-slate-500"><i class="far fa-calendar mr-1 text-emerald-500"></i>${escapeHtml(todayFormatted)}</span>
+          <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <span class="hidden xl:inline text-xs font-medium text-slate-500 whitespace-nowrap"><i class="far fa-calendar mr-1 text-emerald-500"></i>${escapeHtml(todayFormatted)}</span>
             ${user ? (() => {
               const accHref = _resolveHref('account.html');
               const miniAv = renderAvatarWithBadge(user, { size: 'xs', darkSurface: false });
               return `
-              <div class="flex items-center gap-2">
-                <a href="${accHref}" class="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-100 transition" title="Bạn & Hồ sơ cá nhân">
+              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <a href="${accHref}" class="flex items-center gap-2 h-9 px-1.5 sm:px-2 rounded-xl hover:bg-slate-100 transition" title="Bạn & Hồ sơ cá nhân">
                   ${miniAv}
-                  <span class="hidden sm:inline text-xs font-bold text-slate-700 max-w-[140px] truncate">${escapeHtml(user.name)}</span>
+                  <span class="hidden md:inline text-xs font-bold text-slate-700 max-w-[130px] truncate">${escapeHtml(user.name)}</span>
                 </a>
                 <a href="${accHref}#settings" title="Cài đặt (Bạn)"
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-xs font-bold transition">
-                  <i class="fas fa-gear"></i><span class="hidden sm:inline">Cài đặt</span>
+                  class="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-xs font-bold whitespace-nowrap shrink-0 transition">
+                  <i class="fas fa-gear"></i><span>Cài đặt</span>
                 </a>
-                <button type="button" id="fg-top-logout" class="md:hidden px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-bold"><i class="fas fa-sign-out-alt"></i></button>
+                <button type="button" id="fg-top-logout" aria-label="Đăng xuất" title="Đăng xuất" class="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition"><i class="fas fa-sign-out-alt"></i></button>
               </div>`;
             })() : `
-              <a href="${loginHref}" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Đăng nhập</a>
+              <a href="${loginHref}" class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center whitespace-nowrap">Đăng nhập</a>
             `}
           </div>
         </header>`;
       document.getElementById('fg-top-logout')?.addEventListener('click', doLogout);
     }
 
-    // 3. FIXED BOTTOM DOCK (Smartphone < 768px – permanently pinned while scrolling!)
+    // 3. FIXED BOTTOM DOCK (Smartphone < 768px – strictly 5 crisp items fitting 375px cleanly with ZERO hidden overflow!)
     let bottomBar = document.getElementById('fg-mobile-bottom-nav');
     if (!bottomBar) {
       bottomBar = document.createElement('nav');
@@ -603,25 +697,31 @@ const FlexUI = (() => {
       document.body.appendChild(bottomBar);
     }
     bottomBar.className = 'md:hidden fg-bottom-dock';
+    const mobileKeys = role === 'admin'
+      ? ['admin', 'workouts', 'nutrition', 'account', 'home']
+      : role === 'coach'
+        ? ['coach', 'tracking', 'nutrition', 'workouts', 'account']
+        : ['tracking', 'nutrition', 'workouts', 'profile', 'account'];
+    const mobileItems = mobileKeys.map(k => items.find(x => x.key === k)).filter(Boolean);
+
     bottomBar.innerHTML = `
-      <div class="flex items-stretch overflow-x-auto fg-no-scrollbar max-w-xl mx-auto">
-        ${items.map(it => {
+      <div class="grid grid-cols-5 items-stretch max-w-xl mx-auto">
+        ${mobileItems.map(it => {
           const isAct = it.key === activeKey;
-          const isSoon = !!it.comingSoon;
           const isLocked = it.requiresAuth && !isLoggedIn;
-          const soonClick = isSoon ? ` onclick="event.preventDefault(); FlexUI.showComingSoonModal('${escapeHtml(it.label)}');"` : '';
           return `
-            <a href="${isSoon ? '#coming-soon' : it.href}"${soonClick} class="fg-bottom-item flex-1 min-w-[58px] ${isAct ? 'fg-bottom-active' : ''}">
+            <a href="${it.href}" class="fg-bottom-item ${isAct ? 'fg-bottom-active' : ''}">
               <span class="fg-bottom-icon-pill relative">
                 <i class="fas ${it.icon}"></i>
-                ${(isSoon || isLocked) ? '<i class="fas fa-lock text-[8px] absolute -top-0.5 -right-0.5 bg-amber-400 text-slate-900 rounded-full w-3.5 h-3.5 flex items-center justify-center"></i>' : ''}
+                ${isLocked ? '<i class="fas fa-lock text-[8px] absolute -top-0.5 -right-0.5 bg-amber-400 text-slate-900 rounded-full w-3.5 h-3.5 flex items-center justify-center"></i>' : ''}
               </span>
-              <span class="truncate max-w-[56px]">${escapeHtml(it.shortLabel || it.label)}</span>
+              <span class="truncate max-w-[66px]">${escapeHtml(it.shortLabel || it.label)}</span>
             </a>`;
         }).join('')}
       </div>
     `;
     _bindSmoothNavLinks(bottomBar);
+    _startWaterReminderEngine();
   }
 
   /* ---------- Format Number ---------- */
@@ -690,10 +790,18 @@ const FlexUI = (() => {
     input.autocomplete = 'off';
 
     const wrap = document.createElement('div');
-    wrap.className = 'relative flex items-center w-full';
+    // Inherit explicit width classes (e.g. w-36, w-[9.5rem], sm:w-40) from input so flex date groups stay aligned
+    const widthClasses = [...input.classList].filter(c => /^(?:(?:sm|md|lg|xl):)?w-(?!full$|auto$)/.test(c));
+    if (widthClasses.length) {
+      widthClasses.forEach(c => input.classList.remove(c));
+      input.classList.add('w-full');
+      wrap.className = `relative flex items-center shrink-0 ${widthClasses.join(' ')}`;
+    } else {
+      wrap.className = 'relative flex items-center w-full';
+    }
     input.parentNode.insertBefore(wrap, input);
     wrap.appendChild(input);
-    if (!input.classList.contains('pr-9')) input.classList.add('pr-9');
+    if (!input.classList.contains('pr-10')) input.classList.add('pr-10');
 
     const picker = document.createElement('input');
     picker.type = 'date';
@@ -706,7 +814,8 @@ const FlexUI = (() => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.title = 'Chọn ngày từ lịch (dd/MM/yyyy)';
-    btn.className = 'absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-emerald-600 p-1 transition';
+    btn.setAttribute('aria-label', 'Chọn ngày từ lịch');
+    btn.className = 'absolute right-0 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-emerald-600 transition';
     btn.innerHTML = '<i class="far fa-calendar-days text-sm"></i>';
     wrap.appendChild(btn);
 
@@ -784,9 +893,287 @@ const FlexUI = (() => {
   function getDateIso(id) {
     const el = document.getElementById(id);
     if (!el) return '';
-    if (!el.value.trim()) return '';
-    const parsed = parseDateVN(el.value);
-    return parsed || el.dataset.iso || '';
+    const raw = el.value.trim();
+    if (!raw) return '';
+    // Strictly return '' on invalid date text — NEVER silently fall back to stale el.dataset.iso!
+    return parseDateVN(raw);
+  }
+
+  /* ---------- Coach Public Visual Profile, Directory & Lightbox Modals ---------- */
+  const _COACH_CAT_META = {
+    physique_recent:  { label: 'Physique 1 tuần gần đây', icon: 'fa-person-running', badge: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+    certificate:      { label: 'Chứng chỉ & Bằng cấp',    icon: 'fa-award',          badge: 'bg-amber-100 text-amber-800 border-amber-200' },
+    training_journey: { label: 'Hành trình tập luyện',    icon: 'fa-fire',           badge: 'bg-purple-100 text-purple-800 border-purple-200' },
+    coaching_1on1:    { label: 'Kèm tập 1-1 học viên',    icon: 'fa-people-arrows',  badge: 'bg-sky-100 text-sky-800 border-sky-200' }
+  };
+
+  let _coachProfileCache = null;
+
+  function _resolveMediaUrl(rawUrl) {
+    return _resolveAvatarUrl(rawUrl);
+  }
+
+  function openImageLightbox(url, title = '', caption = '') {
+    let lb = document.getElementById('fg-image-lightbox');
+    if (!lb) {
+      lb = document.createElement('div');
+      lb.id = 'fg-image-lightbox';
+      document.body.appendChild(lb);
+    }
+    lb.className = '';
+    lb.innerHTML = `
+      <div class="fixed inset-0 z-[120] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) document.getElementById('fg-image-lightbox').classList.add('hidden')">
+        <div class="max-w-4xl w-full bg-slate-900 rounded-3xl overflow-hidden border border-white/15 shadow-2xl">
+          <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10 text-white">
+            <div class="min-w-0">
+              <div class="font-extrabold text-sm sm:text-base truncate">${escapeHtml(title || 'Xem ảnh chi tiết')}</div>
+              ${caption ? `<div class="text-xs text-slate-300 truncate mt-0.5">${escapeHtml(caption)}</div>` : ''}
+            </div>
+            <button type="button" aria-label="Đóng" onclick="document.getElementById('fg-image-lightbox').classList.add('hidden')"
+              class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center shrink-0">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+          <div class="bg-black flex items-center justify-center max-h-[78vh] overflow-hidden">
+            <img src="${escapeHtml(_resolveMediaUrl(url))}" alt="${escapeHtml(title)}" class="max-w-full max-h-[78vh] object-contain">
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function _renderCoachProfileMediaCards(filterCat = 'all') {
+    const box = document.getElementById('fg-cp-media-grid');
+    if (!box || !_coachProfileCache) return;
+    const list = (_coachProfileCache.media || []).filter(m => filterCat === 'all' || m.category === filterCat);
+
+    document.querySelectorAll('.fg-cp-cat-btn').forEach(b => {
+      const on = b.getAttribute('data-cp-cat') === filterCat;
+      b.className = on
+        ? 'fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs whitespace-nowrap'
+        : 'fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 whitespace-nowrap';
+    });
+
+    if (!list.length) {
+      box.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Coach chưa đăng tải ảnh ở danh mục này.</div>';
+      return;
+    }
+
+    box.innerHTML = list.map((m, idx) => {
+      const meta = _COACH_CAT_META[m.category] || { label: m.category, icon: 'fa-image', badge: 'bg-slate-100 text-slate-700' };
+      const imgUrl = _resolveMediaUrl(m.imageUrl);
+      const dateStr = m.capturedDate ? formatDateVN(m.capturedDate) : '';
+      return `
+        <div class="group bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-md hover:border-indigo-300 transition flex flex-col">
+          <button type="button" data-lb-idx="${idx}" onclick="FlexUI._openCoachMediaByIndex(${m.id})" class="relative aspect-[4/3] bg-slate-100 overflow-hidden text-left w-full">
+            <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(m.title)}" onerror="FlexUI.handleImgError(this)" class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+            <div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1.5">
+              <span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold border shadow-xs backdrop-blur bg-white/90 text-slate-900">
+                <i class="fas ${meta.icon} mr-1 text-indigo-600"></i>${escapeHtml(meta.label)}
+              </span>
+              ${m.isRecentWeek ? '<span class="px-2 py-1 rounded-full text-[10px] font-extrabold bg-emerald-600 text-white shadow-xs">Cập nhật tuần này</span>' : ''}
+            </div>
+            <span class="absolute bottom-2.5 right-2.5 w-8 h-8 rounded-full bg-black/55 text-white text-xs flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+              <i class="fas fa-magnifying-glass-plus"></i>
+            </span>
+          </button>
+          <div class="p-3.5 space-y-1 flex-1 flex flex-col justify-between">
+            <div>
+              <div class="font-extrabold text-sm text-slate-900 leading-snug">${escapeHtml(m.title)}</div>
+              ${m.caption ? `<p class="text-xs text-slate-500 mt-1 leading-relaxed">${escapeHtml(m.caption)}</p>` : ''}
+            </div>
+            ${dateStr ? `<div class="text-[11px] text-slate-400 font-semibold pt-2"><i class="far fa-calendar mr-1"></i>Chụp ngày ${escapeHtml(dateStr)}</div>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function _openCoachMediaByIndex(mediaId) {
+    if (!_coachProfileCache) return;
+    const hit = (_coachProfileCache.media || []).find(x => Number(x.id) === Number(mediaId));
+    if (hit) openImageLightbox(hit.imageUrl, hit.title, hit.caption || '');
+  }
+
+  async function openCoachProfileModal(coachId) {
+    let wrap = document.getElementById('fg-coach-profile-modal');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'fg-coach-profile-modal';
+      document.body.appendChild(wrap);
+    }
+    wrap.className = '';
+    wrap.innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-coach-profile-modal').classList.add('hidden')">
+        <div class="modal-content max-w-4xl w-full mx-3 sm:mx-4 max-h-[90vh] overflow-y-auto">
+          <div class="py-12 text-center text-slate-500 text-sm"><i class="fas fa-spinner fa-spin text-2xl text-indigo-600 mb-2 block"></i>Đang tải Hồ sơ năng lực Coach...</div>
+        </div>
+      </div>`;
+
+    const res = await FlexAPI.get('/coach_profile.php?coachId=' + encodeURIComponent(coachId));
+    if (!res.ok) {
+      wrap.classList.add('hidden');
+      toast(res.error || 'Không tải được hồ sơ Coach.', 'error');
+      return;
+    }
+
+    _coachProfileCache = res;
+    const c = res.coach;
+    const st = res.stats || {};
+    const cc = st.categoryCounts || {};
+    const rep = Number(c.reputationScore ?? 90);
+    const repBarColor = rep >= 80 ? 'bg-emerald-400' : rep >= 70 ? 'bg-amber-400' : 'bg-red-500';
+    const physiquePhoto = (res.media || []).find(m => m.category === 'physique_recent');
+    const avatarUser = { ...c, avatarUrl: c.avatarUrl || (physiquePhoto ? physiquePhoto.imageUrl : null) };
+
+    wrap.innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-coach-profile-modal').classList.add('hidden')">
+        <div class="modal-content max-w-4xl w-full mx-3 sm:mx-4 max-h-[90vh] overflow-y-auto p-0 overflow-x-hidden">
+          <!-- Hero Header -->
+          <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-emerald-800 text-white p-5 sm:p-6 relative">
+            <button type="button" aria-label="Đóng" onclick="document.getElementById('fg-coach-profile-modal').classList.add('hidden')"
+              class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center">
+              <i class="fas fa-times"></i>
+            </button>
+            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pr-10">
+              ${renderAvatarWithBadge(avatarUser, { size: 'xl', darkSurface: true })}
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold"><i class="fas fa-crown mr-1"></i>Coach / PT Chính thức</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-emerald-200 text-[11px] font-extrabold"><i class="fas fa-calendar-check mr-1"></i>${c.experienceYears} năm kinh nghiệm</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15 text-amber-200 text-[11px] font-extrabold"><i class="fas fa-shield-halved mr-1"></i>Uy tín ${rep}/100</span>
+                </div>
+                <h3 class="text-xl sm:text-2xl font-extrabold truncate">${escapeHtml(c.name)}</h3>
+                <p class="text-xs sm:text-sm text-indigo-100">${escapeHtml(c.specialty || 'Huấn luyện thể hình & dinh dưỡng')}</p>
+              </div>
+            </div>
+
+            <!-- Reputation Progress Strip -->
+            <div class="mt-4 pt-3 border-t border-white/15 grid sm:grid-cols-12 gap-3 items-center">
+              <div class="sm:col-span-7">
+                <div class="flex justify-between text-[11px] font-bold mb-1">
+                  <span>Thanh Uy Tín Coach</span>
+                  <span class="text-amber-300">${rep}/100 điểm ${c.acceptingStudentsLocked ? '(Tạm khóa nhận HV mới)' : '(Đủ chuẩn)'}</span>
+                </div>
+                <div class="h-2 rounded-full bg-black/25 overflow-hidden">
+                  <div class="h-full ${repBarColor} rounded-full" style="width:${Math.max(4, Math.min(100, rep))}%"></div>
+                </div>
+              </div>
+              <div class="sm:col-span-5 flex flex-wrap sm:justify-end gap-2 text-[11px] font-bold">
+                <span class="px-2.5 py-1 rounded-lg bg-white/10"><i class="fas fa-users mr-1 text-emerald-300"></i>${st.students || 0} học viên</span>
+                <span class="px-2.5 py-1 rounded-lg bg-white/10"><i class="fas fa-images mr-1 text-amber-300"></i>${st.totalPhotos || 0} ảnh thực tế</span>
+                ${c.socialLink ? `<a href="${escapeHtml(c.socialLink)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-white/20 hover:bg-white/30 text-white"><i class="fas fa-arrow-up-right-from-square mr-1"></i>Kênh MXH</a>` : ''}
+              </div>
+            </div>
+          </div>
+
+          <!-- Body -->
+          <div class="p-5 sm:p-6 space-y-5">
+            ${(c.bioText || c.coachingPackage) ? `
+              <div class="grid md:grid-cols-2 gap-3">
+                ${c.bioText ? `<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 text-xs text-slate-700"><div class="font-extrabold text-slate-900 mb-1"><i class="fas fa-user-check text-indigo-600 mr-1"></i>Giới thiệu</div>${escapeHtml(c.bioText)}</div>` : ''}
+                ${c.coachingPackage ? `<div class="rounded-2xl bg-emerald-50/70 border border-emerald-200 p-3.5 text-xs text-emerald-900"><div class="font-extrabold text-emerald-950 mb-1"><i class="fas fa-tags text-emerald-600 mr-1"></i>Gói Coaching &amp; Định giá minh bạch</div>${escapeHtml(c.coachingPackage)}</div>` : ''}
+              </div>` : ''}
+
+            <!-- 4 Category Filter Bar -->
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h4 class="font-extrabold text-sm sm:text-base text-slate-900"><i class="fas fa-photo-film text-indigo-600 mr-1.5"></i>Minh chứng &amp; Hồ sơ năng lực trực quan</h4>
+                <span class="text-[11px] text-slate-400">Bấm vào ảnh để phóng to rõ nét</span>
+              </div>
+              <div class="flex gap-1.5 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1">
+                <button type="button" data-cp-cat="all" onclick="FlexUI._filterCoachProfileMedia('all')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white whitespace-nowrap">Tất cả (${st.totalPhotos || 0})</button>
+                <button type="button" data-cp-cat="physique_recent" onclick="FlexUI._filterCoachProfileMedia('physique_recent')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">💪 Physique 1 tuần (${cc.physique_recent || 0})</button>
+                <button type="button" data-cp-cat="certificate" onclick="FlexUI._filterCoachProfileMedia('certificate')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🏅 Chứng chỉ &amp; Bằng cấp (${cc.certificate || 0})</button>
+                <button type="button" data-cp-cat="training_journey" onclick="FlexUI._filterCoachProfileMedia('training_journey')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🔥 Hành trình tập (${cc.training_journey || 0})</button>
+                <button type="button" data-cp-cat="coaching_1on1" onclick="FlexUI._filterCoachProfileMedia('coaching_1on1')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🤝 Kèm 1-1 học viên (${cc.coaching_1on1 || 0})</button>
+              </div>
+            </div>
+
+            <div id="fg-cp-media-grid" class="grid sm:grid-cols-2 gap-4"></div>
+          </div>
+        </div>
+      </div>`;
+
+    _renderCoachProfileMediaCards('all');
+    initScrollFade(wrap);
+  }
+
+  async function openCoachDirectoryModal() {
+    let wrap = document.getElementById('fg-coach-dir-modal');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.id = 'fg-coach-dir-modal';
+      document.body.appendChild(wrap);
+    }
+    wrap.className = '';
+    wrap.innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-coach-dir-modal').classList.add('hidden')">
+        <div class="modal-content max-w-4xl w-full mx-3 sm:mx-4 max-h-[90vh] overflow-y-auto">
+          <div class="py-10 text-center text-slate-500 text-sm"><i class="fas fa-spinner fa-spin text-2xl text-indigo-600 mb-2 block"></i>Đang tải đội ngũ Coach / PT...</div>
+        </div>
+      </div>`;
+
+    const res = await FlexAPI.get('/coach_profile.php');
+    if (!res.ok) {
+      wrap.classList.add('hidden');
+      toast(res.error || 'Không tải được danh sách Coach.', 'error');
+      return;
+    }
+    const list = res.coaches || [];
+    wrap.innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-coach-dir-modal').classList.add('hidden')">
+        <div class="modal-content max-w-4xl w-full mx-3 sm:mx-4 max-h-[90vh] overflow-y-auto space-y-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-chalkboard-user text-indigo-600"></i> Đội ngũ Coach / PT Thực chiến (Hồ sơ minh bạch)
+              </h3>
+              <p class="text-xs text-slate-500 mt-0.5">Xem trực tiếp ảnh Physique cập nhật trong tuần, Chứng chỉ bằng cấp, Hành trình tập luyện &amp; Ảnh kèm 1-1 học viên.</p>
+            </div>
+            <button type="button" aria-label="Đóng" onclick="document.getElementById('fg-coach-dir-modal').classList.add('hidden')" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4">
+            ${list.length ? list.map(c => {
+              const thumbs = (c.previewPhotos || []).slice(0, 4);
+              const firstPhy = thumbs.find(t => t.category === 'physique_recent') || thumbs[0];
+              const avUser = { ...c, avatarUrl: c.avatarUrl || (firstPhy ? firstPhy.imageUrl : null) };
+              return `
+                <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs hover:border-indigo-300 hover:shadow-md transition flex flex-col justify-between">
+                  <div class="p-4 space-y-3">
+                    <div class="flex items-center gap-3">
+                      ${renderAvatarWithBadge(avUser, { size: 'lg' })}
+                      <div class="min-w-0 flex-1">
+                        <div class="font-extrabold text-slate-900 truncate">${escapeHtml(c.name)}</div>
+                        <div class="text-xs text-indigo-700 font-semibold truncate">${escapeHtml(c.specialty || 'Coach / PT')}</div>
+                        <div class="flex flex-wrap gap-1.5 mt-1">
+                          <span class="badge bg-emerald-100 text-emerald-800 text-[10px]"><i class="fas fa-shield-halved mr-0.5"></i>Uy tín ${c.reputationScore}/100</span>
+                          <span class="badge bg-slate-100 text-slate-700 text-[10px]">${c.experienceYears} năm KN</span>
+                          <span class="badge bg-amber-100 text-amber-800 text-[10px]">${c.totalPhotos} ảnh thực tế</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    ${thumbs.length ? `
+                      <div class="grid grid-cols-4 gap-1.5">
+                        ${thumbs.map(t => `
+                          <div class="relative aspect-square rounded-xl overflow-hidden border border-slate-200 bg-slate-100" title="${escapeHtml(t.title)}">
+                            <img src="${escapeHtml(_resolveMediaUrl(t.imageUrl))}" alt="${escapeHtml(t.title)}" onerror="FlexUI.handleImgError(this)" class="w-full h-full object-cover">
+                          </div>`).join('')}
+                      </div>` : '<div class="text-[11px] text-slate-400 italic">Chưa đăng ảnh hồ sơ.</div>'}
+
+                    ${c.coachingPackage ? `<p class="text-xs text-slate-600 line-clamp-2">${escapeHtml(c.coachingPackage)}</p>` : ''}
+                  </div>
+                  <div class="px-4 pb-4">
+                    <button type="button" onclick="document.getElementById('fg-coach-dir-modal').classList.add('hidden'); FlexUI.openCoachProfileModal(${c.id});"
+                      class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-sm transition">
+                      <i class="fas fa-images mr-1.5"></i>Xem full Physique, Chứng chỉ &amp; Ảnh kèm 1-1 →
+                    </button>
+                  </div>
+                </div>`;
+            }).join('') : '<div class="col-span-full text-center py-8 text-xs text-slate-400">Hiện chưa có Coach nào đạt chuẩn công khai.</div>'}
+          </div>
+        </div>
+      </div>`;
   }
 
   /* ---------- Scroll Reveal ---------- */
@@ -807,6 +1194,196 @@ const FlexUI = (() => {
     });
   }
 
+  /* ---------- Tablet Sidebar Helper, Global Modal Esc/Scroll-Lock & Scroll-Fade ---------- */
+  function _closeTabletSidebar(restoreFocus = false) {
+    const sidebar = document.getElementById('fg-sidebar');
+    if (sidebar) sidebar.classList.remove('fg-tablet-expanded');
+    document.body.classList.remove('fg-sb-open');
+    const ic = document.querySelector('#fg-sb-toggle i');
+    if (ic && window.innerWidth < 1024) ic.className = 'fas fa-angles-right text-xs';
+    if (restoreFocus) document.getElementById('fg-sb-toggle')?.focus();
+  }
+
+  function _isVisibleEl(el) {
+    if (!el || !el.isConnected) return false;
+    let cur = el;
+    while (cur && cur !== document.body && cur !== document.documentElement) {
+      if (cur.classList && cur.classList.contains('hidden')) return false;
+      cur = cur.parentElement;
+    }
+    return el.getClientRects().length > 0;
+  }
+
+  function _getOpenModalOverlays() {
+    const nodes = document.querySelectorAll('.modal-overlay, #fg-image-lightbox > div');
+    return [...nodes].filter(_isVisibleEl);
+  }
+
+  function _syncModalScrollLock() {
+    const hasOpen = _getOpenModalOverlays().length > 0;
+    if (document.documentElement.classList.contains('fg-modal-open') !== hasOpen) {
+      document.documentElement.classList.toggle('fg-modal-open', hasOpen);
+    }
+  }
+
+  function _closeTopmostModal() {
+    const open = _getOpenModalOverlays();
+    if (!open.length) return false;
+    const top = open[open.length - 1];
+    // Prefer clicking explicit close/cancel button inside modal so any page cleanup runs
+    const closeBtn = top.querySelector('#fg-cfm-cancel, button[aria-label="Đóng"], button[data-modal-close]')
+      || [...top.querySelectorAll('button')].find(b => b.querySelector('.fa-times, .fa-xmark'));
+    if (closeBtn) {
+      closeBtn.click();
+      return true;
+    }
+    const wrap = top.parentElement;
+    if (wrap && wrap !== document.body && wrap.id) {
+      wrap.classList.add('hidden');
+    } else {
+      top.classList.add('hidden');
+    }
+    _syncModalScrollLock();
+    return true;
+  }
+
+  function initScrollFade(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    const els = scope.querySelectorAll('.fg-scroll-fade');
+    if (!els.length) return;
+    const prefersReduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    els.forEach(el => {
+      const sync = () => {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        if (maxScroll <= 2) {
+          el.classList.add('is-start', 'is-end');
+          el.classList.remove('is-scrolled');
+        } else {
+          const atStart = el.scrollLeft <= 2;
+          const atEnd = el.scrollLeft >= maxScroll - 2;
+          el.classList.toggle('is-start', atStart);
+          el.classList.toggle('is-scrolled', !atStart);
+          el.classList.toggle('is-end', atEnd);
+        }
+      };
+
+      const isTableWrap = el.classList.contains('fg-table-scroll') || !!el.querySelector('table');
+      // Pure horizontal scrollLeft centering: NEVER call scrollIntoView() because scrollIntoView yanks vertical window scroll!
+      const centerActiveHorizontally = (smooth) => {
+        if (isTableWrap) return;
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        if (maxScroll <= 2) return;
+        const active = el.querySelector('[aria-selected="true"], .active, .fg-tab-active, .bg-slate-900, .bg-emerald-600, .bg-indigo-600');
+        if (!active) return;
+        const elRect = el.getBoundingClientRect();
+        const actRect = active.getBoundingClientRect();
+        const delta = (actRect.left - elRect.left) - (elRect.width / 2 - actRect.width / 2);
+        const targetLeft = Math.max(0, Math.min(maxScroll, el.scrollLeft + delta));
+        if (Math.abs(el.scrollLeft - targetLeft) <= 2) return;
+        el.scrollTo({
+          left: targetLeft,
+          behavior: (!smooth || prefersReduced()) ? 'auto' : 'smooth'
+        });
+      };
+
+      if (el.dataset.fgFadeInit !== '1') {
+        el.dataset.fgFadeInit = '1';
+        el.addEventListener('scroll', sync, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(sync);
+          ro.observe(el);
+        } else {
+          window.addEventListener('resize', sync, { passive: true });
+        }
+        // Only horizontally center when the user actually clicks a tab inside this strip (never on background mutations!)
+        if (!isTableWrap) {
+          el.addEventListener('click', (ev) => {
+            if (ev.target.closest('button, a')) {
+              requestAnimationFrame(() => {
+                centerActiveHorizontally(true);
+                sync();
+              });
+            }
+          });
+        }
+      }
+
+      requestAnimationFrame(() => {
+        centerActiveHorizontally(false);
+        sync();
+      });
+    });
+  }
+
+  // Global keyboard / resize / modal observer hooks (bound once)
+  if (!window._fgUiGlobalBound) {
+    window._fgUiGlobalBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (_closeTopmostModal()) {
+        e.preventDefault();
+        return;
+      }
+      if (document.body.classList.contains('fg-sb-open')) {
+        _closeTabletSidebar(true);
+        e.preventDefault();
+        return;
+      }
+      document.querySelectorAll('.fg-dd-wrap.is-open').forEach(dd => {
+        dd.classList.remove('is-open');
+        dd.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    window.addEventListener('resize', () => {
+      if ((window.innerWidth < 768 || window.innerWidth >= 1024) && document.body.classList.contains('fg-sb-open')) {
+        _closeTabletSidebar(false);
+      }
+    }, { passive: true });
+
+    const bootObservers = () => {
+      if (!document.body) return;
+      _syncModalScrollLock();
+      initScrollFade(document);
+      if (typeof MutationObserver !== 'undefined') {
+        let rafPending = false;
+        const isModalRelated = (node) => {
+          if (!node || node.nodeType !== 1) return false;
+          if (node.id === 'fg-image-lightbox' || node.classList?.contains('modal-overlay')) return true;
+          return !!(node.querySelector && node.querySelector('.modal-overlay, #fg-image-lightbox'));
+        };
+        const bodyObs = new MutationObserver((mutations) => {
+          if (rafPending) return;
+          let relevant = false;
+          for (let i = 0; i < mutations.length; i++) {
+            const m = mutations[i];
+            if (m.type === 'attributes') {
+              if (isModalRelated(m.target)) { relevant = true; break; }
+            } else if (m.type === 'childList') {
+              for (const n of m.addedNodes) { if (isModalRelated(n)) { relevant = true; break; } }
+              if (relevant) break;
+              for (const n of m.removedNodes) { if (isModalRelated(n)) { relevant = true; break; } }
+              if (relevant) break;
+            }
+          }
+          if (!relevant) return;
+          rafPending = true;
+          requestAnimationFrame(() => {
+            rafPending = false;
+            _syncModalScrollLock();
+          });
+        });
+        bodyObs.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+      }
+    };
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootObservers);
+    } else {
+      bootObservers();
+    }
+  }
+
   /* ---------- Instant Synchronous Shell Boot (Zero-wait from cached session before network!) ---------- */
   function _autoBootSidebarShell() {
     if (!document.body || !document.getElementById('app-navbar')) return;
@@ -818,8 +1395,8 @@ const FlexUI = (() => {
       ['profile.html', 'profile'],
       ['account.html', 'account'],
       ['coach.html', 'coach'],
-      ['admin.html', 'admin'],
-      ['coaches-rank.html', 'rank']
+      ['coach-apply.html', 'coach_apply'],
+      ['admin.html', 'admin']
     ];
     const hit = map.find(([file]) => p.endsWith('/' + file) || p.endsWith(file));
     if (!hit) return;
@@ -828,22 +1405,130 @@ const FlexUI = (() => {
       : null;
     renderAppShell(hit[1], cachedUser);
   }
+  function openRateCoachPlanModal({ coachId, coachName = 'Coach', planType = 'meal', planId = 0, planName = '', onRated = null } = {}) {
+    let modal = document.getElementById('fg-rate-coach-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'fg-rate-coach-modal';
+      document.body.appendChild(modal);
+    }
+    const typeLbl = planType === 'workout' ? 'Giáo án tập' : 'Thực đơn dinh dưỡng';
+    let selectedStars = 5;
+    const starNotes = {
+      5: '5 sao – Rất hiệu quả! (+5 điểm Uy tín cho Coach)',
+      4: '4 sao – Phù hợp, dễ theo dõi (+2 điểm Uy tín cho Coach)',
+      3: '3 sao – Tạm ổn, cần tinh chỉnh thêm',
+      2: '2 sao – Chưa sát mục tiêu cá nhân',
+      1: '1 sao – Chưa hài lòng'
+    };
+
+    modal.className = '';
+    modal.innerHTML = `
+      <div class="modal-overlay" onclick="if(event.target===this) document.getElementById('fg-rate-coach-modal').classList.add('hidden')">
+        <div class="modal-content max-w-md w-full mx-4 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">
+                <i class="fas fa-star text-amber-500"></i> Đánh giá sau trải nghiệm thực tế
+              </span>
+              <h3 class="text-lg font-extrabold text-slate-900 mt-1">Đánh giá ${escapeHtml(coachName)}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(typeLbl)}: <strong class="text-slate-700">${escapeHtml(planName)}</strong></p>
+            </div>
+            <button type="button" aria-label="Đóng" onclick="document.getElementById('fg-rate-coach-modal').classList.add('hidden')"
+              class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0">
+              <i class="fas fa-times"></i>
+            </button>
+          </div>
+
+          <div class="rounded-2xl bg-amber-50/70 border border-amber-200 p-4 text-center space-y-2">
+            <div id="fg-rate-stars-row" class="flex items-center justify-center gap-2">
+              ${[1, 2, 3, 4, 5].map(st => `
+                <button type="button" data-rate-star="${st}" class="w-11 h-11 rounded-xl bg-white border border-amber-200 text-2xl text-amber-400 hover:scale-110 transition flex items-center justify-center shadow-xs">
+                  <i class="fas fa-star"></i>
+                </button>`).join('')}
+            </div>
+            <div id="fg-rate-star-lbl" class="text-xs font-extrabold text-amber-800">${starNotes[5]}</div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Cảm nhận của bạn sau khi thực hiện</label>
+            <textarea id="fg-rate-comment" rows="3" class="form-input text-xs"
+              placeholder="VD: Thực đơn dễ ăn, đủ no, tập theo giáo án lên cơ tốt và đúng kỹ thuật!">Áp dụng ${escapeHtml(typeLbl.toLowerCase())} thấy rất hiệu quả, dễ thực hiện và sát mục tiêu!</textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="document.getElementById('fg-rate-coach-modal').classList.add('hidden')"
+              class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Để sau</button>
+            <button type="button" id="fg-rate-submit-btn"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow inline-flex items-center gap-1.5">
+              <i class="fas fa-paper-plane"></i> Gửi đánh giá &amp; Cộng uy tín
+            </button>
+          </div>
+        </div>
+      </div>`;
+
+    const paintStars = (val) => {
+      selectedStars = val;
+      modal.querySelectorAll('[data-rate-star]').forEach(btn => {
+        const s = Number(btn.getAttribute('data-rate-star'));
+        btn.className = s <= val
+          ? 'w-11 h-11 rounded-xl bg-amber-400 border border-amber-500 text-xl text-white scale-105 transition flex items-center justify-center shadow-sm'
+          : 'w-11 h-11 rounded-xl bg-white border border-slate-200 text-xl text-slate-300 hover:text-amber-300 transition flex items-center justify-center';
+      });
+      const lbl = document.getElementById('fg-rate-star-lbl');
+      if (lbl) lbl.textContent = starNotes[val] || '';
+    };
+    paintStars(5);
+
+    modal.querySelectorAll('[data-rate-star]').forEach(btn => {
+      btn.addEventListener('click', () => paintStars(Number(btn.getAttribute('data-rate-star')) || 5));
+    });
+
+    document.getElementById('fg-rate-submit-btn')?.addEventListener('click', async function () {
+      const comment = (document.getElementById('fg-rate-comment')?.value || '').trim();
+      await withLock(this, async () => {
+        const res = await FlexAPI.post('/coach_profile.php?action=rate_plan', {
+          coachId: Number(coachId) || 0,
+          planType,
+          planId: Number(planId) || 0,
+          planName,
+          rating: selectedStars,
+          comment
+        });
+        if (!res.ok) {
+          toast(res.error || 'Không thể gửi đánh giá lúc này.', 'error', 4500);
+          return;
+        }
+        toast(res.message || 'Đã gửi đánh giá Coach thành công!', 'success', 5000);
+        modal.classList.add('hidden');
+        if (typeof onRated === 'function') onRated(res);
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang gửi...');
+    });
+  }
+
   _autoBootSidebarShell();
 
   return {
     escapeHtml,
     toast,
+    withLock,
+    confirmModal,
     initNavbar,
     initMobileMenu,
     roleBadge,
     renderAvatarWithBadge,
-    isBxhComingSoon: FG_BXH_COMING_SOON,
-    showComingSoonModal,
-    renderComingSoonGate,
-    openBxhOrComingSoon,
+    resolveAssetUrl,
+    handleImgError,
+    initScrollFade,
+    openRateCoachPlanModal,
     showAuthRequiredModal,
     renderFeatureLockGate,
     renderAppShell,
+    openImageLightbox,
+    openCoachProfileModal,
+    openCoachDirectoryModal,
+    _filterCoachProfileMedia: _renderCoachProfileMediaCards,
+    _openCoachMediaByIndex,
     formatNumber,
     formatDateVN,
     formatDateTimeVN,

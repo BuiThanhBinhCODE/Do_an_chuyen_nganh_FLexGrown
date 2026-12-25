@@ -11,7 +11,7 @@
   }
 
   const CHAT_CONFIG = {
-    STORAGE_KEY: 'fg_chat_history_v2',
+    STORAGE_PREFIX: 'fg_chat_history_v3_',
     MAX_HISTORY_SEND: 8,
     QUICK_REPLIES: [
       'Giải thích chỉ số BMI, BMR, TDEE & Macro của tôi',
@@ -21,13 +21,22 @@
     ]
   };
 
+  function getUserStorageKey() {
+    const u = (typeof FlexAuth !== 'undefined' && typeof FlexAuth.currentUser === 'function')
+      ? FlexAuth.currentUser()
+      : null;
+    return CHAT_CONFIG.STORAGE_PREFIX + (u && u.id ? 'u' + u.id : 'guest');
+  }
+
   let isOpen = false;
   let isLoading = false;
+  let activeStorageKey = getUserStorageKey();
   let messages = loadHistory();
 
   function loadHistory() {
+    activeStorageKey = getUserStorageKey();
     try {
-      const saved = JSON.parse(sessionStorage.getItem(CHAT_CONFIG.STORAGE_KEY));
+      const saved = JSON.parse(sessionStorage.getItem(activeStorageKey));
       if (Array.isArray(saved) && saved.length) return saved;
     } catch (_) {}
     return [
@@ -40,7 +49,7 @@
 
   function saveHistory() {
     try {
-      sessionStorage.setItem(CHAT_CONFIG.STORAGE_KEY, JSON.stringify(messages.slice(-30)));
+      sessionStorage.setItem(activeStorageKey, JSON.stringify(messages.slice(-30)));
     } catch (_) {}
   }
 
@@ -97,7 +106,7 @@
       </button>
 
       <div id="fg-chat-panel"
-        class="hidden fixed bottom-36 md:bottom-24 right-3 sm:right-5 z-50 w-[calc(100vw-1.5rem)] sm:w-96 h-[480px] max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        class="hidden fixed inset-x-2 top-16 bottom-20 sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-5 z-50 sm:w-96 sm:h-[480px] sm:max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
         <div class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white px-4 py-3 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
@@ -110,13 +119,13 @@
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-1">
-            <button id="fg-chat-clear" type="button" title="Xóa lịch sử trò chuyện"
-              class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center text-xs">
+          <div class="flex items-center gap-1.5">
+            <button id="fg-chat-clear" type="button" title="Xóa lịch sử trò chuyện" aria-label="Xóa lịch sử trò chuyện"
+              class="w-9 h-9 rounded-full hover:bg-white/20 flex items-center justify-center text-xs">
               <i class="fas fa-trash-alt"></i>
             </button>
             <button id="fg-chat-close" type="button" aria-label="Đóng khung chat"
-              class="w-8 h-8 rounded-full hover:bg-white/20 flex items-center justify-center">
+              class="w-9 h-9 rounded-full hover:bg-white/20 flex items-center justify-center">
               <i class="fas fa-times"></i>
             </button>
           </div>
@@ -178,6 +187,10 @@
         alert('Vui lòng đăng nhập để sử dụng Trợ lý AI FlexGrown!');
       }
       return;
+    }
+    if (getUserStorageKey() !== activeStorageKey) {
+      messages = loadHistory();
+      renderMessages();
     }
     isOpen = !isOpen;
     const panel = document.getElementById('fg-chat-panel');
@@ -281,7 +294,7 @@
     } catch (err) {
       messages.push({
         role: 'assistant',
-        content: '⚠️ Không kết nối được PHP Backend (`/api/ai_chat.php`). Hãy chắc chắn bạn đang mở web qua **WampServer** (`http://localhost/flexgrown/`).'
+        content: '⚠️ Không kết nối được máy chủ Trợ lý AI (`/api/ai_chat.php`). Vui lòng kiểm tra kết nối mạng và thử lại sau giây lát.'
       });
     } finally {
       isLoading = false;

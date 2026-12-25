@@ -1,0 +1,2 @@
+# Deny all direct HTTP access to local storage / mail_outbox files
+Require all denied

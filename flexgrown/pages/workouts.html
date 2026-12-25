@@ -3,121 +3,230 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Thư viện Bài tập – FlexGrown</title>
+  <title>Thư viện Bài tập &amp; Giáo án Coach – FlexGrown</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=20261225f">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
-<body class="fg-has-sidebar font-sans antialiased bg-gray-50 min-h-screen">
+<body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen pb-24 md:pb-10">
 
   <div id="app-navbar"></div>
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
     <!-- Header -->
-    <div class="mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-      <div>
-        <h1 class="text-2xl lg:text-3xl font-extrabold text-gray-900 flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center">
+    <div class="mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="min-w-0 flex-1">
+        <h1 class="text-2xl lg:text-3xl font-extrabold text-slate-900 flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center shrink-0">
             <i class="fas fa-dumbbell"></i>
           </div>
-          Thư viện Bài tập (MuscleWiki × Hevy)
+          <span>Tập luyện &amp; Giáo án Coach</span>
         </h1>
-        <p class="text-gray-500 text-sm mt-1">Tra cứu theo nhóm cơ, xem mô phỏng kỹ thuật Baki Hanma và đẩy thẳng vào Nhật ký Tracking hôm nay.</p>
+        <p class="text-slate-500 text-sm mt-1 max-w-2xl">Bấm <strong>+</strong> để thêm các bài tập vào <strong>Buổi tập hôm nay</strong>, xem lại danh sách bài đã chọn rồi bấm ghi nhận 1 lần, hoặc tập theo <strong>Giáo án Coach</strong>.</p>
       </div>
-      <a href="tracking.html" class="bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl px-5 py-3 text-white flex items-center gap-3 shadow-lg hover:brightness-105 transition self-start sm:self-auto">
-        <i class="fas fa-fire-flame-curved text-2xl"></i>
-        <div>
-          <div class="text-[11px] opacity-90">Calo tập đốt hôm nay · Xem Nhật ký →</div>
-          <div id="today-calo" class="text-xl font-extrabold">0 kcal</div>
-        </div>
-      </a>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <button type="button" onclick="openWorkoutCartModal()" class="flex-1 sm:flex-none h-12 relative inline-flex items-center justify-center gap-2 px-4 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold whitespace-nowrap shadow-lg transition">
+          <i class="fas fa-dumbbell text-emerald-400 text-sm sm:text-base"></i>
+          <span>Buổi tập hôm nay</span>
+          <span id="header-cart-badge" class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-xs font-black">0</span>
+        </button>
+        <a id="wk-back-tracking" href="tracking.html" class="flex-1 sm:flex-none h-12 bg-gradient-to-r from-amber-500 to-orange-500 rounded-2xl px-4 text-white inline-flex items-center justify-center gap-2.5 whitespace-nowrap shadow-md hover:brightness-105 transition">
+          <i class="fas fa-fire-flame-curved text-lg sm:text-xl shrink-0"></i>
+          <div>
+            <div id="wk-calo-caption" class="text-[10px] opacity-90 leading-none">Calo đốt hôm nay →</div>
+            <div id="today-calo" class="text-sm sm:text-base font-extrabold leading-tight mt-0.5">0 kcal</div>
+          </div>
+        </a>
+      </div>
     </div>
 
-    <!-- Muscle Group Quick Pills (MuscleWiki Style) -->
-    <div id="muscle-pills" class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-2 mb-4"></div>
+    <!-- Past / Custom Date Banner -->
+    <div id="wk-date-banner" class="hidden mb-4 rounded-2xl bg-indigo-50 border border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-indigo-900">
+      <div><i class="fas fa-calendar-day text-indigo-600 mr-1.5"></i>Bạn đang ghi bổ sung buổi tập cho ngày <strong id="wk-date-label">--</strong>.</div>
+      <a id="wk-date-return" href="tracking.html" class="font-extrabold text-indigo-700 hover:underline">← Quay lại Nhật ký ngày này</a>
+    </div>
 
-    <!-- Filter Panel -->
-    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5 mb-6">
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3">
+    <!-- 2 CLEAN TOP TABS -->
+    <div class="grid grid-cols-2 gap-2.5 sm:gap-3 mb-6">
+      <button type="button" data-wk-tab="library" onclick="switchWorkoutTab('library')"
+        class="wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-xs sm:text-sm shadow-sm transition">
+        <i class="fas fa-dumbbell text-base"></i>
+        <span>1. Thư viện Bài tập &amp; Buổi tập hôm nay</span>
+      </button>
+      <button type="button" data-wk-tab="coach" onclick="switchWorkoutTab('coach')"
+        class="wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm hover:border-indigo-300 transition relative">
+        <i class="fas fa-stopwatch text-base"></i>
+        <span>2. Giáo án từ Coach</span>
+        <span id="active-timer-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse ring-2 ring-white absolute top-2.5 right-2.5"></span>
+      </button>
+    </div>
+
+    <!-- ==================== TAB 1: EXERCISE LIBRARY + INLINE TODAY WORKOUT LIST REVIEW ==================== -->
+    <section id="wk-tab-library" class="space-y-5">
+      <!-- Inline Today's Selected Workout List Review Strip (Appears as user selects exercises A, B, C...) -->
+      <div id="today-session-inline-panel" class="hidden bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 rounded-3xl border-2 border-emerald-400 shadow-md p-4 sm:p-5 space-y-3.5"></div>
+      <!-- Top 3 Bài Tập Yêu Thích -->
+      <div id="top3-workouts-section" class="hidden bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center"><i class="fas fa-trophy text-xs"></i></span>
+            Top 3 bài tập yêu thích của bạn
+          </h2>
+          <span class="text-[11px] text-slate-400 font-semibold">Thống kê từ lịch sử tập</span>
+        </div>
+        <div id="top3-workouts-grid" class="grid sm:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- SINGLE Muscle Group Filter Bar (Removed duplicate muscle dropdown!) -->
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 p-4 sm:p-5 space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Tìm kiếm</label>
-          <div class="relative">
-            <input type="text" id="f-keyword" class="form-input pl-9 text-sm" placeholder="Tên bài tập, nhóm cơ...">
-            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          <div class="text-xs font-extrabold text-slate-700 mb-2 flex items-center justify-between">
+            <span><i class="fas fa-person-rays text-emerald-600 mr-1.5"></i>Chọn nhóm cơ muốn tập</span>
+            <button type="button" onclick="clearFilters()" class="text-emerald-600 hover:text-emerald-700 font-bold text-xs">
+              <i class="fas fa-rotate-left mr-1"></i>Đặt lại bộ lọc
+            </button>
           </div>
+          <div id="muscle-pills" class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
+          <!-- Beginner-Friendly Selected Muscle Visual Guide -->
+          <div id="selected-muscle-guide" class="hidden mt-3 rounded-2xl bg-slate-50 border border-emerald-200/80 p-3.5 sm:p-4"></div>
         </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Nhóm cơ</label>
-          <select id="f-muscle" class="form-input text-sm"><option value="all">Tất cả nhóm cơ</option></select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Mục tiêu</label>
+
+        <!-- Clean 4-column secondary filter (NO duplicate muscle selector!) -->
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
+          <div class="relative">
+            <input type="text" id="f-keyword" class="form-input pl-9 text-sm" placeholder="Tìm tên bài tập...">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+          </div>
           <select id="f-goal" class="form-input text-sm"><option value="all">Tất cả mục tiêu</option></select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Độ tuổi</label>
           <select id="f-age" class="form-input text-sm"><option value="all">Tất cả độ tuổi</option></select>
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-gray-500 mb-1">Độ khó</label>
           <select id="f-diff" class="form-input text-sm">
-            <option value="all">Tất cả</option>
+            <option value="all">Tất cả độ khó</option>
             <option value="Dễ">Dễ</option>
             <option value="Trung bình">Trung bình</option>
             <option value="Khó">Khó</option>
           </select>
         </div>
+        <div class="flex items-center justify-between text-xs text-slate-500">
+          <span id="filter-count">Đang tải danh sách bài tập...</span>
+          <span class="text-emerald-700 font-semibold hidden sm:inline"><i class="fas fa-circle-info mr-1"></i>Bấm "+ Thêm vào buổi hôm nay" để chọn bài → xem lại danh sách rồi bấm Ghi nhận</span>
+        </div>
       </div>
-      <div class="mt-3 flex items-center justify-between text-sm">
-        <p id="filter-count" class="text-gray-500">Đang tải danh sách bài tập...</p>
-        <button onclick="clearFilters()" class="text-emerald-600 hover:text-emerald-700 font-semibold">
-          <i class="fas fa-rotate-left mr-1"></i>Xóa bộ lọc
-        </button>
+
+      <!-- Workout Grid -->
+      <div id="workout-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Empty State -->
+      <div id="empty-state" class="hidden text-center py-16">
+        <i class="fas fa-search text-5xl text-gray-200 mb-3"></i>
+        <h3 class="text-lg font-bold text-gray-500">Không tìm thấy bài tập phù hợp</h3>
+        <p class="text-gray-400 text-sm">Thử đổi nhóm cơ hoặc đặt lại bộ lọc.</p>
       </div>
-    </div>
+    </section>
 
-    <!-- Workout Grid -->
-    <div id="workout-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+    <!-- ==================== TAB 2: COACH WORKOUT PLANS & ANTI-CHEAT ACTIVE SESSION TIMER ==================== -->
+    <section id="wk-tab-coach" class="hidden space-y-6">
+      <!-- Active Session Timer Panel (shown when user is actively running a Coach plan) -->
+      <div id="active-timer-box"></div>
 
-    <!-- Empty State -->
-    <div id="empty-state" class="hidden text-center py-16">
-      <i class="fas fa-search text-5xl text-gray-200 mb-3"></i>
-      <h3 class="text-lg font-bold text-gray-500">Không tìm thấy bài tập phù hợp</h3>
-      <p class="text-gray-400 text-sm">Thử đổi nhóm cơ hoặc xóa bộ lọc.</p>
-    </div>
+      <!-- Structured Coach Workout Plans Grid -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-clipboard-list text-indigo-600"></i> Giáo án tập luyện chuẩn từ Coach / PT
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Bắt đầu đồng hồ bấm giờ và tập đủ thời lượng tối thiểu để xác nhận hoàn thành (hệ thống tự chống bấm tập ảo &amp; giới hạn lặp trong ngày).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="FlexUI.openCoachDirectoryModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shadow-xs whitespace-nowrap">
+              <i class="fas fa-images mr-1"></i>Xem Hồ sơ &amp; Ảnh thực tế Coach
+            </button>
+            <span class="badge bg-indigo-50 text-indigo-700 px-3 py-1.5"><i class="fas fa-shield-check mr-1"></i>Tập thật · Bấm giờ Server</span>
+          </div>
+        </div>
+        <div id="coach-wk-plans-grid" class="grid md:grid-cols-2 gap-5"></div>
+      </div>
+    </section>
   </main>
 
-  <!-- WORKOUT DETAIL MODAL (Baki Hanma Motion Review) -->
+  <!-- FLOATING TODAY WORKOUT LIST BAR (Visible whenever >= 1 exercise is selected) -->
+  <div id="wk-cart-fab" class="hidden fixed bottom-[9.25rem] md:bottom-[5.5rem] right-4 sm:right-5 z-40 max-w-[calc(100vw-2rem)]">
+    <button type="button" onclick="openWorkoutCartModal()"
+      class="flex items-center gap-3 px-5 py-3.5 rounded-2xl bg-slate-900 hover:bg-emerald-700 text-white shadow-2xl border border-emerald-400/40 transition transform hover:-translate-y-0.5">
+      <div class="relative">
+        <i class="fas fa-clipboard-check text-xl text-emerald-400"></i>
+        <span id="fab-cart-count" class="absolute -top-2 -right-2.5 min-w-[20px] h-5 px-1 rounded-full bg-emerald-500 text-white text-[11px] font-black flex items-center justify-center">0</span>
+      </div>
+      <div class="text-left">
+        <div class="text-xs font-extrabold leading-tight">Buổi tập hôm nay</div>
+        <div id="fab-cart-summary" class="text-[11px] text-emerald-300 font-semibold">0 bài · Calo tiêu hao: 0 kcal</div>
+      </div>
+      <i class="fas fa-chevron-right text-xs opacity-75 ml-1"></i>
+    </button>
+  </div>
+
+  <!-- WORKOUT DETAIL MODAL (Baki Hanma 2D Motion Review) -->
   <div id="workout-modal" class="hidden">
     <div class="modal-overlay" onclick="closeModal(event)">
-      <div class="modal-content max-w-2xl w-full mx-4" onclick="event.stopPropagation()">
+      <div class="modal-content max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
         <div id="modal-body"></div>
       </div>
     </div>
   </div>
 
-  <!-- LOG WORKOUT MODAL (Upgraded Dynamic Volume + Intensity Calorie Formula) -->
-  <div id="log-modal" class="hidden">
-    <div class="modal-overlay" onclick="closeLogModal(event)">
-      <div class="modal-content max-w-lg w-full mx-4" onclick="event.stopPropagation()">
-        <div id="log-modal-body"></div>
+  <!-- TODAY WORKOUT LIST REVIEW MODAL -->
+  <div id="wk-cart-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeWorkoutCartModal()">
+      <div class="modal-content max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg shrink-0">
+              <i class="fas fa-clipboard-check"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Buổi tập hôm nay</h2>
+              <p class="text-xs text-slate-500">Xem lại danh sách các bài đã chọn, chỉnh số hiệp / mức tạ nếu cần rồi bấm Ghi nhận buổi tập.</p>
+            </div>
+          </div>
+          <button type="button" aria-label="Đóng" onclick="closeWorkoutCartModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
+        </div>
+
+        <div id="wk-cart-content"></div>
       </div>
     </div>
   </div>
 
-  <script src="../js/api.js"></script>
-  <script src="../js/data.js"></script>
+  <canvas id="wk-compress-canvas" class="hidden"></canvas>
+
+  <script src="../js/api.js?v=20261225f"></script>
+  <script src="../js/data.js?v=20261225f"></script>
+  <script src="../js/muscle-map.js?v=20261225ff"></script>
   <script src="../js/baki-rigs.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/biometrics.js"></script>
-  <script src="../js/workout.js"></script>
-  <script src="../js/ui.js"></script>
-  <script src="../js/chatbot.js"></script>
+  <script src="../js/auth.js?v=20261225f"></script>
+  <script src="../js/biometrics.js?v=20261225f"></script>
+  <script src="../js/workout.js?v=20261225f"></script>
+  <script src="../js/ui.js?v=20261225f"></script>
+  <script src="../js/chatbot.js?v=20261225f"></script>
   <script>
     let currentUser = null;
     let currentUserBio = null;
+    let activeTrackDate = '';
+    let activeMuscle = 'all';
+
+    // Workout Session Cart state (persisted per user in localStorage)
+    let workoutCart = [];
+    let cartSessionName = '';
+
+    // Coach Workout Plans + Anti-Cheat Timer state
+    let coachPlanState = { plans: [], activeSession: null, completedPlansCountToday: 0 };
+    let activeTimerInterval = null;
+    let activePlanActualItems = [];
+    let activeCheckinDataUrl = null;
+
+    // Baki 2D Motion Review state
     let bakiMotionPlaying = true;
     let bakiSpeed = 1;
     let bakiPhaseIndex = 0;
@@ -125,9 +234,33 @@
     let bakiPhaseRaf = null;
     let bakiClockAnim = null;
     let bakiActiveMotion = null;
-    let activeLogWorkout = null;
 
     const escapeHtml = FlexUI.escapeHtml;
+    const GOAL_BADGES = {
+      GiamCan: { label: 'Giảm mỡ', cls: 'bg-amber-100 text-amber-800' },
+      DuyTri:  { label: 'Duy trì', cls: 'bg-blue-100 text-blue-700' },
+      TangCo:  { label: 'Tăng cơ', cls: 'bg-emerald-100 text-emerald-700' }
+    };
+
+    function getCartStorageKey() {
+      return 'fg_workout_cart_' + (currentUser ? currentUser.id : 'guest');
+    }
+
+    function loadCartFromStorage() {
+      try {
+        const raw = localStorage.getItem(getCartStorageKey());
+        const parsed = raw ? JSON.parse(raw) : [];
+        workoutCart = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        workoutCart = [];
+      }
+    }
+
+    function saveCartToStorage() {
+      try {
+        localStorage.setItem(getCartStorageKey(), JSON.stringify(workoutCart));
+      } catch {}
+    }
 
     document.addEventListener('DOMContentLoaded', async () => {
       const mainEl = document.querySelector('main');
@@ -139,28 +272,58 @@
       FlexUI.renderAppShell('workouts', currentUser);
 
       if (!currentUser) {
-        FlexUI.renderFeatureLockGate('workouts', 'Thư viện Bài tập & METs');
+        FlexUI.renderFeatureLockGate('workouts', 'Thư viện Bài tập & Giáo án Coach');
         if (mainEl) mainEl.style.opacity = '1';
         return;
       }
       if (mainEl) mainEl.style.opacity = '1';
 
-      populateFilters();
-      await refreshWorkoutsFromServer();
+      loadCartFromStorage();
 
-      ['f-keyword', 'f-muscle', 'f-goal', 'f-age', 'f-diff'].forEach(id => {
-        document.getElementById(id).addEventListener(id === 'f-keyword' ? 'input' : 'change', () => {
-          syncMusclePills();
-          renderWorkouts();
-        });
+      const params = new URLSearchParams(window.location.search);
+      const urlDate = params.get('date');
+      activeTrackDate = (urlDate && /^\d{4}-\d{2}-\d{2}$/.test(urlDate)) ? urlDate : FlexAPI.getTodayStr();
+      if (activeTrackDate !== FlexAPI.getTodayStr()) {
+        const dVN = FlexUI.formatDateVN(activeTrackDate);
+        document.getElementById('wk-date-label').textContent = dVN;
+        document.getElementById('wk-date-return').href = 'tracking.html?date=' + encodeURIComponent(activeTrackDate);
+        document.getElementById('wk-back-tracking').href = 'tracking.html?date=' + encodeURIComponent(activeTrackDate);
+        document.getElementById('wk-calo-caption').textContent = `Calo đốt ${dVN} →`;
+        document.getElementById('wk-date-banner').classList.remove('hidden');
+      }
+
+      populateFilters();
+      await Promise.all([refreshWorkoutsFromServer(), loadCoachWorkoutPlans()]);
+
+      ['f-keyword', 'f-goal', 'f-age', 'f-diff'].forEach(id => {
+        document.getElementById(id).addEventListener(id === 'f-keyword' ? 'input' : 'change', renderWorkouts);
       });
+
+      const tabParam = params.get('tab');
+      if (tabParam === 'coach' || coachPlanState.activeSession) {
+        switchWorkoutTab('coach');
+      }
     });
 
+    function switchWorkoutTab(tab) {
+      document.getElementById('wk-tab-library').classList.toggle('hidden', tab !== 'library');
+      document.getElementById('wk-tab-coach').classList.toggle('hidden', tab !== 'coach');
+      document.querySelectorAll('.wk-main-tab').forEach(btn => {
+        const active = btn.getAttribute('data-wk-tab') === tab;
+        const activeCls = tab === 'coach'
+          ? 'border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm'
+          : 'border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm';
+        btn.className = `wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm transition relative ${active ? activeCls : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
+      });
+    }
+
     async function refreshWorkoutsFromServer() {
-      const today = FlexAPI.getTodayStr();
-      await FlexWorkout.loadAll(today);
+      const targetDate = activeTrackDate || FlexAPI.getTodayStr();
+      await FlexWorkout.loadAll(targetDate);
+      renderTop3Favorites();
       renderWorkouts();
       updateTodayCalo();
+      updateCartBadges();
     }
 
     function updateTodayCalo() {
@@ -168,18 +331,47 @@
       document.getElementById('today-calo').textContent = FlexUI.formatNumber(total) + ' kcal';
     }
 
-    function populateFilters() {
-      const muscleSelect = document.getElementById('f-muscle');
-      FlexData.MUSCLE_GROUPS.forEach(g => {
-        muscleSelect.innerHTML += `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`;
-      });
+    function renderMuscleLogo(muscleName, { sizeClass = 'w-6 h-6', onDark = false } = {}) {
+      if (typeof FlexMuscleMap === 'undefined' || !FlexMuscleMap.renderMiniIcon) return '';
+      return FlexMuscleMap.renderMiniIcon(muscleName, { sizeClass, onDark });
+    }
 
+    function updateSelectedMuscleGuide() {
+      const box = document.getElementById('selected-muscle-guide');
+      if (!box || typeof FlexMuscleMap === 'undefined') return;
+      if (!activeMuscle || activeMuscle === 'all') {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const gid = FlexMuscleMap.resolveGroupId(activeMuscle);
+      if (!gid) { box.classList.add('hidden'); return; }
+      const label = FlexMuscleMap.MUSCLE_LABELS[gid] || activeMuscle;
+      const hint = (FlexMuscleMap.MUSCLE_HINTS && FlexMuscleMap.MUSCLE_HINTS[gid]) || '';
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row items-center gap-4">
+          <div class="w-48 sm:w-52 shrink-0">${FlexMuscleMap.render([gid], [], { compact: true })}</div>
+          <div class="min-w-0 flex-1 space-y-1.5 text-center sm:text-left">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-extrabold">
+              <i class="fas fa-location-crosshairs"></i> Vị trí giải phẫu nhóm cơ đang chọn
+            </span>
+            <h3 class="text-base font-extrabold text-slate-900">${escapeHtml(label)}</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">${escapeHtml(hint)}</p>
+          </div>
+        </div>`;
+    }
+
+    function populateFilters() {
       const pillsBox = document.getElementById('muscle-pills');
-      pillsBox.innerHTML = ['all', ...FlexData.MUSCLE_GROUPS].map(g => `
+      pillsBox.innerHTML = ['all', ...FlexData.MUSCLE_GROUPS].map(g => {
+        const isAll = g === 'all';
+        return `
         <button type="button" data-muscle-pill="${escapeHtml(g)}" onclick="selectMusclePill('${escapeHtml(g)}')"
-          class="px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition ${g === 'all' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-gray-600 border border-gray-200 hover:border-emerald-300'}">
-          ${g === 'all' ? 'Tất cả nhóm cơ' : escapeHtml(g)}
-        </button>`).join('');
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition ${isAll ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
+          ${isAll ? '<i class="fas fa-person-rays text-sm"></i><span>Tất cả nhóm cơ</span>' : `${renderMuscleLogo(g, { sizeClass: 'w-7 h-7' })}<span>${escapeHtml(g)}</span>`}
+        </button>`;
+      }).join('');
 
       const goalSelect = document.getElementById('f-goal');
       FlexData.WORKOUT_GOALS.forEach(g => {
@@ -193,29 +385,80 @@
     }
 
     function selectMusclePill(val) {
-      document.getElementById('f-muscle').value = val;
-      syncMusclePills();
+      activeMuscle = val;
+      document.querySelectorAll('[data-muscle-pill]').forEach(btn => {
+        const g = btn.getAttribute('data-muscle-pill');
+        const active = g === activeMuscle;
+        const isAll = g === 'all';
+        btn.className = active
+          ? 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition bg-emerald-600 text-white shadow-sm'
+          : 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700';
+        btn.innerHTML = isAll
+          ? '<i class="fas fa-person-rays text-sm"></i><span>Tất cả nhóm cơ</span>'
+          : `${renderMuscleLogo(g, { sizeClass: 'w-7 h-7', onDark: active })}<span>${escapeHtml(g)}</span>`;
+      });
+      updateSelectedMuscleGuide();
       renderWorkouts();
     }
 
-    function syncMusclePills() {
-      const cur = document.getElementById('f-muscle').value;
-      document.querySelectorAll('[data-muscle-pill]').forEach(btn => {
-        const active = btn.getAttribute('data-muscle-pill') === cur;
-        btn.className = active
-          ? 'px-3.5 py-2 rounded-full text-xs font-bold whitespace-nowrap transition bg-emerald-600 text-white shadow-sm'
-          : 'px-3.5 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition bg-white text-gray-600 border border-gray-200 hover:border-emerald-300';
-      });
+    function clearFilters() {
+      document.getElementById('f-keyword').value = '';
+      document.getElementById('f-goal').value = 'all';
+      document.getElementById('f-age').value = 'all';
+      document.getElementById('f-diff').value = 'all';
+      selectMusclePill('all');
     }
 
     function difficultyBadge(d) {
       return { 'Dễ': 'bg-emerald-500 text-white', 'Trung bình': 'bg-amber-500 text-white', 'Khó': 'bg-red-500 text-white' }[d] || 'bg-gray-500 text-white';
     }
 
+    // ==================== TOP 3 FAVORITE WORKOUTS ====================
+    function renderTop3Favorites() {
+      const favs = FlexWorkout.getTopFavorites ? FlexWorkout.getTopFavorites() : [];
+      const wrap = document.getElementById('top3-workouts-section');
+      const grid = document.getElementById('top3-workouts-grid');
+      if (!favs.length) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      const medals = ['bg-amber-400 text-white', 'bg-slate-400 text-white', 'bg-orange-400 text-white'];
+      grid.innerHTML = favs.map((f, idx) => {
+        const inCart = workoutCart.some(c => Number(c.workoutId) === Number(f.workoutId));
+        return `
+          <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 hover:border-purple-300 transition">
+            <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="openDetail('${f.workoutId}')">
+              <div class="relative shrink-0">
+                <img src="${escapeHtml(FlexUI.resolveAssetUrl(f.thumbnail, 'assets/images/exercises/bench-press.jpg'))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                  class="w-12 h-12 rounded-xl object-cover border border-slate-200" alt="${escapeHtml(f.name)}">
+                <span class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full ${medals[idx] || 'bg-slate-600 text-white'} text-[10px] font-black flex items-center justify-center shadow">#${idx + 1}</span>
+              </div>
+              <div class="min-w-0">
+                <div class="font-extrabold text-xs sm:text-sm text-slate-900 flex items-center gap-1.5 min-w-0">
+                  ${renderMuscleLogo(f.muscleGroup, { sizeClass: 'w-6 h-6' })}
+                  <span class="truncate">${escapeHtml(f.name)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px]">
+                  <span class="px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 font-bold">${escapeHtml(f.muscleGroup)}</span>
+                  <span class="text-slate-500 font-semibold">${f.sessionCount} lần</span>
+                </div>
+              </div>
+            </div>
+            <button type="button" onclick="addToWorkoutCart(${f.workoutId})"
+              class="shrink-0 px-2.5 py-2 rounded-xl text-[11px] font-extrabold transition ${inCart ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-900 hover:bg-emerald-600 text-white'}"
+              title="Chọn cho buổi tập hôm nay">
+              <i class="fas ${inCart ? 'fa-check' : 'fa-plus'}"></i>
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    // ==================== EXERCISE GRID ====================
     function renderWorkouts() {
       const workouts = FlexWorkout.filter({
         keyword: document.getElementById('f-keyword').value,
-        muscleGroup: document.getElementById('f-muscle').value,
+        muscleGroup: activeMuscle,
         goal: document.getElementById('f-goal').value,
         ageGroup: document.getElementById('f-age').value,
         difficulty: document.getElementById('f-diff').value
@@ -235,54 +478,699 @@
       grid.innerHTML = workouts.map(w => {
         const goals = Array.isArray(w.goals) ? w.goals : [];
         const loggedCount = Number(w.todayLoggedCount) || 0;
-        const loggedKcal = Number(w.todayLoggedKcal) || 0;
+        const inCart = workoutCart.some(c => Number(c.workoutId) === Number(w.id));
         return `
-          <div class="workout-card bg-white shadow-sm border ${loggedCount > 0 ? 'border-emerald-300 ring-1 ring-emerald-200' : 'border-gray-100'} flex flex-col justify-between" onclick="openDetail('${escapeHtml(w.id)}')">
+          <div class="workout-card bg-white shadow-sm border ${inCart ? 'border-emerald-400 ring-2 ring-emerald-100' : (loggedCount > 0 ? 'border-emerald-200' : 'border-slate-200/80')} flex flex-col justify-between" onclick="openDetail('${escapeHtml(w.id)}')">
             <div>
               <div class="card-img bg-slate-200">
-                ${w.thumbnail ? `<img src="${escapeHtml(w.thumbnail)}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-full object-cover">` : ''}
+                ${w.thumbnail ? `<img src="${escapeHtml(FlexUI.resolveAssetUrl(w.thumbnail))}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-full object-cover">` : ''}
                 <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
                   <span class="badge ${difficultyBadge(w.difficulty)}">${escapeHtml(w.difficulty || 'Trung bình')}</span>
-                  ${loggedCount > 0 ? `<span class="badge bg-emerald-600 text-white shadow"><i class="fas fa-check-circle mr-1"></i>Hôm nay đã ghi: ${loggedCount} lần (${loggedKcal} kcal)</span>` : ''}
+                  ${loggedCount > 0 ? `<span class="badge bg-emerald-600 text-white shadow"><i class="fas fa-check-circle mr-1"></i>Hôm nay: ${loggedCount} lần</span>` : ''}
                 </div>
-                <div class="absolute bottom-3 left-3 right-3 z-10">
-                  <h3 class="text-white font-bold text-sm drop-shadow-lg">${escapeHtml(w.name)}</h3>
+                <div class="absolute bottom-3 left-3 right-3 z-10 flex items-center gap-2">
+                  ${renderMuscleLogo(w.muscleGroup, { sizeClass: 'w-8 h-8', onDark: true })}
+                  <h3 class="text-white font-bold text-sm drop-shadow-lg leading-snug">${escapeHtml(w.name)}</h3>
                 </div>
               </div>
               <div class="p-4 pb-2">
-                <div class="flex flex-wrap gap-1.5 mb-2.5">
-                  <span class="badge bg-purple-100 text-purple-700">${escapeHtml(w.muscleGroup)}</span>
-                  <span class="badge bg-amber-100 text-amber-700">METs: ${escapeHtml(w.mets)}</span>
+                <div class="flex flex-wrap items-center gap-1.5 mb-2">
+                  <span class="inline-flex items-center gap-1 badge bg-purple-100 text-purple-700">${escapeHtml(w.muscleGroup)}</span>
                   ${w.isBodyweight ? '<span class="badge bg-cyan-100 text-cyan-700">Bodyweight</span>' : ''}
-                  <span class="badge bg-emerald-50 text-emerald-700"><i class="fas fa-person-running mr-1"></i>Baki 2D</span>
+                  <span class="badge bg-emerald-50 text-emerald-700"><i class="fas fa-person-running mr-1"></i>Mô phỏng 2D</span>
                 </div>
-                <p class="text-gray-500 text-xs line-clamp-2 mb-3">${escapeHtml(w.description)}</p>
+                <p class="text-slate-500 text-xs line-clamp-2 mb-3">${escapeHtml(w.description)}</p>
               </div>
             </div>
-            <div class="px-4 pb-4 pt-2 border-t border-gray-50 flex items-center justify-between gap-2">
+            <div class="px-4 pb-4 pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
               <div class="flex gap-1 overflow-hidden">
                 ${goals.slice(0, 2).map(g => `<span class="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">${escapeHtml(g)}</span>`).join('')}
               </div>
-              <button type="button" onclick="event.stopPropagation(); openLogForm('${escapeHtml(w.id)}')"
-                class="shrink-0 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition shadow-sm">
-                <i class="fas fa-plus mr-1"></i>Ghi vào Nhật ký
+              <button type="button" onclick="event.stopPropagation(); ${inCart ? 'openWorkoutCartModal()' : `addToWorkoutCart(${Number(w.id)})`}"
+                class="shrink-0 px-3 py-2 rounded-xl text-xs font-extrabold transition shadow-sm ${inCart ? 'bg-emerald-100 text-emerald-800 border border-emerald-300 hover:bg-emerald-200' : 'bg-emerald-600 hover:bg-emerald-700 text-white'}">
+                ${inCart ? '<i class="fas fa-check mr-1"></i>Trong buổi hôm nay' : '<i class="fas fa-plus mr-1"></i>Thêm vào buổi hôm nay'}
               </button>
             </div>
           </div>`;
       }).join('');
     }
 
-    function clearFilters() {
-      document.getElementById('f-keyword').value = '';
-      document.getElementById('f-muscle').value = 'all';
-      document.getElementById('f-goal').value = 'all';
-      document.getElementById('f-age').value = 'all';
-      document.getElementById('f-diff').value = 'all';
-      syncMusclePills();
-      renderWorkouts();
+    // ==================== WORKOUT SESSION CART ("GIỎ HÀNG BUỔI TẬP") ====================
+    function calcCartItemKcal(item) {
+      const bw = currentUserBio ? parseFloat(currentUserBio.weight) : 68;
+      return FlexWorkout.calcDynamicCalories({
+        mets: item.mets || 5.5,
+        bodyWeightKg: bw,
+        durationMin: item.durationMin || 15,
+        sets: item.sets || 3,
+        reps: item.reps || 10,
+        weightKg: item.weightKg || 0
+      }).caloriesBurned;
     }
 
-    // ===== Baki Hanma Motion Review Helpers (Preserved 100%) =====
+    function addToWorkoutCart(workoutId) {
+      const w = FlexWorkout.getById(workoutId);
+      if (!w) return;
+      const existing = workoutCart.find(c => Number(c.workoutId) === Number(w.id));
+      if (existing) {
+        openWorkoutCartModal();
+        return;
+      }
+      workoutCart.push({
+        workoutId: Number(w.id),
+        name: w.name,
+        muscleGroup: w.muscleGroup,
+        thumbnail: w.thumbnail,
+        mets: Number(w.mets) || 5.5,
+        isBodyweight: !!w.isBodyweight,
+        sets: 4,
+        reps: 10,
+        weightKg: w.isBodyweight ? 0 : 20,
+        durationMin: 15,
+        notes: ''
+      });
+      saveCartToStorage();
+      updateCartBadges();
+      renderWorkouts();
+      renderTop3Favorites();
+      FlexUI.toast(`Đã chọn "${w.name}" vào danh sách buổi tập hôm nay (${workoutCart.length} bài)!`, 'success', 2600);
+    }
+
+    function removeFromWorkoutCart(idx) {
+      workoutCart.splice(idx, 1);
+      saveCartToStorage();
+      updateCartBadges();
+      renderWorkouts();
+      renderTop3Favorites();
+      renderWorkoutCartModal();
+    }
+
+    function clearWorkoutCart() {
+      workoutCart = [];
+      cartSessionName = '';
+      saveCartToStorage();
+      updateCartBadges();
+      renderWorkouts();
+      renderTop3Favorites();
+      renderWorkoutCartModal();
+    }
+
+    function renderInlineTodayWorkoutList() {
+      const panel = document.getElementById('today-session-inline-panel');
+      if (!panel) return;
+      if (!workoutCart.length) {
+        panel.classList.add('hidden');
+        panel.innerHTML = '';
+        return;
+      }
+      panel.classList.remove('hidden');
+      const totalKcal = workoutCart.reduce((s, it) => s + calcCartItemKcal(it), 0);
+      const totalMin = workoutCart.reduce((s, it) => s + (Number(it.durationMin) || 0), 0);
+      panel.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800">
+              <i class="fas fa-dumbbell text-emerald-600"></i>
+              <span>Buổi tập hôm nay (${workoutCart.length} bài đã chọn)</span>
+            </div>
+            <p class="text-xs text-slate-600 mt-0.5">Ước tính tổng thời gian <strong>${Math.round(totalMin)} phút</strong> · Đốt khoảng <strong class="text-amber-600">${FlexUI.formatNumber(totalKcal)} kcal</strong>. Bạn có thể chọn thêm bài bên dưới hoặc xem lại rồi bấm ghi nhận.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openWorkoutCartModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 border border-emerald-300 text-emerald-800 text-xs font-extrabold transition">
+              <i class="fas fa-sliders mr-1"></i>Xem lại &amp; Chỉnh Set/Tạ
+            </button>
+            <button type="button" onclick="quickLogSelectedSession(this)"
+              class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+              <i class="fas fa-check-circle mr-1"></i>Ghi nhận buổi tập hôm nay
+            </button>
+          </div>
+        </div>
+        <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+          ${workoutCart.map((it, idx) => `
+            <div class="flex items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-emerald-200/80 shadow-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
+                <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                  class="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-100" alt="${escapeHtml(it.name)}">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(it.name)}</div>
+                  <div class="text-[11px] text-slate-500">${it.sets}×${it.reps}${it.weightKg > 0 ? ` · ${it.weightKg}kg` : ''} · ${it.durationMin}p</div>
+                </div>
+              </div>
+              <button type="button" onclick="removeFromWorkoutCart(${idx})" aria-label="Bỏ bài này" title="Bỏ bài này khỏi danh sách hôm nay"
+                class="w-8 h-8 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 flex items-center justify-center shrink-0">
+                <i class="fas fa-times text-xs"></i>
+              </button>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    async function quickLogSelectedSession(btn) {
+      if (!workoutCart.length) return;
+      const sessionName = (cartSessionName || suggestSessionName()).trim();
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexWorkout.logWorkoutSessionToApi({
+          sessionName,
+          items: workoutCart,
+          date: activeTrackDate || FlexAPI.getTodayStr()
+        });
+        if (!res.ok) { FlexUI.toast(res.error, 'error', 5000); return; }
+        FlexUI.toast(res.message, 'success', 4500);
+        workoutCart = [];
+        cartSessionName = '';
+        saveCartToStorage();
+        updateCartBadges();
+        await refreshWorkoutsFromServer();
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang ghi nhận...');
+    }
+
+    function updateCartBadges() {
+      const count = workoutCart.length;
+      const totalKcal = workoutCart.reduce((s, it) => s + calcCartItemKcal(it), 0);
+      const headerBadge = document.getElementById('header-cart-badge');
+      const fab = document.getElementById('wk-cart-fab');
+      if (headerBadge) headerBadge.textContent = count;
+      if (fab) {
+        fab.classList.toggle('hidden', count === 0);
+        document.getElementById('fab-cart-count').textContent = count;
+        document.getElementById('fab-cart-summary').textContent = `${count} bài · Calo tiêu hao: ${FlexUI.formatNumber(totalKcal)} kcal`;
+      }
+      renderInlineTodayWorkoutList();
+    }
+
+    function suggestSessionName() {
+      const muscles = [...new Set(workoutCart.map(x => x.muscleGroup))].slice(0, 3);
+      return muscles.length ? ('Buổi tập ' + muscles.join(' · ')) : 'Buổi tập hôm nay';
+    }
+
+    function openWorkoutCartModal() {
+      if (!cartSessionName && workoutCart.length) {
+        cartSessionName = suggestSessionName();
+      }
+      renderWorkoutCartModal();
+      document.getElementById('wk-cart-modal').classList.remove('hidden');
+    }
+
+    function closeWorkoutCartModal() {
+      document.getElementById('wk-cart-modal').classList.add('hidden');
+    }
+
+    function updateCartField(idx, field, val) {
+      const item = workoutCart[idx];
+      if (!item) return;
+      const num = parseFloat(val);
+      if (field === 'sets') item.sets = Math.max(1, Math.min(50, Math.round(num || 1)));
+      if (field === 'reps') item.reps = Math.max(1, Math.min(500, Math.round(num || 1)));
+      if (field === 'weightKg') item.weightKg = Math.max(0, Math.min(500, Math.round((num || 0) * 10) / 10));
+      if (field === 'durationMin') item.durationMin = Math.max(1, Math.min(480, Math.round(num || 1)));
+      saveCartToStorage();
+      updateCartBadges();
+
+      // Update single item kcal & total cleanly without losing input focus
+      const itemKcalEl = document.getElementById(`cart-item-kcal-${idx}`);
+      if (itemKcalEl) itemKcalEl.textContent = `Calo tiêu hao: ${FlexUI.formatNumber(calcCartItemKcal(item))} kcal`;
+      const totKcal = workoutCart.reduce((s, it) => s + calcCartItemKcal(it), 0);
+      const totMin = workoutCart.reduce((s, it) => s + (Number(it.durationMin) || 0), 0);
+      const totKcalEl = document.getElementById('cart-total-kcal');
+      const totMinEl = document.getElementById('cart-total-min');
+      if (totKcalEl) totKcalEl.textContent = FlexUI.formatNumber(totKcal) + ' kcal';
+      if (totMinEl) totMinEl.textContent = `${workoutCart.length} bài · ${Math.round(totMin)} phút`;
+    }
+
+    function stepCartField(idx, field, delta, minVal) {
+      const item = workoutCart[idx];
+      if (!item) return;
+      const next = Math.max(minVal, Math.round(((Number(item[field]) || 0) + delta) * 10) / 10);
+      const inp = document.getElementById(`cart-${field}-${idx}`);
+      if (inp) inp.value = next;
+      updateCartField(idx, field, next);
+    }
+
+    function renderWorkoutCartModal() {
+      const box = document.getElementById('wk-cart-content');
+      if (!workoutCart.length) {
+        box.innerHTML = `
+          <div class="rounded-2xl border border-dashed border-slate-300 p-10 text-center space-y-3">
+            <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto">
+              <i class="fas fa-clipboard-list"></i>
+            </div>
+            <h3 class="font-extrabold text-slate-700">Chưa chọn bài tập nào cho hôm nay</h3>
+            <p class="text-xs text-slate-500 max-w-xs mx-auto">Hãy duyệt danh sách bài tập và bấm <strong>"+ Chọn cho hôm nay"</strong> ở các bài bạn định tập trong buổi này.</p>
+            <button type="button" onclick="closeWorkoutCartModal()" class="btn-primary text-xs px-5 py-2.5">Chọn bài tập ngay</button>
+          </div>`;
+        return;
+      }
+
+      const totKcal = workoutCart.reduce((s, it) => s + calcCartItemKcal(it), 0);
+      const totMin = workoutCart.reduce((s, it) => s + (Number(it.durationMin) || 0), 0);
+      const sessName = cartSessionName || suggestSessionName();
+
+      box.innerHTML = `
+        <form onsubmit="submitWorkoutCartSession(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Tên buổi tập</label>
+            <input type="text" id="cart-session-name" value="${escapeHtml(sessName)}" oninput="cartSessionName = this.value"
+              class="form-input text-sm font-bold" placeholder="VD: Buổi tập Ngực – Vai" required>
+          </div>
+
+          <!-- Clean List of Exercises in Cart (ZERO Dev Metrics!) -->
+          <div class="space-y-3">
+            ${workoutCart.map((it, idx) => {
+              const kcal = calcCartItemKcal(it);
+              return `
+                <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail, 'assets/images/exercises/bench-press.jpg'))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                        class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="">
+                      <div class="min-w-0 flex-1">
+                        <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(it.name)}</div>
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                          <span class="badge bg-purple-100 text-purple-700 text-[10px]">${escapeHtml(it.muscleGroup)}</span>
+                          <span id="cart-item-kcal-${idx}" class="text-xs font-extrabold text-amber-600">Calo tiêu hao: ${FlexUI.formatNumber(kcal)} kcal</span>
+                        </div>
+                      </div>
+                    </div>
+                    <button type="button" onclick="removeFromWorkoutCart(${idx})" class="w-9 h-9 rounded-lg bg-white hover:bg-red-50 text-red-500 border border-slate-200 flex items-center justify-center shrink-0" title="Bỏ khỏi buổi tập" aria-label="Bỏ khỏi buổi tập">
+                      <i class="fas fa-trash text-xs"></i>
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+                    <div class="min-w-0">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Số Set</label>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepCartField(${idx}, 'sets', -1, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">−</button>
+                        <input type="number" id="cart-sets-${idx}" value="${it.sets}" min="1" max="50" oninput="updateCartField(${idx}, 'sets', this.value)" class="form-input text-center text-xs font-extrabold py-2 px-1 w-12 flex-1 min-w-0 bg-white">
+                        <button type="button" onclick="stepCartField(${idx}, 'sets', 1, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Số Rep</label>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepCartField(${idx}, 'reps', -1, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">−</button>
+                        <input type="number" id="cart-reps-${idx}" value="${it.reps}" min="1" max="500" oninput="updateCartField(${idx}, 'reps', this.value)" class="form-input text-center text-xs font-extrabold py-2 px-1 w-12 flex-1 min-w-0 bg-white">
+                        <button type="button" onclick="stepCartField(${idx}, 'reps', 1, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Mức tạ (kg)</label>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepCartField(${idx}, 'weightKg', -2.5, 0)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">−</button>
+                        <input type="number" id="cart-weightKg-${idx}" value="${it.weightKg}" min="0" max="500" step="0.5" oninput="updateCartField(${idx}, 'weightKg', this.value)" class="form-input text-center text-xs font-extrabold py-2 px-1 w-12 flex-1 min-w-0 bg-white">
+                        <button type="button" onclick="stepCartField(${idx}, 'weightKg', 2.5, 0)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                      </div>
+                    </div>
+                    <div class="min-w-0">
+                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Thời lượng (phút)</label>
+                      <div class="flex items-center gap-1.5">
+                        <button type="button" onclick="stepCartField(${idx}, 'durationMin', -5, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">−</button>
+                        <input type="number" id="cart-durationMin-${idx}" value="${it.durationMin}" min="1" max="480" oninput="updateCartField(${idx}, 'durationMin', this.value)" class="form-input text-center text-xs font-extrabold py-2 px-1 w-12 flex-1 min-w-0 bg-white">
+                        <button type="button" onclick="stepCartField(${idx}, 'durationMin', 5, 1)" class="w-9 h-9 shrink-0 rounded-lg bg-white border border-slate-200 font-bold hover:bg-slate-100">+</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+
+          <!-- Clean Session Total Summary (ONLY what end-users need!) -->
+          <div class="rounded-2xl bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 p-4 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-amber-800 uppercase">Calo tiêu hao</div>
+              <div id="cart-total-min" class="text-xs text-slate-600 mt-0.5">${workoutCart.length} bài · ${Math.round(totMin)} phút</div>
+            </div>
+            <div id="cart-total-kcal" class="text-2xl sm:text-3xl font-black text-amber-600">${FlexUI.formatNumber(totKcal)} kcal</div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <button type="button" onclick="clearWorkoutCart()" class="px-3.5 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">
+              <i class="fas fa-trash-can mr-1"></i>Xóa danh sách
+            </button>
+            <div class="flex gap-2">
+              <button type="button" onclick="closeWorkoutCartModal()" class="btn-outline text-xs sm:text-sm">+ Chọn thêm bài</button>
+              <button type="submit" id="cart-submit-btn" class="btn-primary text-xs sm:text-sm px-5 py-3">
+                <i class="fas fa-check-circle"></i> Ghi nhận buổi tập hôm nay
+              </button>
+            </div>
+          </div>
+        </form>`;
+    }
+
+    async function submitWorkoutCartSession(e) {
+      e.preventDefault();
+      if (!workoutCart.length) return;
+      const sessionName = (document.getElementById('cart-session-name')?.value || suggestSessionName()).trim();
+
+      const btn = document.getElementById('cart-submit-btn');
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexWorkout.logWorkoutSessionToApi({
+          sessionName,
+          items: workoutCart,
+          date: activeTrackDate || FlexAPI.getTodayStr()
+        });
+        if (!res.ok) { FlexUI.toast(res.error, 'error', 5000); return; }
+
+        FlexUI.toast(res.message, 'success', 4500);
+        workoutCart = [];
+        cartSessionName = '';
+        saveCartToStorage();
+        closeWorkoutCartModal();
+        await refreshWorkoutsFromServer();
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu buổi tập...');
+    }
+
+    // ==================== COACH WORKOUT PLANS + ANTI-CHEAT ACTIVE SESSION TIMER ====================
+    async function loadCoachWorkoutPlans() {
+      const res = await FlexAPI.get('/workout_plans.php?date=' + encodeURIComponent(activeTrackDate || FlexAPI.getTodayStr()));
+      if (!res.ok) return;
+      coachPlanState = res;
+
+      document.getElementById('active-timer-dot')?.classList.toggle('hidden', !res.activeSession);
+      if (res.activeSession) {
+        const plan = (res.plans || []).find(p => p.id === res.activeSession.planId);
+        if (plan && !activePlanActualItems.length) {
+          activePlanActualItems = plan.items.map(it => ({ ...it, done: false }));
+        }
+        startLocalTimerTick();
+      } else {
+        stopLocalTimerTick();
+        activePlanActualItems = [];
+        activeCheckinDataUrl = null;
+      }
+      renderActiveTimerBox();
+      renderCoachWorkoutPlansGrid();
+    }
+
+    function formatMMSS(totalSec) {
+      const s = Math.max(0, Math.floor(totalSec));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+    }
+
+    function startLocalTimerTick() {
+      stopLocalTimerTick();
+      activeTimerInterval = setInterval(() => {
+        const sess = coachPlanState.activeSession;
+        if (!sess) { stopLocalTimerTick(); return; }
+        sess.elapsedSec = (Number(sess.elapsedSec) || 0) + 1;
+        sess.remainingSec = Math.max(0, (Number(sess.minDurationSec) || 60) - sess.elapsedSec);
+        updateLiveTimerDOM();
+      }, 1000);
+    }
+
+    function stopLocalTimerTick() {
+      if (activeTimerInterval) { clearInterval(activeTimerInterval); activeTimerInterval = null; }
+    }
+
+    function updateLiveTimerDOM() {
+      const sess = coachPlanState.activeSession;
+      if (!sess) return;
+      const elapsed = Number(sess.elapsedSec) || 0;
+      const minSec = Number(sess.minDurationSec) || 60;
+      const rem = Math.max(0, minSec - elapsed);
+      const pct = Math.min(100, Math.round((elapsed / Math.max(1, minSec)) * 100));
+
+      const clockEl = document.getElementById('at-clock');
+      const barEl = document.getElementById('at-bar');
+      const statusEl = document.getElementById('at-status-text');
+      const doneBtn = document.getElementById('at-complete-btn');
+
+      if (clockEl) clockEl.textContent = formatMMSS(elapsed);
+      if (barEl) barEl.style.width = pct + '%';
+
+      if (rem > 0) {
+        if (statusEl) statusEl.textContent = `Cần tập thêm ${formatMMSS(rem)} nữa để đạt thời lượng tối thiểu`;
+        if (doneBtn) {
+          doneBtn.disabled = true;
+          doneBtn.className = 'flex-1 py-3.5 px-5 rounded-2xl bg-slate-200 text-slate-500 text-sm font-extrabold cursor-not-allowed';
+          doneBtn.innerHTML = `<i class="fas fa-lock mr-1.5"></i>Chờ đủ thời lượng thật (${formatMMSS(rem)})`;
+        }
+      } else {
+        if (statusEl) statusEl.innerHTML = '<span class="text-emerald-300 font-bold"><i class="fas fa-circle-check mr-1"></i>Đã đủ thời lượng tập thực tế — Bạn có thể hoàn tất buổi tập!</span>';
+        if (doneBtn && doneBtn.disabled) {
+          doneBtn.disabled = false;
+          doneBtn.className = 'flex-1 py-3.5 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition';
+          doneBtn.innerHTML = '<i class="fas fa-flag-checkered mr-1.5"></i>Hoàn tất &amp; Lưu giáo án vào Nhật ký';
+        }
+      }
+    }
+
+    function renderActiveTimerBox() {
+      const box = document.getElementById('active-timer-box');
+      const sess = coachPlanState.activeSession;
+      if (!sess) { box.innerHTML = ''; return; }
+      const plan = (coachPlanState.plans || []).find(p => p.id === sess.planId);
+      if (!plan) { box.innerHTML = ''; return; }
+
+      const totKcal = activePlanActualItems.reduce((s, it) => s + calcCartItemKcal(it), 0);
+
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl border-2 border-indigo-400 shadow-lg overflow-hidden">
+          <!-- Live Server-Synced Stopwatch Banner -->
+          <div class="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-5 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <span class="badge bg-emerald-500 text-white mb-1.5"><i class="fas fa-stopwatch fa-spin mr-1"></i>Đang bấm giờ tập thật</span>
+                <h2 class="text-xl font-extrabold">${escapeHtml(plan.name)}</h2>
+                <p id="at-status-text" class="text-xs text-amber-200 mt-1"></p>
+              </div>
+              <div class="text-center bg-white/10 border border-white/15 rounded-2xl px-6 py-3 shrink-0">
+                <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-bold">Thời gian đang tập</div>
+                <div id="at-clock" class="text-3xl font-black font-mono tracking-wider text-emerald-300">${formatMMSS(sess.elapsedSec)}</div>
+                <div class="text-[10px] text-slate-300">Tối thiểu: ${formatMMSS(sess.minDurationSec)}</div>
+              </div>
+            </div>
+            <div class="mt-4 h-2.5 rounded-full bg-white/15 overflow-hidden">
+              <div id="at-bar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-500" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Exercise Checklist & Optional Check-in Proof -->
+          <div class="p-5 space-y-4">
+            <div class="space-y-2.5">
+              ${activePlanActualItems.map((it, idx) => `
+                <div class="rounded-2xl border ${it.done ? 'border-emerald-300 bg-emerald-50/40' : 'border-slate-200 bg-slate-50/60'} p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <label class="flex items-center gap-3 cursor-pointer min-w-0">
+                    <input type="checkbox" ${it.done ? 'checked' : ''} onchange="activePlanActualItems[${idx}].done = this.checked; renderActiveTimerBox();"
+                      class="w-5 h-5 rounded accent-emerald-600 shrink-0">
+                    <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="">
+                    <div class="min-w-0">
+                      <div class="font-extrabold text-sm ${it.done ? 'line-through text-emerald-800' : 'text-slate-900'} truncate">${escapeHtml(it.name)}</div>
+                      <div class="text-xs text-slate-500">${escapeHtml(it.muscleGroup)} · ${it.sets} set × ${it.reps} rep ${it.weightKg > 0 ? `· ${it.weightKg} kg` : '· Bodyweight'} · ${it.durationMin}p</div>
+                    </div>
+                  </label>
+                  <span class="text-xs font-extrabold text-amber-600 shrink-0">Calo tiêu hao: ${FlexUI.formatNumber(calcCartItemKcal(it))} kcal</span>
+                </div>`).join('')}
+            </div>
+
+            <!-- Optional Check-in Photo Proof for Coach Review -->
+            <div class="rounded-2xl bg-indigo-50/60 border border-indigo-200 p-4 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-indigo-900"><i class="fas fa-camera text-indigo-600 mr-1"></i>Check-in minh chứng buổi tập (Tùy chọn)</div>
+                  <div class="text-[11px] text-indigo-700">Chụp ảnh phòng gym / đồng hồ tập để gửi tới Coach kiểm duyệt tiến độ thật.</div>
+                </div>
+                <label for="at-checkin-file" class="px-3.5 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-300 text-indigo-800 text-xs font-extrabold cursor-pointer">
+                  <i class="fas fa-upload mr-1"></i>${activeCheckinDataUrl ? 'Đổi ảnh check-in' : 'Chụp / Tải ảnh check-in'}
+                  <input type="file" id="at-checkin-file" accept="image/*" capture="environment" class="hidden" onchange="onCheckinPhotoSelected(this)">
+                </label>
+              </div>
+              ${activeCheckinDataUrl ? `
+                <div class="flex items-center gap-3 bg-white rounded-xl p-2 border border-indigo-200">
+                  <img src="${activeCheckinDataUrl}" class="w-14 h-14 rounded-lg object-cover border" alt="Check-in">
+                  <span class="text-xs font-bold text-emerald-700"><i class="fas fa-check-circle mr-1"></i>Đã đính kèm ảnh minh chứng gửi Coach!</span>
+                  <button type="button" onclick="activeCheckinDataUrl = null; renderActiveTimerBox();" class="ml-auto text-xs text-red-500 font-bold px-2">Xóa</button>
+                </div>` : ''}
+            </div>
+
+            <div class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-800">Calo tiêu hao toàn giáo án</span>
+              <span class="text-xl font-black text-amber-600">${FlexUI.formatNumber(totKcal)} kcal</span>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button type="button" onclick="cancelActiveCoachSession(this)" class="px-4 py-3.5 rounded-2xl bg-red-50 hover:bg-red-100 text-red-600 text-xs sm:text-sm font-extrabold">
+                <i class="fas fa-stop mr-1"></i>Hủy buổi tập
+              </button>
+              <button type="button" id="at-complete-btn" onclick="completeActiveCoachSession(this)" disabled
+                class="flex-1 py-3.5 px-5 rounded-2xl bg-slate-200 text-slate-500 text-sm font-extrabold cursor-not-allowed">
+                <i class="fas fa-lock mr-1.5"></i>Đang kiểm tra thời lượng...
+              </button>
+            </div>
+          </div>
+        </div>`;
+
+      updateLiveTimerDOM();
+    }
+
+    function onCheckinPhotoSelected(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        FlexUI.toast('Vui lòng chọn tệp ảnh JPG, PNG hoặc WebP.', 'error');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById('wk-compress-canvas');
+          let w = img.naturalWidth || 800, h = img.naturalHeight || 600;
+          const maxD = 1024;
+          if (w > maxD || h > maxD) {
+            const sc = maxD / Math.max(w, h);
+            w = Math.round(w * sc); h = Math.round(h * sc);
+          }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          activeCheckinDataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          renderActiveTimerBox();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderCoachWorkoutPlansGrid() {
+      const grid = document.getElementById('coach-wk-plans-grid');
+      const plans = coachPlanState.plans || [];
+      const runningId = coachPlanState.activeSession?.planId || null;
+
+      if (!plans.length) {
+        grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400">Chưa có giáo án tập nào từ Coach.</div>';
+        return;
+      }
+
+      grid.innerHTML = plans.map(p => {
+        const g = GOAL_BADGES[p.goalType] || GOAL_BADGES.DuyTri;
+        const isRunning = runningId === p.id;
+        return `
+          <div class="rounded-2xl border ${isRunning ? 'border-indigo-400 ring-2 ring-indigo-100 bg-indigo-50/20' : (p.completedToday ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200 bg-white')} p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="badge ${g.cls}">${g.label}</span>
+                  <span class="badge ${difficultyBadge(p.difficulty)}">${escapeHtml(p.difficulty)}</span>
+                  <span class="badge bg-slate-100 text-slate-700"><i class="fas fa-stopwatch mr-1"></i>Tối thiểu ${p.minDurationMin}p</span>
+                </div>
+                <span class="text-sm font-black text-amber-600">Calo tiêu hao: ~${FlexUI.formatNumber(p.estimatedCalories)} kcal</span>
+              </div>
+
+              <div>
+                <h3 class="font-extrabold text-base text-slate-900">${escapeHtml(p.name)}</h3>
+                ${p.description ? `<p class="text-xs text-slate-500 mt-0.5">${escapeHtml(p.description)}</p>` : ''}
+              </div>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold">
+                <div class="flex flex-wrap gap-1">
+                  ${(p.muscles || []).map(m => `<span class="px-2 py-0.5 rounded-md bg-purple-50 text-purple-700">${escapeHtml(m)}</span>`).join('')}
+                </div>
+                <button type="button" onclick="FlexUI.openCoachProfileModal(${p.coachId})" title="Xem ảnh Physique, Chứng chỉ &amp; Kèm 1-1 của Coach"
+                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 font-extrabold transition">
+                  <i class="fas fa-id-card-clip"></i>Coach ${escapeHtml(p.coachName)} (${p.coachReputation}đ) · Xem hồ sơ
+                </button>
+              </div>
+
+              <div class="space-y-2">
+                ${(p.items || []).map(it => `
+                  <div class="flex items-center gap-2.5 bg-slate-50 rounded-xl p-2 border border-slate-100">
+                    <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="this.style.display='none'" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" alt="">
+                    ${renderMuscleLogo(it.muscleGroup, { sizeClass: 'w-7 h-7' })}
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(it.name)}</div>
+                      <div class="text-[11px] text-slate-500">${escapeHtml(it.muscleGroup || '')} · ${it.sets} set × ${it.reps} rep ${it.weightKg > 0 ? `· ${it.weightKg}kg` : '· Bodyweight'} · ${it.durationMin}p</div>
+                    </div>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              ${isRunning ? `
+                <div class="w-full py-2.5 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold text-center">
+                  <i class="fas fa-stopwatch fa-spin mr-1"></i>Đang bấm giờ phiên tập này ở khung trên
+                </div>` : p.completedToday ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 py-2 px-3 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+                  <span><i class="fas fa-check-circle mr-1"></i>Đã hoàn thành hôm nay</span>
+                  <button type="button" onclick="openRateCoachWkPlan(${p.id})" class="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-extrabold shadow-xs">
+                    <i class="fas fa-star mr-1"></i>Đánh giá Coach (5★ +Uy tín)
+                  </button>
+                </div>` : `
+                <button type="button" onclick="startCoachWorkoutPlan(${p.id}, this)"
+                  class="w-full py-3 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white text-xs sm:text-sm font-extrabold transition shadow-sm">
+                  <i class="fas fa-play mr-1.5 text-emerald-400"></i>Tập theo giáo án này
+                </button>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openRateCoachWkPlan(planId) {
+      const p = (coachPlanState.plans || []).find(x => x.id === Number(planId));
+      if (!p) return;
+      FlexUI.openRateCoachPlanModal({
+        coachId: p.coachId,
+        coachName: 'Coach ' + p.coachName,
+        planType: 'workout',
+        planId: p.id,
+        planName: p.name,
+        onRated: () => loadCoachWorkoutPlans()
+      });
+    }
+
+    async function startCoachWorkoutPlan(planId, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/workout_plans.php?action=start_session', {
+          planId,
+          date: activeTrackDate || FlexAPI.getTodayStr()
+        });
+        if (!res.ok) { FlexUI.toast(res.error, 'error', 5500); return; }
+        FlexUI.toast(res.message, 'success', 4000);
+        activePlanActualItems = [];
+        activeCheckinDataUrl = null;
+        await loadCoachWorkoutPlans();
+        document.getElementById('active-timer-box')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+
+    async function cancelActiveCoachSession(btn) {
+      const ok = await FlexUI.confirmModal({
+        title: 'Hủy phiên tập đang bấm giờ?',
+        message: 'Thời gian bấm giờ hiện tại sẽ bị đặt lại và không ghi vào Nhật ký.',
+        confirmText: 'Hủy buổi tập',
+        danger: true
+      });
+      if (!ok) return;
+      await FlexUI.withLock(btn, async () => {
+        await FlexAPI.post('/workout_plans.php?action=cancel_session', {});
+        FlexUI.toast('Đã hủy phiên tập.', 'info');
+        await loadCoachWorkoutPlans();
+      });
+    }
+
+    async function completeActiveCoachSession(btn) {
+      const sess = coachPlanState.activeSession;
+      if (!sess) return;
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/workout_plans.php?action=complete_session', {
+          planId: sess.planId,
+          sessionToken: sess.token,
+          date: activeTrackDate || FlexAPI.getTodayStr(),
+          items: activePlanActualItems,
+          checkinImageBase64: activeCheckinDataUrl || ''
+        });
+        if (!res.ok) {
+          FlexUI.toast(res.error, 'error', 5500);
+          return;
+        }
+        FlexUI.toast(res.message, 'success', 5500);
+        await Promise.all([loadCoachWorkoutPlans(), refreshWorkoutsFromServer()]);
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang xác thực &amp; lưu giáo án...');
+    }
+
+    // ==================== BAKI HANMA 2D MOTION REVIEW (PRESERVED 100%) ====================
     function getMotionSpec(w) {
       const special = FlexData.resolveMotion ? FlexData.resolveMotion(w) : null;
       const preset = special || (FlexData.MOTION_PRESETS && FlexData.MOTION_PRESETS[w.muscleGroup]) || {
@@ -297,7 +1185,7 @@
         stance: preset.stance,
         phases: preset.phases,
         cycleMs: preset.cycleMs || null,
-        focusNote: review.focusNote || `Baki Hanma minh họa chuyển động ${w.name} đúng trục cơ và nhịp thở.`,
+        focusNote: review.focusNote || `Minh họa chuyển động ${w.name} đúng trục cơ và nhịp thở.`,
         tempo: review.tempo || 'Kiểm soát nhịp nhàng – không giật cục',
         commonMistake: review.commonMistake || w.tips || 'Giữ form chuẩn trước khi tăng mức tạ.'
       };
@@ -327,10 +1215,10 @@
       if (BAKI_PHASED_MODES.includes(mode)) {
         const cycle = cycleMs || BAKI_DEFAULT_CYCLE[mode];
         const body = mode === 'highknees' ? bakiStandingSideRig(mode, cycle) : mode === 'pullup' ? bakiPullupRig(mode, cycle) : bakiLyingSideRig(mode, cycle);
-        return `<svg viewBox="${BAKI_VIEWBOX[mode] || '0 0 220 210'}" class="w-44 h-44 mx-auto select-none">${BAKI_PHASED_DEFS}${body}</svg>`;
+        return `<svg viewBox="${BAKI_VIEWBOX[mode] || '0 0 220 210'}" class="w-full max-w-[11rem] h-auto max-h-[42vh] sm:max-h-[50vh] mx-auto select-none">${BAKI_PHASED_DEFS}${body}</svg>`;
       }
       const safeMode = ['squat', 'press', 'pull', 'curl', 'core', 'calf', 'dynamic'].includes(mode) ? mode : 'dynamic';
-      return `<svg viewBox="0 0 220 210" class="w-44 h-44 mx-auto select-none">${BAKI_PHASED_DEFS}<ellipse id="baki-aura" cx="110" cy="186" rx="58" ry="12" fill="rgba(16,185,129,0.28)" class="baki-aura"/><line x1="25" y1="188" x2="195" y2="188" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4"/><g id="baki-rig" class="baki-rig baki-motion-${safeMode}"><path d="M96 122 L82 155 L74 185" stroke="url(#bakiSkin)" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M124 122 L138 155 L146 185" stroke="url(#bakiSkin)" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M88 112 L132 112 L138 144 L114 140 L110 126 L106 140 L82 144 Z" fill="url(#bakiPants)"/><path d="M74 64 L146 64 L132 114 L88 114 Z" fill="url(#bakiSkin)"/><path d="M74 68 L52 96 L64 118" stroke="url(#bakiSkin)" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M146 68 L168 96 L156 118" stroke="url(#bakiSkin)" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="110" cy="44" r="16" fill="url(#bakiSkin)"/><path d="M92 40 L88 26 L100 32 L106 18 L113 31 L122 20 L124 33 L134 27 L128 41 Q110 34 92 40 Z" fill="#111827"/></g></svg>`;
+      return `<svg viewBox="0 0 220 210" class="w-full max-w-[11rem] h-auto max-h-[42vh] sm:max-h-[50vh] mx-auto select-none">${BAKI_PHASED_DEFS}<ellipse id="baki-aura" cx="110" cy="186" rx="58" ry="12" fill="rgba(16,185,129,0.28)" class="baki-aura"/><line x1="25" y1="188" x2="195" y2="188" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="4 4"/><g id="baki-rig" class="baki-rig baki-motion-${safeMode}"><path d="M96 122 L82 155 L74 185" stroke="url(#bakiSkin)" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M124 122 L138 155 L146 185" stroke="url(#bakiSkin)" stroke-width="13" stroke-linecap="round" fill="none"/><path d="M88 112 L132 112 L138 144 L114 140 L110 126 L106 140 L82 144 Z" fill="url(#bakiPants)"/><path d="M74 64 L146 64 L132 114 L88 114 Z" fill="url(#bakiSkin)"/><path d="M74 68 L52 96 L64 118" stroke="url(#bakiSkin)" stroke-width="11" stroke-linecap="round" fill="none"/><path d="M146 68 L168 96 L156 118" stroke="url(#bakiSkin)" stroke-width="11" stroke-linecap="round" fill="none"/><circle cx="110" cy="44" r="16" fill="url(#bakiSkin)"/><path d="M92 40 L88 26 L100 32 L106 18 L113 31 L122 20 L124 33 L134 27 L128 41 Q110 34 92 40 Z" fill="#111827"/></g></svg>`;
     }
     function bakiIsPhased() { return !!(bakiActiveMotion && BAKI_PHASED_MODES.includes(bakiActiveMotion.mode)); }
     function applyBakiMotionState() {
@@ -397,7 +1285,7 @@
       bakiSpeed = speed;
       document.querySelectorAll('[data-baki-speed]').forEach(btn => {
         const active = parseFloat(btn.getAttribute('data-baki-speed')) === speed;
-        btn.className = active ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white' : 'px-2.5 py-1 rounded-md text-xs font-semibold bg-gray-100 text-gray-600';
+        btn.className = active ? 'min-h-[2.25rem] px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600';
       });
       applyBakiMotionState();
       startBakiPhaseLoop(phases);
@@ -415,7 +1303,6 @@
       }
     }
 
-    // ===== Detail Modal =====
     function openDetail(id) {
       const w = FlexWorkout.getById(id);
       if (!w) return;
@@ -425,18 +1312,19 @@
       bakiSpeed = 1;
       bakiPhaseIndex = 0;
       const phasesJson = escapeHtml(JSON.stringify(motion.phases));
+      const inCart = workoutCart.some(c => Number(c.workoutId) === Number(w.id));
 
       document.getElementById('modal-body').innerHTML = `
-        <div class="relative h-52 bg-slate-200 rounded-t-xl overflow-hidden -mx-6 -mt-6 mb-5">
-          ${w.thumbnail ? `<img src="${escapeHtml(w.thumbnail)}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-52 object-cover">` : ''}
-          <button onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-black/80">
+        <div class="relative h-52 bg-slate-200 rounded-t-xl overflow-hidden modal-bleed -mt-[var(--fg-modal-pad)] mb-5">
+          ${w.thumbnail ? `<img src="${escapeHtml(FlexUI.resolveAssetUrl(w.thumbnail))}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-52 object-cover">` : ''}
+          <button type="button" aria-label="Đóng" onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-black/80">
             <i class="fas fa-times"></i>
           </button>
           <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
-            <div class="flex gap-2 mb-1">
+            <div class="flex flex-wrap gap-2 mb-1">
               <span class="badge ${difficultyBadge(w.difficulty)}">${escapeHtml(w.difficulty)}</span>
-              <span class="badge bg-white/20 text-white">METs: ${escapeHtml(w.mets)}</span>
-              ${w.todayLoggedCount > 0 ? `<span class="badge bg-emerald-500 text-white">Hôm nay đã ghi: ${w.todayLoggedCount} lần</span>` : ''}
+              <span class="badge bg-white/20 text-white">${escapeHtml(w.muscleGroup)}</span>
+              ${w.todayLoggedCount > 0 ? `<span class="badge bg-emerald-500 text-white">Hôm nay: ${w.todayLoggedCount} lần</span>` : ''}
             </div>
             <h2 class="text-white text-xl font-extrabold">${escapeHtml(w.name)}</h2>
           </div>
@@ -446,14 +1334,14 @@
           <div class="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/80 via-white to-amber-50/50 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
-                <span class="badge bg-emerald-600 text-white"><i class="fas fa-bolt mr-1"></i>Review Chuyển động 2D</span>
+                <span class="badge bg-emerald-600 text-white"><i class="fas fa-bolt mr-1"></i>Mô phỏng Kỹ thuật 2D</span>
                 <h4 class="text-sm font-extrabold text-gray-900 mt-1">${escapeHtml(motion.modelName)}</h4>
               </div>
-              <div class="flex items-center gap-1.5">
-                <button type="button" id="baki-play-btn" onclick="toggleBakiMotion()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Tạm dừng</button>
-                <button type="button" data-baki-speed="0.5" onclick='setBakiSpeed(0.5, ${phasesJson})' class="px-2 py-1 rounded-md text-xs font-semibold bg-gray-100">0.5x</button>
-                <button type="button" data-baki-speed="1" onclick='setBakiSpeed(1, ${phasesJson})' class="px-2 py-1 rounded-md text-xs font-bold bg-emerald-600 text-white">1x</button>
-                <button type="button" data-baki-speed="1.5" onclick='setBakiSpeed(1.5, ${phasesJson})' class="px-2 py-1 rounded-md text-xs font-semibold bg-gray-100">1.5x</button>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="baki-play-btn" onclick="toggleBakiMotion()" class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Tạm dừng</button>
+                <button type="button" data-baki-speed="0.5" onclick='setBakiSpeed(0.5, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">0.5x</button>
+                <button type="button" data-baki-speed="1" onclick='setBakiSpeed(1, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white">1x</button>
+                <button type="button" data-baki-speed="1.5" onclick='setBakiSpeed(1.5, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">1.5x</button>
               </div>
             </div>
             <div class="grid sm:grid-cols-12 gap-4 items-center">
@@ -480,13 +1368,12 @@
             </ol>
           </div>
 
-          <button onclick="closeModal(); openLogForm('${escapeHtml(w.id)}')" class="btn-primary w-full py-3.5 rounded-xl text-base justify-center">
-            <i class="fas fa-plus-circle"></i> Ghi vào Nhật ký hôm nay
+          <button onclick="closeModal(); ${inCart ? 'openWorkoutCartModal()' : `addToWorkoutCart(${Number(w.id)}); openWorkoutCartModal();`}" class="btn-primary w-full py-3.5 rounded-xl text-base justify-center">
+            <i class="fas ${inCart ? 'fa-clipboard-check' : 'fa-plus-circle'}"></i> ${inCart ? 'Xem danh sách bài tập hôm nay (đã chọn bài này)' : 'Chọn bài này cho buổi tập hôm nay'}
           </button>
         </div>`;
 
       document.getElementById('workout-modal').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
       applyBakiMotionState();
       startBakiPhaseLoop(motion.phases);
     }
@@ -495,200 +1382,6 @@
       if (e && e.target !== e.currentTarget) return;
       stopBakiPhaseLoop();
       document.getElementById('workout-modal').classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-
-    // ===== UPGRADED DYNAMIC WORKOUT LOG MODAL (Giai đoạn 2) =====
-    function stepInput(id, delta, min = 0) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const cur = parseFloat(el.value) || 0;
-      const next = Math.max(min, Math.round((cur + delta) * 10) / 10);
-      el.value = next;
-      recalcModalPreview();
-    }
-
-    function recalcModalPreview() {
-      if (!activeLogWorkout) return;
-      const bw = currentUserBio ? parseFloat(currentUserBio.weight) : 68;
-      const sets = parseInt(document.getElementById('log-sets')?.value, 10) || 1;
-      const reps = parseInt(document.getElementById('log-reps')?.value, 10) || 1;
-      const loadKg = parseFloat(document.getElementById('log-weight-kg')?.value) || 0;
-      const durationMin = parseFloat(document.getElementById('log-duration')?.value) || 1;
-
-      const r = FlexWorkout.calcDynamicCalories({
-        mets: activeLogWorkout.mets,
-        bodyWeightKg: bw,
-        durationMin,
-        sets,
-        reps,
-        weightKg: loadKg
-      });
-
-      document.getElementById('log-calo-preview').textContent = FlexUI.formatNumber(r.caloriesBurned) + ' kcal';
-      document.getElementById('log-volume-preview').textContent = r.mode === 'weighted'
-        ? `${FlexUI.formatNumber(r.totalVolumeKg)} kg (${sets}×${reps}×${loadKg}kg)`
-        : `Bodyweight · ${r.totalReps} reps (${sets}×${reps})`;
-      document.getElementById('log-factor-preview').textContent = `×${r.intensityFactor.toFixed(2)}`;
-      document.getElementById('log-calo-formula').innerHTML = r.mode === 'weighted'
-        ? `Base METs (${activeLogWorkout.mets} × ${bw}kg × ${durationMin}p/60 = <strong>${r.baseKcal}</strong>) × Cường độ Volume/Tạ (<strong>×${r.intensityFactor}</strong>) = <strong>${r.caloriesBurned} kcal</strong>`
-        : `Base METs (${activeLogWorkout.mets} × ${bw}kg × ${durationMin}p/60 = <strong>${r.baseKcal}</strong>) × Cường độ Bodyweight (${sets} set × ${reps} rep = <strong>×${r.intensityFactor}</strong>) = <strong>${r.caloriesBurned} kcal</strong>`;
-    }
-
-    function openLogForm(workoutId) {
-      if (!currentUser) {
-        FlexUI.toast('Vui lòng đăng nhập để ghi buổi tập vào Nhật ký hôm nay.', 'error');
-        setTimeout(() => window.location.href = 'login.html', 900);
-        return;
-      }
-      const w = FlexWorkout.getById(workoutId);
-      if (!w) return;
-      activeLogWorkout = w;
-      const defaultLoad = w.isBodyweight ? 0 : 20;
-
-      document.getElementById('log-modal-body').innerHTML = `
-        <div class="flex items-center justify-between mb-4">
-          <h2 class="text-lg font-extrabold text-gray-900 flex items-center gap-2">
-            <span class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center"><i class="fas fa-clipboard-check"></i></span>
-            Ghi vào Nhật ký hôm nay
-          </h2>
-          <button onclick="closeLogModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
-        </div>
-
-        <div class="bg-purple-50 rounded-xl p-3.5 mb-4 flex items-center gap-3">
-          <img src="${escapeHtml(w.thumbnail)}" onerror="this.style.display='none'" class="w-14 h-14 rounded-lg object-cover shrink-0" alt="">
-          <div class="min-w-0">
-            <h3 class="font-bold text-gray-900 text-sm truncate">${escapeHtml(w.name)}</h3>
-            <div class="flex flex-wrap gap-1.5 mt-1">
-              <span class="badge bg-purple-100 text-purple-700">${escapeHtml(w.muscleGroup)}</span>
-              <span class="badge bg-amber-100 text-amber-700">METs: ${w.mets}</span>
-              ${w.todayLoggedCount > 0 ? `<span class="badge bg-emerald-100 text-emerald-700">Hôm nay đã ghi ${w.todayLoggedCount} lần</span>` : ''}
-            </div>
-          </div>
-        </div>
-
-        <form id="log-form" onsubmit="handleLogWorkout(event)" novalidate>
-          <div class="grid grid-cols-2 gap-3 mb-3">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Số Set (hiệp)</label>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="stepInput('log-sets', -1, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">−</button>
-                <input type="number" id="log-sets" oninput="recalcModalPreview()" class="form-input text-center font-bold" min="1" value="4">
-                <button type="button" onclick="stepInput('log-sets', 1, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">+</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Số Rep (lần lặp)</label>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="stepInput('log-reps', -1, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">−</button>
-                <input type="number" id="log-reps" oninput="recalcModalPreview()" class="form-input text-center font-bold" min="1" value="10">
-                <button type="button" onclick="stepInput('log-reps', 1, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">+</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-3 mb-4">
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Mức tạ (kg) <span class="text-gray-400 font-normal">(0 = Bodyweight)</span></label>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="stepInput('log-weight-kg', -2.5, 0)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">−</button>
-                <input type="number" id="log-weight-kg" oninput="recalcModalPreview()" class="form-input text-center font-bold" min="0" step="0.5" value="${defaultLoad}">
-                <button type="button" onclick="stepInput('log-weight-kg', 2.5, 0)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">+</button>
-              </div>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">Thời lượng (phút)</label>
-              <div class="flex items-center gap-1">
-                <button type="button" onclick="stepInput('log-duration', -5, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">−</button>
-                <input type="number" id="log-duration" oninput="recalcModalPreview()" class="form-input text-center font-bold" min="1" value="25">
-                <button type="button" onclick="stepInput('log-duration', 5, 1)" class="w-10 h-10 rounded-xl bg-gray-100 hover:bg-gray-200 font-bold text-lg">+</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Real-Time Dynamic Calorie & Total Volume Box -->
-          <div class="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-4 mb-4 border border-amber-200 space-y-2.5">
-            <div class="flex items-center justify-between gap-2">
-              <div>
-                <div class="text-xs text-amber-700 font-bold uppercase">Calo tiêu hao động (Real-time)</div>
-                <div class="text-[11px] text-gray-500">Tự đổi ngay khi bạn chỉnh Set, Rep, Tạ hoặc Phút</div>
-              </div>
-              <div id="log-calo-preview" class="text-2xl sm:text-3xl font-extrabold text-amber-600">-- kcal</div>
-            </div>
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-amber-200/70 text-xs">
-              <div class="bg-white/80 rounded-lg px-2.5 py-1.5">
-                <span class="text-gray-500 block text-[10px]">Total Volume</span>
-                <strong id="log-volume-preview" class="text-gray-900">--</strong>
-              </div>
-              <div class="bg-white/80 rounded-lg px-2.5 py-1.5">
-                <span class="text-gray-500 block text-[10px]">Hệ số cường độ</span>
-                <strong id="log-factor-preview" class="text-emerald-700">--</strong>
-              </div>
-            </div>
-            <div id="log-calo-formula" class="text-[11px] text-gray-600 leading-relaxed"></div>
-          </div>
-
-          <div class="mb-4">
-            <label class="block text-xs font-bold text-gray-700 mb-1">Ghi chú (tùy chọn)</label>
-            <input type="text" id="log-notes" class="form-input text-sm" placeholder="VD: Cảm nhận cơ tốt, tăng thêm 2.5kg tuần sau...">
-          </div>
-
-          <div id="log-errors" class="hidden mb-3 bg-red-50 border border-red-200 rounded-xl p-2.5 text-xs text-red-600"></div>
-
-          <button type="submit" id="log-submit-btn" class="btn-primary w-full py-3.5 rounded-xl text-base justify-center">
-            <i class="fas fa-save"></i> Lưu vào Nhật ký Tracking hôm nay
-          </button>
-        </form>
-      `;
-
-      document.getElementById('log-modal').classList.remove('hidden');
-      document.body.style.overflow = 'hidden';
-      recalcModalPreview();
-    }
-
-    function closeLogModal(e) {
-      if (e && e.target !== e.currentTarget) return;
-      document.getElementById('log-modal').classList.add('hidden');
-      document.body.style.overflow = '';
-    }
-
-    async function handleLogWorkout(e) {
-      e.preventDefault();
-      if (!activeLogWorkout) return;
-      const data = {
-        workoutId: activeLogWorkout.id,
-        sets: document.getElementById('log-sets').value,
-        reps: document.getElementById('log-reps').value,
-        weightKg: document.getElementById('log-weight-kg').value,
-        durationMin: document.getElementById('log-duration').value,
-        notes: document.getElementById('log-notes').value.trim()
-      };
-      const errs = FlexWorkout.validateLog(data);
-      const errBox = document.getElementById('log-errors');
-      if (errs.length) {
-        errBox.textContent = errs.join(' ');
-        errBox.classList.remove('hidden');
-        return;
-      }
-      errBox.classList.add('hidden');
-
-      const btn = document.getElementById('log-submit-btn');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
-
-      const res = await FlexWorkout.logWorkoutToApi(data);
-      btn.disabled = false;
-      btn.innerHTML = '<i class="fas fa-save"></i> Lưu vào Nhật ký Tracking hôm nay';
-
-      if (!res.ok) {
-        errBox.textContent = res.error;
-        errBox.classList.remove('hidden');
-        return;
-      }
-
-      closeLogModal();
-      FlexUI.toast(res.message, 'success', 4000);
-      await refreshWorkoutsFromServer();
     }
   </script>
 </body>

@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Coach / PT Studio – FlexGrown</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=20261225e">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-indigo-50/30 min-h-screen">
@@ -25,41 +26,80 @@
               <span class="inline-flex items-center gap-1.5 bg-amber-400 text-slate-950 px-3 py-1 rounded-full text-xs font-extrabold shadow-sm">
                 <i class="fas fa-crown"></i> Coach / PT Chính thức
               </span>
-              <a href="coaches-rank.html" onclick="return FlexUI.openBxhOrComingSoon(event)" class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 backdrop-blur px-3 py-1 rounded-full text-xs font-bold transition">
-                <i class="fas fa-lock text-amber-300 text-[10px]"></i> BXH Coach (Coming Soon)
-              </a>
+              <button type="button" onclick="previewMyPublicCoachProfile()" class="inline-flex items-center gap-1.5 bg-white/20 hover:bg-white/30 backdrop-blur px-3 py-1 rounded-full text-xs font-extrabold transition">
+                <i class="fas fa-eye text-emerald-300 text-[11px]"></i> Xem Hồ sơ công khai của tôi
+              </button>
             </div>
             <h1 id="coach-welcome" class="text-2xl sm:text-3xl font-extrabold truncate">Xin chào Coach!</h1>
             <p id="coach-specialty" class="text-indigo-100 text-sm mt-1">Theo dõi tiến độ học viên, biên soạn bài tập chuẩn và thực đơn gợi ý theo danh mục Admin.</p>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-3 shrink-0">
-          <div class="bg-white/15 backdrop-blur rounded-2xl px-4 py-3 text-center">
-            <div class="text-xs text-indigo-100">Học viên</div>
-            <div id="c-stat-students" class="text-2xl font-extrabold">0</div>
+        <div class="grid grid-cols-3 gap-2 sm:gap-3 shrink-0 w-full sm:w-auto">
+          <div class="bg-white/15 backdrop-blur rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 text-center min-w-0">
+            <div class="text-[11px] sm:text-xs text-indigo-100 truncate">Học viên</div>
+            <div id="c-stat-students" class="text-lg sm:text-2xl font-extrabold">0</div>
           </div>
-          <div class="bg-white/15 backdrop-blur rounded-2xl px-4 py-3 text-center">
-            <div class="text-xs text-indigo-100">Thực đơn mẫu</div>
-            <div id="c-stat-plans" class="text-2xl font-extrabold">0</div>
+          <div class="bg-white/15 backdrop-blur rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 text-center min-w-0">
+            <div class="text-[11px] sm:text-xs text-indigo-100 truncate">Thực đơn</div>
+            <div id="c-stat-plans" class="text-lg sm:text-2xl font-extrabold">0</div>
           </div>
-          <div class="bg-white/15 backdrop-blur rounded-2xl px-4 py-3 text-center">
-            <div class="text-xs text-indigo-100">Bài tập chuẩn</div>
-            <div id="c-stat-exercises" class="text-2xl font-extrabold">0</div>
+          <div class="bg-white/15 backdrop-blur rounded-2xl px-2.5 sm:px-4 py-2.5 sm:py-3 text-center min-w-0">
+            <div class="text-[11px] sm:text-xs text-indigo-100 truncate">Uy tín Coach</div>
+            <div id="c-stat-reputation" class="text-lg sm:text-2xl font-extrabold text-amber-300">90/100</div>
           </div>
+        </div>
+      </div>
+
+      <!-- Coach Reputation Score Bar (Thanh Uy Tín 0-100) -->
+      <div class="mt-5 pt-4 border-t border-white/15">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
+          <span class="font-extrabold flex items-center gap-1.5">
+            <i class="fas fa-shield-halved text-amber-300"></i> Thanh Uy Tín Coach: <strong id="rep-bar-score" class="text-amber-300">90 / 100 điểm</strong>
+          </span>
+          <span id="rep-bar-status" class="px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 font-bold text-[11px]">Đủ chuẩn nhận học viên mới (≥ 70đ)</span>
+        </div>
+        <div class="relative h-3 rounded-full bg-black/25 overflow-hidden">
+          <div id="rep-bar-fill" class="h-full rounded-full bg-emerald-400 transition-all duration-500" style="width:90%"></div>
+          <div title="Ngưỡng khóa tự động: 70 điểm" class="absolute top-0 bottom-0 w-0.5 bg-white/90" style="left:70%"></div>
+        </div>
+        <div class="flex justify-between text-[10px] text-indigo-100/75 mt-1">
+          <span>0đ</span>
+          <span class="font-bold text-amber-200">Ngưỡng khóa nhận học viên: 70đ</span>
+          <span>100đ</span>
         </div>
       </div>
     </div>
 
+    <!-- Auto-Lock Warning Banner when Reputation < 70 -->
+    <div id="rep-lock-banner" class="hidden mb-6 rounded-3xl bg-red-50 border-2 border-red-300 p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+      <div class="flex items-start gap-3">
+        <span class="w-11 h-11 rounded-2xl bg-red-100 text-red-600 flex items-center justify-center text-xl shrink-0"><i class="fas fa-lock"></i></span>
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-red-900">Chức năng Nhận học viên mới đang tạm khóa (Uy tín &lt; 70 điểm)</h2>
+          <p class="text-xs text-red-800 mt-0.5 leading-relaxed">Hồ sơ của bạn tạm thời bị ẩn khỏi mục đề xuất Coach mới. Bạn <strong>vẫn giữ và chăm sóc bình thường toàn bộ học viên cũ</strong>. Hãy mở mục <strong>Thanh Uy Tín</strong> để xem lý do trừ điểm và gửi yêu cầu khôi phục.</p>
+        </div>
+      </div>
+      <button type="button" onclick="switchCoachTab('reputation')" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold whitespace-nowrap shadow">
+        <i class="fas fa-rotate-left mr-1"></i>Xem lý do &amp; Khôi phục Uy tín
+      </button>
+    </div>
+
     <!-- Tabs -->
-    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-2 mb-6">
+    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-2 mb-6">
       <button data-tab="students" onclick="switchCoachTab('students')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white">
         <i class="fas fa-users mr-1.5"></i>Học viên &amp; Tiến độ
       </button>
       <button data-tab="plans" onclick="switchCoachTab('plans')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50">
         <i class="fas fa-bowl-food mr-1.5"></i>Thực đơn gợi ý
       </button>
-      <button data-tab="exercises" onclick="switchCoachTab('exercises')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50">
-        <i class="fas fa-dumbbell mr-1.5"></i>Biên soạn Bài tập
+      <button data-tab="wkplans" onclick="switchCoachTab('wkplans')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50">
+        <i class="fas fa-dumbbell mr-1.5"></i>Giáo án &amp; Biên soạn Bài tập (<span id="count-checkins-tab">0</span>)
+      </button>
+      <button data-tab="profile_media" onclick="switchCoachTab('profile_media')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50">
+        <i class="fas fa-images mr-1.5"></i>Hồ sơ năng lực (<span id="count-media-tab">0</span> ảnh)
+      </button>
+      <button data-tab="reputation" onclick="switchCoachTab('reputation')" class="coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50">
+        <i class="fas fa-shield-halved mr-1.5"></i>Thanh Uy Tín &amp; Khôi phục
       </button>
     </div>
 
@@ -82,31 +122,216 @@
       <div id="plans-grid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
 
-    <!-- TAB 3: COACH EXERCISE AUTHORING (CONSTRAINED TO ADMIN EXERCISE CATALOG) -->
-    <section id="ctab-exercises" class="hidden space-y-5">
-      <div class="flex flex-wrap items-center justify-between gap-3">
+    <!-- TAB 3 (UNIFIED): STRUCTURED COACH WORKOUT PLANS, CHECK-IN & EXERCISE AUTHORING -->
+    <section id="ctab-wkplans" class="hidden space-y-6">
+      <!-- Quick Sub-Section Switcher / Actions -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-lg font-extrabold text-gray-900">Biên soạn &amp; Chuẩn hóa Bài tập (Ràng buộc Danh mục Admin)</h2>
-          <p class="text-xs text-gray-500">Chọn bài tập có sẵn từ danh mục Admin để tự động gợi ý nhóm cơ tác động (<span class="text-red-600 font-bold">Đỏ = Cơ chính</span>, <span class="text-blue-600 font-bold">Xanh = Cơ phụ</span>), dụng cụ tương thích và 3 hướng mục tiêu.</p>
+          <h2 class="text-lg font-extrabold text-gray-900">Giáo án tập luyện &amp; Biên soạn Bài tập chuẩn</h2>
+          <p class="text-xs text-gray-500 mt-0.5">Quản lý giáo án bấm giờ thực tế, duyệt ảnh Check-in học viên và biên soạn thông số bài tập trong cùng 1 không gian.</p>
         </div>
-        <button onclick="openCoachExModal()" class="btn-primary text-sm">
-          <i class="fas fa-sliders"></i> Biên soạn bài tập chuẩn
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="openWkPlanModal()" class="btn-primary text-xs sm:text-sm bg-indigo-600 hover:bg-indigo-700">
+            <i class="fas fa-plus"></i> Tạo giáo án tập mới
+          </button>
+          <button type="button" onclick="openCoachExModal()" class="btn-primary text-xs sm:text-sm">
+            <i class="fas fa-sliders"></i> Biên soạn bài tập chuẩn
+          </button>
+        </div>
       </div>
-      <div id="coach-exercises-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- 1. Workout Plans Grid (with exercise thumbnails) -->
+      <div id="coach-wkplans-grid" class="grid md:grid-cols-2 gap-5"></div>
+
+      <!-- 2. Student Check-in Proof Queue -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-camera-retro text-emerald-600"></i> Kiểm duyệt ảnh Check-in buổi tập của học viên
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">Xem ảnh phòng gym / đồng hồ tập &amp; thời gian bấm giờ thực tế học viên gửi lên sau khi hoàn thành giáo án.</p>
+          </div>
+          <span id="count-checkins-badge" class="badge bg-emerald-100 text-emerald-700">0</span>
+        </div>
+        <div id="coach-checkins-list" class="grid md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 3. Integrated Exercise Authoring Catalog (Constrained to Admin Exercise Catalog) -->
+      <div id="ctab-exercises" class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-dumbbell text-purple-600"></i> Kho Bài tập chuẩn &amp; Biên soạn kỹ thuật (Ràng buộc Danh mục Admin)
+            </h3>
+            <p class="text-xs text-gray-500 mt-0.5">Chọn bài tập từ danh mục Admin để chuẩn hóa nhóm cơ tác động (<span class="text-red-600 font-bold">Đỏ = Cơ chính</span>, <span class="text-blue-600 font-bold">Xanh = Cơ phụ</span>), dụng cụ và hướng dẫn tập.</p>
+          </div>
+          <button type="button" onclick="openCoachExModal()" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-extrabold">
+            <i class="fas fa-sliders mr-1"></i>Mở trình biên soạn
+          </button>
+        </div>
+        <div id="coach-exercises-list" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3B: COACH PUBLIC VISUAL PROFILE & PORTFOLIO MEDIA GALLERY -->
+    <section id="ctab-profile_media" class="hidden space-y-6">
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- Left 5 cols: Profile Info + Upload Photo Form -->
+        <div class="lg:col-span-5 space-y-5">
+          <!-- Upload Visual Proof Photo -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-cloud-arrow-up text-indigo-600"></i> Đăng ảnh Hồ sơ năng lực trực quan
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Đăng ảnh thực tế để học viên tin tưởng: Physique 1 tuần gần đây, Chứng chỉ/Bằng cấp, Hành trình tập luyện &amp; Ảnh đang kèm 1-1.</p>
+            </div>
+
+            <form onsubmit="submitCoachMediaPhoto(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">1. Chọn loại minh chứng *</label>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" data-cm-cat="physique_recent" onclick="selectCoachUploadCat('physique_recent')" class="cm-cat-pill px-2.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-[11px] font-extrabold text-left">💪 Physique 1 tuần gần đây</button>
+                  <button type="button" data-cm-cat="certificate" onclick="selectCoachUploadCat('certificate')" class="cm-cat-pill px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-bold text-left">🏅 Chứng chỉ &amp; Bằng cấp</button>
+                  <button type="button" data-cm-cat="training_journey" onclick="selectCoachUploadCat('training_journey')" class="cm-cat-pill px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-bold text-left">🔥 Hành trình tập luyện</button>
+                  <button type="button" data-cm-cat="coaching_1on1" onclick="selectCoachUploadCat('coaching_1on1')" class="cm-cat-pill px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-bold text-left">🤝 Đang kèm 1-1 học viên</button>
+                </div>
+                <input type="hidden" id="cm-category" value="physique_recent">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">2. Chọn hình ảnh (JPG/PNG/WebP) *</label>
+                <input type="file" id="cm-file" accept="image/*" onchange="previewCoachMediaFile(this)" class="form-input text-xs py-2" required>
+                <img id="cm-preview-img" class="hidden mt-2.5 w-full max-h-48 object-cover rounded-2xl border border-slate-200" alt="Xem trước ảnh">
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">3. Tiêu đề ngắn gọn *</label>
+                <input type="text" id="cm-title" class="form-input text-sm" placeholder="VD: Physique tuần này – 74kg, siết tự nhiên" required>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Ngày chụp (dd/MM/yyyy)</label>
+                  <input type="text" id="cm-date" class="form-input text-xs">
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Chú thích thêm</label>
+                  <input type="text" id="cm-caption" class="form-input text-xs" placeholder="Mô tả buổi tập / chứng chỉ...">
+                </div>
+              </div>
+
+              <button type="submit" id="cm-submit-btn" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold shadow transition">
+                <i class="fas fa-upload mr-1.5"></i>Đăng tải lên Hồ sơ Coach
+              </button>
+            </form>
+          </div>
+
+          <!-- Coach Bio, Experience Years & Transparent Package Info -->
+          <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-id-badge text-emerald-600"></i> Kinh nghiệm &amp; Gói Coaching công khai
+            </h3>
+            <form onsubmit="saveCoachProfileInfo(event)" class="space-y-3">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Kinh nghiệm (năm)</label>
+                  <input type="number" id="cp-exp-years" min="0" max="40" value="2" class="form-input text-sm font-extrabold">
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-700 mb-1">Chuyên môn chính</label>
+                  <input type="text" id="cp-specialty" class="form-input text-sm" placeholder="VD: Giảm mỡ & Tăng cơ tự nhiên">
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Giới thiệu ngắn gọn về bạn</label>
+                <textarea id="cp-bio" rows="2" class="form-input text-xs" placeholder="VD: Hơn 3 năm tập luyện thực chiến, chuyên chỉnh form chuẩn an toàn..."></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Mô tả gói Coaching &amp; Định giá minh bạch</label>
+                <textarea id="cp-package" rows="2" class="form-input text-xs" placeholder="VD: Kèm 1-1 phòng gym 350k/buổi · Online Coaching 1.000k/tháng"></textarea>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-700 mb-1">Link kênh cá nhân (TikTok / Instagram / Facebook)</label>
+                <input type="text" id="cp-social" class="form-input text-xs" placeholder="https://tiktok.com/@...">
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+                <i class="fas fa-save mr-1"></i>Lưu thông tin Hồ sơ Coach
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Right 7 cols: Current Coach Portfolio Gallery -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i class="fas fa-photo-film text-indigo-600"></i> Bộ sưu tập Ảnh Hồ sơ của bạn
+              </h2>
+              <p class="text-xs text-slate-500 mt-0.5">Học viên nhìn thấy trực tiếp các ảnh này khi xem thực đơn / giáo án của bạn.</p>
+            </div>
+            <button type="button" onclick="previewMyPublicCoachProfile()" class="px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-extrabold">
+              <i class="fas fa-eye mr-1"></i>Xem như học viên thấy
+            </button>
+          </div>
+
+          <!-- Filter pills -->
+          <div class="flex gap-1.5 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1">
+            <button type="button" data-cm-filter="all" onclick="setCoachMediaFilter('all')" class="cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white whitespace-nowrap">Tất cả</button>
+            <button type="button" data-cm-filter="physique_recent" onclick="setCoachMediaFilter('physique_recent')" class="cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">💪 Physique 1 tuần</button>
+            <button type="button" data-cm-filter="certificate" onclick="setCoachMediaFilter('certificate')" class="cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🏅 Chứng chỉ</button>
+            <button type="button" data-cm-filter="training_journey" onclick="setCoachMediaFilter('training_journey')" class="cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🔥 Hành trình tập</button>
+            <button type="button" data-cm-filter="coaching_1on1" onclick="setCoachMediaFilter('coaching_1on1')" class="cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🤝 Kèm 1-1</button>
+          </div>
+
+          <div id="coach-media-gallery" class="grid sm:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+      <canvas id="coach-media-canvas" class="hidden"></canvas>
+    </section>
+
+    <!-- TAB 4: COACH REPUTATION SCORE, TRANSPARENT LOGS & RECOVERY -->
+    <section id="ctab-reputation" class="hidden space-y-5">
+      <div class="grid lg:grid-cols-12 gap-5">
+        <!-- Left 5 cols: Recovery Options -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-3">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-heart-circle-check text-emerald-600"></i> Cơ chế Khôi phục &amp; Tăng Thanh Uy Tín
+            </h2>
+            <p class="text-xs text-slate-600 leading-relaxed">
+              Thanh Uy Tín được khôi phục và cộng điểm trực tiếp từ <strong>đánh giá tốt của Học viên</strong> sau khi trải nghiệm thực tế Thực đơn hoặc Giáo án tập của bạn:
+            </p>
+            <div id="rep-recovery-panel" class="space-y-3"></div>
+          </div>
+        </div>
+
+        <!-- Right 7 cols: Transparent Score History -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-list-check text-indigo-600"></i> Nhật ký cộng / trừ điểm minh bạch
+            </h2>
+            <span id="rep-log-count" class="badge bg-slate-100 text-slate-600">0 bản ghi</span>
+          </div>
+          <div id="rep-logs-list" class="space-y-2.5"></div>
+        </div>
+      </div>
     </section>
   </main>
 
   <!-- ==================== MODAL: CONSTRAINED MEAL PLAN BUILDER ==================== -->
   <div id="plan-modal" class="hidden">
     <div class="modal-overlay" onclick="if(event.target===this) closePlanModal()">
-      <div class="modal-content max-w-3xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+      <div class="modal-content max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div>
             <h3 id="plan-modal-title" class="text-lg font-extrabold text-gray-900">Tạo thực đơn gợi ý chuẩn Admin</h3>
             <p class="text-xs text-slate-500 mt-0.5">Mọi món ăn đều chọn từ Danh mục Admin — Calo &amp; Macro tự tính tự động.</p>
           </div>
-          <button type="button" onclick="closePlanModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closePlanModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
 
         <form onsubmit="savePlan(event)" class="space-y-4">
@@ -128,7 +353,7 @@
           <!-- 3-Direction Goal Selector -->
           <div>
             <label class="block text-xs font-bold text-gray-700 mb-1.5">Hướng mục tiêu (Chọn 1 trong 3 hướng chuẩn) *</label>
-            <div class="grid grid-cols-3 gap-2.5">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button type="button" data-pl-goal="GiamCan" onclick="selectPlanGoal('GiamCan')"
                 class="pl-goal-btn p-2.5 rounded-xl border-2 text-center transition">
                 <div class="text-sm font-extrabold"><i class="fas fa-fire text-amber-500 mr-1"></i>Giảm mỡ</div>
@@ -155,7 +380,7 @@
               </div>
               <span id="pl-goal-fit-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-slate-700 text-slate-200">Chưa chọn món</span>
             </div>
-            <div class="grid grid-cols-4 gap-2 text-center pt-1">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center pt-1">
               <div class="bg-white/10 rounded-xl py-2 px-1">
                 <div class="text-[10px] text-amber-300">Tổng Calo</div>
                 <div id="pl-live-kcal" class="text-lg sm:text-xl font-black text-amber-300">0</div>
@@ -196,24 +421,40 @@
               </button>
             </div>
 
-            <!-- Picker Row (100% Admin Standard Foods) -->
-            <div class="bg-white rounded-xl border border-slate-200 p-3 grid sm:grid-cols-12 gap-2 items-end">
-              <div class="sm:col-span-4">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhóm thực phẩm (Admin)</label>
-                <select id="pl-food-group-filter" onchange="refreshAdminFoodDropdown()" class="form-input text-xs py-2"></select>
+            <!-- Picker Row (Admin Standard Foods + Coach AI-created Foods) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2.5">
+              <div class="grid sm:grid-cols-12 gap-2 items-end">
+                <div class="sm:col-span-4">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Nhóm thực phẩm</label>
+                  <select id="pl-food-group-filter" onchange="refreshAdminFoodDropdown()" class="form-input text-xs py-2"></select>
+                </div>
+                <div class="sm:col-span-5">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn món ăn *</label>
+                  <select id="pl-food-select" class="form-input text-xs py-2"></select>
+                </div>
+                <div class="sm:col-span-1">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Phần</label>
+                  <input type="number" id="pl-food-qty" value="1" min="0.25" max="10" step="any" class="form-input text-xs py-2 px-2 text-center font-bold">
+                </div>
+                <div class="sm:col-span-2">
+                  <button type="button" onclick="addFoodToActiveSlot()" class="w-full py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                    <i class="fas fa-plus mr-1"></i>Thêm
+                  </button>
+                </div>
               </div>
-              <div class="sm:col-span-5">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn món chuẩn từ danh mục Admin *</label>
-                <select id="pl-food-select" class="form-input text-xs py-2"></select>
-              </div>
-              <div class="sm:col-span-1">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Phần</label>
-                <input type="number" id="pl-food-qty" value="1" min="0.25" max="10" step="any" class="form-input text-xs py-2 px-2 text-center font-bold">
-              </div>
-              <div class="sm:col-span-2">
-                <button type="button" onclick="addFoodToActiveSlot()" class="w-full py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-                  <i class="fas fa-plus mr-1"></i>Thêm
-                </button>
+
+              <!-- AI Missing-Food Quick Generator for Coach -->
+              <div class="pt-2.5 border-t border-slate-100">
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <div class="flex-1 relative">
+                    <input type="text" id="pl-ai-missing-name" class="form-input text-xs py-2 pl-8 bg-purple-50/40 border-purple-200" placeholder="Không thấy món trong danh mục? Gõ tên món (VD: Bún mọc, Bánh cuốn...) để AI tạo ngay!">
+                    <i class="fas fa-sparkles absolute left-2.5 top-1/2 -translate-y-1/2 text-purple-500 text-xs"></i>
+                  </div>
+                  <button type="button" onclick="coachGenerateMissingFoodAI(this)" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold shrink-0">
+                    <i class="fas fa-wand-magic-sparkles mr-1"></i>Nhờ AI phân tích &amp; tạo món
+                  </button>
+                </div>
+                <div id="pl-ai-preview" class="hidden mt-2.5 rounded-xl bg-purple-50 border border-purple-200 p-3 text-xs space-y-2"></div>
               </div>
             </div>
 
@@ -235,16 +476,104 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CREATE / EDIT STRUCTURED COACH WORKOUT PLAN ==================== -->
+  <div id="wkplan-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeWkPlanModal()">
+      <div class="modal-content max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 id="wkplan-modal-title" class="text-lg font-extrabold text-slate-900">Tạo giáo án tập mới</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Gom nhiều bài tập chuẩn và đặt thời lượng bấm giờ tối thiểu để chống tập ảo.</p>
+          </div>
+          <button type="button" aria-label="Đóng" onclick="closeWkPlanModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
+        </div>
+
+        <form onsubmit="saveWkPlan(event)" class="space-y-4">
+          <input type="hidden" id="wkp-id">
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Tên giáo án tập *</label>
+              <input type="text" id="wkp-name" class="form-input text-sm" placeholder="VD: Upper Body Tăng sức mạnh" required>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mô tả ngắn</label>
+              <input type="text" id="wkp-desc" class="form-input text-sm" placeholder="Phù hợp với đối tượng nào, lưu ý gì...">
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Mục tiêu *</label>
+              <select id="wkp-goal" class="form-input text-sm">
+                <option value="GiamCan">Giảm mỡ</option>
+                <option value="DuyTri">Duy trì</option>
+                <option value="TangCo" selected>Tăng cơ</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Độ khó *</label>
+              <select id="wkp-diff" class="form-input text-sm">
+                <option value="Dễ">Dễ</option>
+                <option value="Trung bình" selected>Trung bình</option>
+                <option value="Khó">Khó</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-indigo-700 mb-1">Bấm giờ tối thiểu (phút) *</label>
+              <input type="number" id="wkp-min-dur" value="15" min="1" max="120" class="form-input text-sm font-bold" required>
+            </div>
+          </div>
+
+          <!-- Exercise Picker -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
+            <div class="grid sm:grid-cols-12 gap-2 items-end bg-white p-3 rounded-xl border border-slate-200">
+              <div class="sm:col-span-5">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn bài tập từ danh mục Admin *</label>
+                <select id="wkp-ex-select" class="form-input text-xs py-2"></select>
+              </div>
+              <div class="sm:col-span-1">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Set</label>
+                <input type="number" id="wkp-ex-sets" value="4" min="1" max="30" class="form-input text-xs py-2 px-1.5 text-center font-bold">
+              </div>
+              <div class="sm:col-span-1">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Rep</label>
+                <input type="number" id="wkp-ex-reps" value="10" min="1" max="300" class="form-input text-xs py-2 px-1.5 text-center font-bold">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Tạ (kg)</label>
+                <input type="number" id="wkp-ex-load" value="15" min="0" max="500" step="0.5" class="form-input text-xs py-2 px-1.5 text-center font-bold">
+              </div>
+              <div class="sm:col-span-1">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Phút</label>
+                <input type="number" id="wkp-ex-dur" value="10" min="1" max="180" class="form-input text-xs py-2 px-1.5 text-center font-bold">
+              </div>
+              <div class="sm:col-span-2">
+                <button type="button" onclick="addExerciseToWkPlan()" class="w-full py-2 px-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                  <i class="fas fa-plus mr-1"></i>Thêm
+                </button>
+              </div>
+            </div>
+            <div id="wkp-items-list" class="space-y-2"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t">
+            <button type="button" onclick="closeWkPlanModal()" class="btn-outline text-sm">Hủy</button>
+            <button type="submit" class="btn-primary text-sm"><i class="fas fa-save"></i> Lưu giáo án tập</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: CONSTRAINED COACH EXERCISE AUTHORING ==================== -->
   <div id="cex-modal" class="hidden">
     <div class="modal-overlay" onclick="if(event.target===this) closeCoachExModal()">
-      <div class="modal-content max-w-3xl w-full mx-4 max-h-[92vh] overflow-y-auto">
+      <div class="modal-content max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div class="flex items-start justify-between gap-3 mb-4">
           <div>
             <h3 class="text-lg font-extrabold text-gray-900">Biên soạn bài tập chuyên môn (Ràng buộc Admin)</h3>
             <p class="text-xs text-slate-500 mt-0.5">Chọn bài tập từ danh mục Admin cung cấp — hệ thống tự ràng buộc nhóm cơ tác động &amp; dụng cụ tương thích.</p>
           </div>
-          <button type="button" onclick="closeCoachExModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closeCoachExModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
 
         <form onsubmit="saveCoachEx(event)" class="space-y-4">
@@ -305,7 +634,7 @@
           <div class="grid sm:grid-cols-12 gap-3 items-center">
             <div class="sm:col-span-8">
               <label class="block text-xs font-bold text-gray-700 mb-1.5">Hướng mục tiêu phù hợp (Chọn theo 3 hướng chuẩn) *</label>
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 <button type="button" data-cex-goal="Giảm mỡ" onclick="toggleExGoal('Giảm mỡ')" class="cex-goal-btn py-2 px-2 rounded-xl border-2 text-xs font-extrabold transition">
                   <i class="fas fa-fire text-amber-500 mr-1"></i>Giảm mỡ
                 </button>
@@ -348,14 +677,15 @@
     </div>
   </div>
 
-  <script src="../js/api.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/ui.js"></script>
-  <script src="../js/muscle-map.js"></script>
-  <script src="../js/chatbot.js"></script>
+  <script src="../js/api.js?v=20261225e"></script>
+  <script src="../js/auth.js?v=20261225e"></script>
+  <script src="../js/ui.js?v=20261225e"></script>
+  <script src="../js/muscle-map.js?v=20261225e"></script>
+  <script src="../js/chatbot.js?v=20261225e"></script>
   <script>
     const esc = FlexUI.escapeHtml;
     let coachUser = null;
+    let coachReputation = { score: 90, locked: false, logs: [] };
     let students = [];
     let mealPlans = [];
     let coachExercises = [];
@@ -454,7 +784,7 @@
       }
       if (!['coach', 'admin'].includes(coachUser.role)) {
         FlexUI.renderFeatureLockGate('coach', 'Coach / PT Studio', {
-          wrongRoleMsg: 'Trang này chỉ dành cho tài khoản Coach / PT (đã kích hoạt mã thành viên) hoặc Quản trị viên.'
+          wrongRoleMsg: 'Trang này chỉ dành cho tài khoản Coach / PT (đã được Admin phê duyệt hồ sơ) hoặc Quản trị viên.'
         });
         if (mainEl) mainEl.style.opacity = '1';
         return;
@@ -467,25 +797,40 @@
       if (coachUser.specialty) {
         document.getElementById('coach-specialty').textContent = `Chuyên môn: ${coachUser.specialty} · Biên soạn giáo án & thực đơn chuẩn từ danh mục Admin.`;
       }
+      FlexUI.initDateVN('cm-date');
+      FlexUI.setDateIso('cm-date', FlexAPI.getTodayStr());
       await loadCoachDashboard();
     });
 
     function switchCoachTab(tab) {
-      ['students', 'plans', 'exercises'].forEach(t => {
-        document.getElementById('ctab-' + t).classList.toggle('hidden', t !== tab);
+      const targetTab = tab === 'exercises' ? 'wkplans' : tab;
+      ['students', 'plans', 'wkplans', 'profile_media', 'reputation'].forEach(t => {
+        document.getElementById('ctab-' + t)?.classList.toggle('hidden', t !== targetTab);
       });
       document.querySelectorAll('.coach-tab').forEach(btn => {
-        const active = btn.getAttribute('data-tab') === tab;
+        const active = btn.getAttribute('data-tab') === targetTab;
         btn.className = active
           ? 'coach-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-indigo-600 text-white'
           : 'coach-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-gray-600 border border-gray-200 hover:bg-indigo-50';
       });
+      if (tab === 'exercises') {
+        document.getElementById('ctab-exercises')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
+    let coachWkPlans = [];
+    let coachCheckins = [];
+    let editingWkPlanItems = [];
+    let myCoachMedia = [];
+    let activeMediaFilter = 'all';
+    let pendingCoachMediaBase64 = '';
+
     async function loadCoachDashboard() {
-      const [dash, wk] = await Promise.all([
+      const [dash, wk, wkp, prof] = await Promise.all([
         FlexAPI.get('/coach.php?action=dashboard'),
-        FlexAPI.get('/workouts.php')
+        FlexAPI.get('/workouts.php'),
+        FlexAPI.get('/workout_plans.php?scope=coach'),
+        FlexAPI.get('/coach_profile.php?coachId=' + encodeURIComponent(coachUser.id))
       ]);
 
       if (dash.ok) {
@@ -494,8 +839,10 @@
         adminFoods = dash.adminFoods || [];
         foodGroups = dash.foodGroups || [];
         adminEquipments = dash.adminEquipments || [];
+        coachReputation = dash.reputation || { score: 90, locked: false, logs: [] };
         document.getElementById('c-stat-students').textContent = students.length;
         document.getElementById('c-stat-plans').textContent = mealPlans.length;
+        renderReputationUI();
         renderStudents();
         renderPlans();
       } else {
@@ -505,9 +852,143 @@
       if (wk.ok) {
         coachExercises = wk.workouts || [];
         muscleGroups = wk.muscleGroups || [];
-        document.getElementById('c-stat-exercises').textContent = coachExercises.length;
         renderCoachExercises();
       }
+
+      if (wkp.ok) {
+        coachWkPlans = wkp.plans || [];
+        coachCheckins = wkp.pendingCheckins || [];
+        const pendCnt = coachCheckins.filter(c => c.checkinStatus === 'pending').length;
+        const tabSpan = document.getElementById('count-checkins-tab');
+        if (tabSpan) tabSpan.textContent = pendCnt;
+        renderCoachWkPlans();
+        renderCoachCheckins();
+      }
+
+      if (prof.ok) {
+        myCoachMedia = prof.media || [];
+        const cInfo = prof.coach || {};
+        const cntEl = document.getElementById('count-media-tab');
+        if (cntEl) cntEl.textContent = myCoachMedia.length;
+        const expEl = document.getElementById('cp-exp-years');
+        if (expEl) expEl.value = cInfo.experienceYears ?? 2;
+        const spEl = document.getElementById('cp-specialty');
+        if (spEl) spEl.value = cInfo.specialty || '';
+        const bioEl = document.getElementById('cp-bio');
+        if (bioEl) bioEl.value = cInfo.bioText || '';
+        const pkgEl = document.getElementById('cp-package');
+        if (pkgEl) pkgEl.value = cInfo.coachingPackage || '';
+        const socEl = document.getElementById('cp-social');
+        if (socEl) socEl.value = cInfo.socialLink || '';
+        renderCoachMediaGallery();
+      }
+    }
+
+    function renderReputationUI() {
+      const r = coachReputation || { score: 90, locked: false, logs: [] };
+      const score = Number(r.score ?? 90);
+      const locked = !!r.locked || score < 70;
+      const barCls = score >= 80 ? 'bg-emerald-400' : score >= 70 ? 'bg-amber-400' : 'bg-red-500';
+
+      document.getElementById('c-stat-reputation').textContent = `${score}/100`;
+      document.getElementById('rep-bar-score').textContent = `${score} / 100 điểm`;
+      const fill = document.getElementById('rep-bar-fill');
+      fill.style.width = Math.max(4, Math.min(100, score)) + '%';
+      fill.className = `h-full rounded-full transition-all duration-500 ${barCls}`;
+
+      const stEl = document.getElementById('rep-bar-status');
+      stEl.textContent = locked ? '🔒 Tạm khóa nhận học viên mới (< 70đ)' : '✓ Đủ chuẩn nhận học viên mới (≥ 70đ)';
+      stEl.className = locked
+        ? 'px-2.5 py-0.5 rounded-full bg-red-500 text-white font-extrabold text-[11px]'
+        : 'px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 font-bold text-[11px]';
+
+      document.getElementById('rep-lock-banner')?.classList.toggle('hidden', !locked);
+
+      // Recovery Panel (Driven by real Student 5-star reviews after practicing Meal Plan / Workout Plan!)
+      const recBox = document.getElementById('rep-recovery-panel');
+      const statusCard = !locked ? `
+        <div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3.5 text-xs text-emerald-900">
+          <i class="fas fa-circle-check text-emerald-600 mr-1"></i>
+          <strong>Thanh Uy Tín đang ở trạng thái tốt (${score}/100)!</strong> Bạn đang được ưu tiên đề xuất và nhận học viên mới bình thường.
+        </div>` : `
+        <div class="rounded-xl bg-red-50 border border-red-200 p-3.5 text-xs text-red-900">
+          <i class="fas fa-triangle-exclamation text-red-600 mr-1"></i>
+          <strong>Đang tạm khóa nhận học viên mới (${score}/100 &lt; 70đ).</strong> Cần thêm <strong>${Math.max(1, 70 - score)} điểm</strong> từ đánh giá tốt của học viên để tự động mở khóa lại!
+        </div>`;
+
+      recBox.innerHTML = `
+        ${statusCard}
+        <div class="rounded-2xl bg-gradient-to-br from-amber-50 via-white to-emerald-50/60 border border-amber-200 p-4 space-y-2.5">
+          <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+            <i class="fas fa-star text-amber-500"></i> Quy trình Học viên Đánh giá &amp; Khôi phục Uy tín tự động
+          </div>
+          <ol class="space-y-2 text-xs text-slate-700">
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span>Học viên áp dụng <strong>Thực đơn gợi ý</strong> hoặc tập theo <strong>Giáo án bấm giờ</strong> do bạn biên soạn.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-amber-100 text-amber-700 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span>Sau khi thực hiện thấy hiệu quả, học viên bấm <strong>Đánh giá Coach</strong> ngay trên Thực đơn / Giáo án.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 font-black text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span>Mỗi đánh giá <strong>5 sao (★★★★★)</strong> cộng ngay <strong class="text-emerald-700">+5 điểm Uy tín</strong> (4 sao cộng <strong class="text-emerald-700">+2 điểm</strong>) và tự động mở khóa khi đạt <strong>≥ 70/100</strong>!</span>
+            </li>
+          </ol>
+        </div>`;
+
+      // Transparent Logs
+      const logs = r.logs || [];
+      document.getElementById('rep-log-count').textContent = `${logs.length} bản ghi`;
+      const listEl = document.getElementById('rep-logs-list');
+      listEl.innerHTML = logs.length ? logs.map(l => {
+        const d = Number(l.delta) || 0;
+        const deltaBadge = l.status === 'pending_review'
+          ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">Chờ duyệt</span>'
+          : d > 0
+            ? `<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-extrabold">+${d}đ</span>`
+            : d < 0
+              ? `<span class="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[11px] font-extrabold">${d}đ</span>`
+              : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-bold">Khởi tạo</span>';
+        return `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                ${deltaBadge}
+                <span class="text-xs font-bold text-slate-900">${esc(l.reason)}</span>
+              </div>
+              ${l.evidenceNote ? `<p class="text-[11px] text-slate-600 mt-1 whitespace-pre-line">${esc(l.evidenceNote)}</p>` : ''}
+              <div class="text-[10px] text-slate-400 mt-1">${esc(FlexUI.formatDateTimeVN(l.createdAt))}${l.actorName ? ` · Thực hiện: ${esc(l.actorName)}` : ''}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs font-black text-slate-800">${l.scoreAfter}/100</div>
+              <div class="text-[10px] text-slate-400">Điểm sau</div>
+            </div>
+          </div>`;
+      }).join('') : '<div class="text-center py-8 text-xs text-slate-400">Chưa có biến động điểm uy tín nào.</div>';
+    }
+
+    async function submitRecoveryRequest(e) {
+      e.preventDefault();
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/coach.php?action=request_reputation_recovery', {
+          evidenceNote: document.getElementById('rep-recovery-note').value.trim()
+        });
+        if (res.ok) { FlexUI.toast(res.message, 'success', 5000); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    async function claimStreakRecovery(btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/coach.php?action=claim_streak_recovery', {});
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success', 5000);
+          await FlexAuth.syncSession();
+          await loadCoachDashboard();
+        } else FlexUI.toast(res.error, 'error');
+      });
     }
 
     // ==================== TAB 1: STUDENTS ====================
@@ -519,6 +1000,7 @@
       }
       box.innerHTML = students.map(st => {
         const isMine = Number(st.coachId) === coachUser.id;
+        const ownedByOther = Boolean(st.coachId) && !isMine && coachUser.role !== 'admin';
         const g = GOAL_LABELS[st.goalType] || GOAL_LABELS.DuyTri;
         return `
           <div class="bg-white rounded-2xl border ${isMine ? 'border-indigo-300 ring-2 ring-indigo-100' : 'border-gray-200'} p-5 shadow-sm flex flex-col justify-between">
@@ -546,6 +1028,10 @@
               </div>
               <div class="text-xs space-y-1.5 text-gray-600 mb-4">
                 <div class="flex justify-between">
+                  <span>HLV phụ trách:</span>
+                  <strong class="${isMine ? 'text-indigo-700' : st.coachId ? 'text-slate-800' : 'text-slate-400'}">${esc(st.coachName || 'Chưa phân công')}</strong>
+                </div>
+                <div class="flex justify-between">
                   <span>Hôm nay nạp / mục tiêu:</span>
                   <strong class="text-gray-900">${Math.round(st.todayIn || 0)} / ${Math.round(st.targetCalories || st.tdee || 2000)} kcal</strong>
                 </div>
@@ -563,26 +1049,86 @@
                 </div>
               </div>
             </div>
-            <button onclick="toggleAssignStudent(${st.id}, ${isMine ? 'false' : 'true'})"
-              class="w-full py-2 rounded-xl text-xs font-bold transition ${isMine ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200' : 'bg-gray-900 text-white hover:bg-gray-800'}">
-              ${isMine ? '<i class="fas fa-check-circle mr-1"></i>Đang phụ trách (Bấm để bỏ)' : '<i class="fas fa-user-plus mr-1"></i>Nhận theo dõi học viên này'}
-            </button>
+            ${ownedByOther ? `
+              <div class="w-full py-2 px-3 rounded-xl text-xs font-bold text-center bg-slate-100 text-slate-500 border border-slate-200">
+                <i class="fas fa-lock mr-1"></i>Đang thuộc HLV ${esc(st.coachName || 'khác')}
+              </div>` : (!isMine && coachReputation.locked && coachUser.role !== 'admin') ? `
+              <div class="w-full py-2 px-3 rounded-xl text-xs font-bold text-center bg-red-50 text-red-600 border border-red-200">
+                <i class="fas fa-lock mr-1"></i>Tạm khóa nhận HV mới (Uy tín &lt; 70)
+              </div>` : `
+              <button onclick="toggleAssignStudent(${st.id}, ${isMine ? 'false' : 'true'}, this)"
+                class="w-full py-2 rounded-xl text-xs font-bold transition ${isMine ? 'bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200' : 'bg-gray-900 text-white hover:bg-gray-800'}">
+                ${isMine ? '<i class="fas fa-check-circle mr-1"></i>Đang phụ trách (Bấm để bỏ)' : '<i class="fas fa-user-plus mr-1"></i>Nhận theo dõi học viên này'}
+              </button>`}
           </div>`;
       }).join('');
     }
 
-    async function toggleAssignStudent(studentId, assign) {
-      const res = await FlexAPI.post('/coach.php?action=assign_student', { studentId, assign });
-      if (res.ok) { FlexUI.toast(res.message, 'success'); loadCoachDashboard(); }
-      else FlexUI.toast(res.error, 'error');
+    async function toggleAssignStudent(studentId, assign, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/coach.php?action=assign_student', { studentId, assign });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      });
     }
 
-    // ==================== TAB 2: CONSTRAINED MEAL PLAN BUILDER ====================
+    // ==================== TAB 2: CONSTRAINED MEAL PLAN BUILDER (WITH REAL FOOD PHOTOS) ====================
     function renderPlans() {
+      const slotMeta = [
+        { key: 'Sang', label: 'Sáng', color: 'text-amber-700 bg-amber-50 border-amber-200', icon: 'fa-sun text-amber-500' },
+        { key: 'Trua', label: 'Trưa', color: 'text-emerald-700 bg-emerald-50 border-emerald-200', icon: 'fa-cloud-sun text-emerald-500' },
+        { key: 'Phu',  label: 'Phụ',  color: 'text-cyan-700 bg-cyan-50 border-cyan-200', icon: 'fa-apple-whole text-cyan-500' },
+        { key: 'Toi',  label: 'Tối',  color: 'text-indigo-700 bg-indigo-50 border-indigo-200', icon: 'fa-moon text-indigo-500' }
+      ];
+
       document.getElementById('plans-grid').innerHTML = mealPlans.map(p => {
         const g = GOAL_LABELS[p.goalType] || GOAL_LABELS.DuyTri;
         const d = p.details || {};
         const mac = d.macros || null;
+        const canEdit = p.canEdit !== undefined ? !!p.canEdit : (Number(p.coachId) === coachUser.id || coachUser.role === 'admin');
+
+        const slotsHtml = slotMeta.map(sm => {
+          let entries = Array.isArray(d.items?.[sm.key]) ? d.items[sm.key] : [];
+          if (!entries.length && d[sm.key]) {
+            entries = matchLegacySlotTextToFoods(d[sm.key]);
+          }
+          const resolved = entries.map(it => {
+            const f = adminFoods.find(x => x.id === Number(it.foodId));
+            const sv = Number(it.servings) || 1;
+            if (!f && !it.name) return null;
+            return {
+              name: it.name || f?.name || 'Món ăn',
+              unit: it.unit || f?.unit || '1 phần',
+              servings: sv,
+              kcal: Math.round(it.calories !== undefined ? Number(it.calories) : ((Number(f?.calories) || 0) * sv)),
+              imageUrl: it.imageUrl || f?.imageUrl || 'assets/images/foods/default_food.png'
+            };
+          }).filter(Boolean);
+
+          if (!resolved.length && !d[sm.key]) return '';
+
+          return `
+            <div class="rounded-xl bg-slate-50 border border-slate-100 p-2.5 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-700">
+                <span><i class="fas ${sm.icon} mr-1"></i>Bữa ${sm.label}</span>
+                ${resolved.length ? `<span class="text-amber-600">${resolved.reduce((s, x) => s + x.kcal, 0)} kcal</span>` : ''}
+              </div>
+              ${resolved.length ? `
+                <div class="space-y-1.5">
+                  ${resolved.map(dish => `
+                    <div class="flex items-center gap-2 bg-white rounded-lg p-1.5 border border-slate-200/70">
+                      <img src="${esc(FlexUI.resolveAssetUrl(dish.imageUrl, 'assets/images/foods/default_food.png'))}"
+                        onerror="FlexUI.handleImgError(this, 'fa-utensils')"
+                        class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-100" alt="${esc(dish.name)}">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold text-slate-900 truncate">${esc(dish.name)}</div>
+                        <div class="text-[11px] text-slate-500 truncate">${dish.servings === 1 ? esc(dish.unit) : `${dish.servings} × ${esc(dish.unit)}`} · <strong class="text-amber-600">${dish.kcal} kcal</strong></div>
+                      </div>
+                    </div>`).join('')}
+                </div>` : `<div class="text-xs text-slate-600">${esc(d[sm.key])}</div>`}
+            </div>`;
+        }).filter(Boolean).join('');
+
         return `
           <div class="bg-white rounded-2xl border border-gray-200 p-5 shadow-sm flex flex-col justify-between">
             <div>
@@ -593,26 +1139,25 @@
               <h3 class="font-extrabold text-gray-900 mb-1">${esc(p.name)}</h3>
               <p class="text-xs text-gray-500 mb-2.5">${esc(p.description || '')}</p>
               ${mac ? `
-                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold mb-2.5">
+                <div class="flex flex-wrap gap-1.5 text-[11px] font-bold mb-3">
                   <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700">P ${mac.protein}g</span>
                   <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700">C ${mac.carb}g</span>
                   <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700">F ${mac.fat}g</span>
                 </div>` : ''}
-              <div class="space-y-1.5 text-xs bg-slate-50 rounded-xl p-3 mb-3">
-                ${d.Sang ? `<div><strong class="text-amber-700">Sáng:</strong> ${esc(d.Sang)}</div>` : ''}
-                ${d.Trua ? `<div><strong class="text-emerald-700">Trưa:</strong> ${esc(d.Trua)}</div>` : ''}
-                ${d.Phu  ? `<div><strong class="text-cyan-700">Phụ:</strong> ${esc(d.Phu)}</div>` : ''}
-                ${d.Toi  ? `<div><strong class="text-indigo-700">Tối:</strong> ${esc(d.Toi)}</div>` : ''}
-              </div>
+              <div class="space-y-2 mb-3">${slotsHtml}</div>
               <div class="text-[11px] text-gray-400">Biên soạn: ${esc(p.coachName)}</div>
             </div>
             <div class="flex gap-2 mt-4 pt-3 border-t border-gray-100">
-              <button onclick="openPlanModal(${p.id})" class="flex-1 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold">
-                <i class="fas fa-pen mr-1"></i>Chỉnh sửa
-              </button>
-              <button onclick="deletePlan(${p.id})" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold">
-                <i class="fas fa-trash"></i>
-              </button>
+              ${canEdit ? `
+                <button onclick="openPlanModal(${p.id})" class="flex-1 min-h-[2.25rem] sm:min-h-[2rem] py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold">
+                  <i class="fas fa-pen mr-1"></i>Chỉnh sửa
+                </button>
+                <button onclick="deletePlan(${p.id})" class="min-h-[2.25rem] min-w-[2.25rem] sm:min-h-[2rem] sm:min-w-[2rem] px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold inline-flex items-center justify-center" title="Xóa thực đơn" aria-label="Xóa thực đơn">
+                  <i class="fas fa-trash"></i>
+                </button>` : `
+                <div class="w-full py-1.5 text-center text-[11px] font-semibold text-slate-400 bg-slate-50 rounded-lg">
+                  <i class="fas fa-lock mr-1"></i>Thực đơn của ${esc(p.coachName)} (chỉ xem)
+                </div>`}
             </div>
           </div>`;
       }).join('');
@@ -664,6 +1209,7 @@
         ['Sang', 'Trua', 'Phu', 'Toi'].forEach(slot => {
           planMealItems[slot] = matchLegacySlotTextToFoods(d[slot] || '');
         });
+        FlexUI.toast('Thực đơn bản cũ đã được tự động ánh xạ sang món chuẩn Admin — vui lòng kiểm tra lại trước khi lưu.', 'info', 4500);
       }
 
       selectPlanGoal(p ? p.goalType : 'GiamCan');
@@ -689,8 +1235,87 @@
       const list = gid > 0 ? adminFoods.filter(f => f.groupId === gid) : adminFoods;
       const sel = document.getElementById('pl-food-select');
       sel.innerHTML = list.length
-        ? list.map(f => `<option value="${f.id}">${esc(f.name)} (${esc(f.unit)} · ${Math.round(f.calories)} kcal)</option>`).join('')
+        ? list.map(f => `<option value="${f.id}">${f.isCustom ? '✨ ' : ''}${esc(f.name)} (${esc(f.unit)} · ${Math.round(f.calories)} kcal)</option>`).join('')
         : '<option value="">Không có món ăn nào trong nhóm này</option>';
+    }
+
+    let pendingCoachAiFood = null;
+    async function coachGenerateMissingFoodAI(btn) {
+      const nameInp = document.getElementById('pl-ai-missing-name');
+      const foodName = (nameInp?.value || '').trim();
+      if (foodName.length < 2) {
+        FlexUI.toast('Vui lòng gõ tên món ăn cần AI phân tích (VD: Bún mọc, Bánh cuốn...).', 'error');
+        nameInp?.focus();
+        return;
+      }
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/ai_food_vision.php?action=estimate_text', { foodName });
+        if (!res.ok) { FlexUI.toast(res.error, 'error', 4500); return; }
+        const f = res.food;
+        pendingCoachAiFood = f;
+        const box = document.getElementById('pl-ai-preview');
+        box.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="font-extrabold text-purple-900"><i class="fas fa-sparkles mr-1"></i>AI gợi ý: ${esc(f.name)} <span class="font-normal text-purple-700">(${esc(f.unit)} ~ ${f.standardGrams}g)</span></div>
+            <span class="font-extrabold text-amber-700">${f.calories} kcal · P ${f.protein}g · C ${f.carb}g · F ${f.fat}g</span>
+          </div>
+          <p class="text-[11px] text-purple-800">${esc(f.coachNote || '')}</p>
+          <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+            <button type="button" onclick="document.getElementById('pl-ai-preview').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-white border border-purple-200 text-slate-600 font-bold">Bỏ qua</button>
+            <button type="button" onclick="confirmCoachSaveAiFood(this)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold">
+              <i class="fas fa-check-circle mr-1"></i>Lưu vào Món của tôi &amp; Thêm ngay vào bữa đang chọn
+            </button>
+          </div>`;
+        box.classList.remove('hidden');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>AI đang phân tích...');
+    }
+
+    async function confirmCoachSaveAiFood(btn) {
+      if (!pendingCoachAiFood) return;
+      const f = pendingCoachAiFood;
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/foods.php', {
+          name: f.name,
+          groupId: f.groupId,
+          unit: f.unit,
+          standardGrams: f.standardGrams,
+          calories: f.calories,
+          protein: f.protein,
+          carb: f.carb,
+          fat: f.fat,
+          coachNote: f.coachNote,
+          forceCustom: true,
+          createdSource: 'ai'
+        });
+        if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
+        const newItem = {
+          id: res.id,
+          groupId: f.groupId,
+          groupName: (foodGroups.find(g => g.id === f.groupId)?.name) || 'Món AI',
+          name: f.name,
+          unit: f.unit,
+          standardGrams: f.standardGrams,
+          calories: f.calories,
+          protein: f.protein,
+          carb: f.carb,
+          fat: f.fat,
+          isCustom: true,
+          createdSource: 'ai',
+          approvalStatus: 'pending_review',
+          imageUrl: res.imageUrl || 'assets/images/foods/default_food.png'
+        };
+        adminFoods.unshift(newItem);
+        document.getElementById('pl-food-group-filter').value = '0';
+        refreshAdminFoodDropdown();
+        document.getElementById('pl-food-select').value = String(res.id);
+        planMealItems[activePlanSlot].push({ foodId: res.id, servings: 1 });
+        renderActiveSlotList();
+        recalcPlanTotals();
+        document.getElementById('pl-ai-missing-name').value = '';
+        document.getElementById('pl-ai-preview').classList.add('hidden');
+        pendingCoachAiFood = null;
+        FlexUI.toast(res.message, 'success', 4500);
+      });
     }
 
     function switchPlanSlot(slot) {
@@ -754,9 +1379,9 @@
         const carb = (f.carb * it.servings).toFixed(1);
         const fat = (f.fat * it.servings).toFixed(1);
         return `
-          <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <img src="${esc(f.imageUrl)}" onerror="this.src='../assets/images/foods/default_food.png'" alt="" class="w-11 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
+          <div class="bg-white rounded-xl border border-slate-200 p-2.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <img src="${esc(FlexUI.resolveAssetUrl(f.imageUrl, 'assets/images/foods/default_food.png'))}" onerror="FlexUI.handleImgError(this, 'fa-utensils')" alt="" class="w-11 h-9 rounded-lg object-cover border border-slate-200 shrink-0">
               <div class="min-w-0">
                 <div class="font-bold text-xs text-slate-900 truncate">${esc(f.name)}</div>
                 <div class="text-[11px] text-slate-500">
@@ -765,11 +1390,11 @@
                 </div>
               </div>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, -0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">−</button>
+            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, -0.5)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs" aria-label="Giảm khẩu phần">−</button>
               <span class="w-8 text-center text-xs font-extrabold text-slate-800">${it.servings}</span>
-              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, 0.5)" class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">+</button>
-              <button type="button" onclick="removeSlotItem('${activePlanSlot}', ${idx})" class="w-7 h-7 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs ml-1"><i class="fas fa-trash"></i></button>
+              <button type="button" onclick="updateSlotItemQty('${activePlanSlot}', ${idx}, 0.5)" class="w-9 h-9 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs" aria-label="Tăng khẩu phần">+</button>
+              <button type="button" onclick="removeSlotItem('${activePlanSlot}', ${idx})" class="w-9 h-9 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs inline-flex items-center justify-center" aria-label="Xóa món"><i class="fas fa-trash"></i></button>
             </div>
           </div>`;
       }).join('');
@@ -825,20 +1450,28 @@
         FlexUI.toast('Vui lòng chọn ít nhất 1 món từ Danh mục Admin cho thực đơn!', 'error');
         return;
       }
-      const res = await FlexAPI.post('/coach.php?action=save_meal_plan', {
-        id: Number(document.getElementById('pl-id').value) || 0,
-        name: document.getElementById('pl-name').value.trim(),
-        goalType: document.getElementById('pl-goal').value,
-        description: document.getElementById('pl-desc').value.trim(),
-        mealItems: planMealItems,
-        ghiChu: document.getElementById('pl-note').value.trim()
-      });
-      if (res.ok) { FlexUI.toast(res.message, 'success'); closePlanModal(); loadCoachDashboard(); }
-      else FlexUI.toast(res.error, 'error');
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/coach.php?action=save_meal_plan', {
+          id: Number(document.getElementById('pl-id').value) || 0,
+          name: document.getElementById('pl-name').value.trim(),
+          goalType: document.getElementById('pl-goal').value,
+          description: document.getElementById('pl-desc').value.trim(),
+          mealItems: planMealItems,
+          ghiChu: document.getElementById('pl-note').value.trim()
+        });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); closePlanModal(); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu...');
     }
 
     async function deletePlan(id) {
-      if (!confirm('Xóa thực đơn gợi ý này?')) return;
+      const ok = await FlexUI.confirmModal({
+        title: 'Xóa thực đơn gợi ý?',
+        message: 'Thực đơn gợi ý này sẽ bị xóa khỏi danh sách của bạn.',
+        confirmText: 'Xóa thực đơn',
+        danger: true
+      });
+      if (!ok) return;
       const res = await FlexAPI.del('/coach.php?action=delete_meal_plan&id=' + id);
       if (res.ok) { FlexUI.toast(res.message, 'success'); loadCoachDashboard(); }
       else FlexUI.toast(res.error, 'error');
@@ -870,7 +1503,7 @@
           </div>
           <div class="flex justify-between items-center mt-3 pt-2.5 border-t border-gray-100 text-xs">
             <span class="text-gray-500 font-semibold">${esc(ex.difficulty)}</span>
-            <button onclick="openCoachExModal(${ex.id})" class="px-3 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
+            <button onclick="openCoachExModal(${ex.id})" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold">
               <i class="fas fa-pen mr-1"></i>Biên soạn
             </button>
           </div>
@@ -986,15 +1619,16 @@
       // Constrain equipment dropdown
       populateEquipmentOptionsForExercise(ex);
 
-      // Bound METs cleanly around Admin baseline
-      const baseMets = Number(ex.mets) || 5.0;
-      const minM = Math.max(1.5, Math.round((baseMets - 1.5) * 10) / 10);
-      const maxM = Math.min(15.0, Math.round((baseMets + 1.5) * 10) / 10);
+      // Bound METs strictly around immutable Admin baseline (prevents step-by-step drift)
+      const adminBase = Number(ex.adminBaseMets || ex.mets) || 5.0;
+      const currentMets = Number(ex.mets) || adminBase;
+      const minM = Math.max(1.5, Math.round((adminBase - 1.5) * 10) / 10);
+      const maxM = Math.min(15.0, Math.round((adminBase + 1.5) * 10) / 10);
       const metsInp = document.getElementById('cex-mets');
       metsInp.min = minM;
       metsInp.max = maxM;
-      metsInp.value = baseMets;
-      document.getElementById('cex-mets-range').textContent = `(${minM}–${maxM})`;
+      metsInp.value = currentMets;
+      document.getElementById('cex-mets-range').textContent = `(${minM}–${maxM} · chuẩn Admin ${adminBase})`;
 
       document.getElementById('cex-diff').value = ex.difficulty || 'Trung bình';
       selectedExGoals = normalizeThreeGoals(ex.goals);
@@ -1052,8 +1686,350 @@
         tips: document.getElementById('cex-tips').value.trim(),
         active: true
       };
-      const res = await FlexAPI.put('/workouts.php', payload);
-      if (res.ok) { FlexUI.toast(res.message, 'success'); closeCoachExModal(); loadCoachDashboard(); }
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.put('/workouts.php', payload);
+        if (res.ok) { FlexUI.toast(res.message, 'success'); closeCoachExModal(); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu...');
+    }
+
+    // ==================== TAB 2B: COACH WORKOUT PLANS & CHECK-IN REVIEW ====================
+    function renderCoachWkPlans() {
+      const box = document.getElementById('coach-wkplans-grid');
+      if (!box) return;
+      if (!coachWkPlans.length) {
+        box.innerHTML = '<div class="col-span-full bg-white rounded-2xl p-8 text-center text-xs text-slate-400">Chưa có giáo án tập nào. Bấm <strong>Tạo giáo án tập mới</strong> để bắt đầu!</div>';
+        return;
+      }
+      box.innerHTML = coachWkPlans.map(p => {
+        const g = GOAL_LABELS[p.goalType] || GOAL_LABELS.DuyTri;
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between gap-3">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex gap-1.5">
+                  <span class="badge ${g.cls}">${g.label}</span>
+                  <span class="badge bg-indigo-50 text-indigo-700"><i class="fas fa-stopwatch mr-1"></i>Tối thiểu ${p.minDurationMin}p</span>
+                </div>
+                <span class="text-xs font-extrabold text-amber-600">~${FlexUI.formatNumber(p.estimatedCalories)} kcal</span>
+              </div>
+              <h3 class="font-extrabold text-slate-900">${esc(p.name)}</h3>
+              ${p.description ? `<p class="text-xs text-slate-500">${esc(p.description)}</p>` : ''}
+              <div class="space-y-2 bg-slate-50 rounded-xl p-2.5 text-xs">
+                ${(p.items || []).map(it => {
+                  const exThumb = it.thumbnail || (coachExercises.find(x => x.id === Number(it.workoutId))?.thumbnail) || '';
+                  return `
+                  <div class="flex items-center justify-between gap-2.5 bg-white rounded-lg p-1.5 border border-slate-200/70">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                      <img src="${esc(FlexUI.resolveAssetUrl(exThumb))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                        class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-100" alt="${esc(it.name)}">
+                      <span class="font-bold text-slate-800 truncate">${esc(it.name)}</span>
+                    </div>
+                    <span class="text-slate-500 font-semibold shrink-0 pr-1">${it.sets}×${it.reps}${it.weightKg > 0 ? ` · ${it.weightKg}kg` : ''} · ${it.durationMin}p</span>
+                  </div>`;
+                }).join('')}
+              </div>
+              <div class="text-[11px] text-slate-400">Coach: ${esc(p.coachName)}</div>
+            </div>
+            <div class="flex gap-2 pt-2 border-t border-slate-100">
+              ${p.canEdit ? `
+                <button type="button" onclick="openWkPlanModal(${p.id})" class="flex-1 min-h-[2.25rem] sm:min-h-[2rem] py-1.5 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Sửa giáo án</button>
+                <button type="button" onclick="deleteWkPlan(${p.id})" class="min-h-[2.25rem] min-w-[2.25rem] sm:min-h-[2rem] sm:min-w-[2rem] px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold inline-flex items-center justify-center" title="Xóa giáo án" aria-label="Xóa giáo án"><i class="fas fa-trash"></i></button>` : `
+                <div class="w-full py-1.5 text-center text-[11px] text-slate-400 bg-slate-50 rounded-lg">Giáo án của ${esc(p.coachName)}</div>`}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openWkPlanModal(id = null) {
+      const p = id ? coachWkPlans.find(x => x.id === id) : null;
+      document.getElementById('wkplan-modal-title').textContent = p ? 'Chỉnh sửa giáo án tập' : 'Tạo giáo án tập mới';
+      document.getElementById('wkp-id').value = p ? p.id : '';
+      document.getElementById('wkp-name').value = p ? p.name : '';
+      document.getElementById('wkp-desc').value = p ? (p.description || '') : '';
+      document.getElementById('wkp-goal').value = p ? p.goalType : 'TangCo';
+      document.getElementById('wkp-diff').value = p ? p.difficulty : 'Trung bình';
+      document.getElementById('wkp-min-dur').value = p ? p.minDurationMin : 15;
+
+      const sel = document.getElementById('wkp-ex-select');
+      sel.innerHTML = coachExercises.map(ex => `<option value="${ex.id}">${esc(ex.name)} (${esc(ex.muscleGroup)})</option>`).join('');
+
+      editingWkPlanItems = p ? (p.items || []).map(it => ({
+        workoutId: it.workoutId, name: it.name, muscleGroup: it.muscleGroup,
+        sets: it.sets, reps: it.reps, weightKg: it.weightKg, durationMin: it.durationMin
+      })) : [];
+      renderEditingWkPlanItems();
+      document.getElementById('wkplan-modal').classList.remove('hidden');
+    }
+    function closeWkPlanModal() { document.getElementById('wkplan-modal').classList.add('hidden'); }
+
+    function addExerciseToWkPlan() {
+      const wid = Number(document.getElementById('wkp-ex-select').value);
+      const ex = coachExercises.find(x => x.id === wid);
+      if (!ex) return;
+      editingWkPlanItems.push({
+        workoutId: ex.id,
+        name: ex.name,
+        muscleGroup: ex.muscleGroup,
+        sets: Math.max(1, parseInt(document.getElementById('wkp-ex-sets').value, 10) || 3),
+        reps: Math.max(1, parseInt(document.getElementById('wkp-ex-reps').value, 10) || 10),
+        weightKg: Math.max(0, parseFloat(document.getElementById('wkp-ex-load').value) || 0),
+        durationMin: Math.max(1, parseFloat(document.getElementById('wkp-ex-dur').value) || 10)
+      });
+      renderEditingWkPlanItems();
+    }
+
+    function renderEditingWkPlanItems() {
+      const box = document.getElementById('wkp-items-list');
+      if (!editingWkPlanItems.length) {
+        box.innerHTML = '<div class="text-center py-4 text-xs text-slate-400">Chưa có bài tập nào. Chọn bài ở trên và bấm <strong>+ Thêm</strong>.</div>';
+        return;
+      }
+      box.innerHTML = editingWkPlanItems.map((it, idx) => {
+        const exThumb = it.thumbnail || (coachExercises.find(x => x.id === Number(it.workoutId))?.thumbnail) || '';
+        return `
+        <div class="flex items-center justify-between gap-2.5 bg-white rounded-xl border border-slate-200 px-3 py-2 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <img src="${esc(FlexUI.resolveAssetUrl(exThumb))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+              class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-100" alt="${esc(it.name)}">
+            <div class="min-w-0 flex-1 break-words">
+              <div class="font-extrabold text-slate-900 truncate">${idx + 1}. ${esc(it.name)}</div>
+              <div class="text-slate-500">${it.sets} set × ${it.reps} rep · ${it.weightKg > 0 ? it.weightKg + 'kg' : 'Bodyweight'} · ${it.durationMin}p</div>
+            </div>
+          </div>
+          <button type="button" onclick="editingWkPlanItems.splice(${idx}, 1); renderEditingWkPlanItems();" class="w-9 h-9 rounded-lg hover:bg-red-50 text-red-500 hover:text-red-700 inline-flex items-center justify-center shrink-0" aria-label="Xóa bài tập"><i class="fas fa-trash"></i></button>
+        </div>`;
+      }).join('');
+    }
+
+    async function saveWkPlan(e) {
+      e.preventDefault();
+      if (!editingWkPlanItems.length) { FlexUI.toast('Vui lòng thêm ít nhất 1 bài tập vào giáo án.', 'error'); return; }
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/workout_plans.php?action=save_plan', {
+          id: Number(document.getElementById('wkp-id').value) || 0,
+          name: document.getElementById('wkp-name').value.trim(),
+          description: document.getElementById('wkp-desc').value.trim(),
+          goalType: document.getElementById('wkp-goal').value,
+          difficulty: document.getElementById('wkp-diff').value,
+          minDurationMin: parseInt(document.getElementById('wkp-min-dur').value, 10) || 15,
+          items: editingWkPlanItems
+        });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); closeWkPlanModal(); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    async function deleteWkPlan(id) {
+      const ok = await FlexUI.confirmModal({
+        title: 'Xóa giáo án tập này?',
+        message: 'Giáo án sẽ ngừng hiển thị với học viên (nhật ký tập đã hoàn thành trước đó vẫn giữ nguyên).',
+        confirmText: 'Xóa giáo án',
+        danger: true
+      });
+      if (!ok) return;
+      const res = await FlexAPI.del('/workout_plans.php?action=delete_plan&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadCoachDashboard(); }
+      else FlexUI.toast(res.error, 'error');
+    }
+
+    function renderCoachCheckins() {
+      const box = document.getElementById('coach-checkins-list');
+      const badge = document.getElementById('count-checkins-badge');
+      if (badge) badge.textContent = coachCheckins.length;
+      if (!box) return;
+      if (!coachCheckins.length) {
+        box.innerHTML = '<div class="col-span-full text-center py-6 text-xs text-slate-400">Chưa có học viên nào gửi ảnh Check-in buổi tập.</div>';
+        return;
+      }
+      box.innerHTML = coachCheckins.map(c => {
+        const verified = c.checkinStatus === 'verified';
+        const actualMin = c.actualSec ? Math.max(1, Math.round(Number(c.actualSec) / 60)) : Number(c.durationMin || 0);
+        const photoUrl = FlexUI.resolveAssetUrl(c.checkinPhoto);
+        return `
+          <div class="rounded-2xl border ${verified ? 'border-emerald-200 bg-emerald-50/30' : 'border-amber-200 bg-amber-50/30'} p-4 flex flex-col sm:flex-row gap-3.5 items-start">
+            <a href="${esc(photoUrl)}" target="_blank" rel="noopener noreferrer" class="shrink-0">
+              <img src="${esc(photoUrl)}" onerror="FlexUI.handleImgError(this)" class="w-24 h-24 rounded-xl object-cover border border-slate-200 hover:scale-105 transition" alt="Check-in">
+            </a>
+            <div class="min-w-0 flex-1 w-full space-y-1.5 text-xs">
+              <div class="flex flex-wrap items-center justify-between gap-1">
+                <span class="font-extrabold text-slate-900">${esc(c.studentName)}</span>
+                ${verified ? '<span class="badge bg-emerald-100 text-emerald-700"><i class="fas fa-check-circle mr-1"></i>Đã xác nhận</span>' : '<span class="badge bg-amber-100 text-amber-800">Chờ duyệt</span>'}
+              </div>
+              <div class="font-semibold text-indigo-800 truncate">${esc(c.planName || c.sessionName || 'Buổi tập Coach')}</div>
+              <div class="text-slate-500">Bấm giờ thực: <strong>${actualMin} phút</strong> · Đốt <strong>${Math.round(c.caloriesBurned || 0)} kcal</strong></div>
+              <div class="text-[11px] text-slate-400">${esc(FlexUI.formatDateTimeVN(c.completedAt || c.workoutDate))}</div>
+              ${!verified ? `
+                <div class="flex flex-wrap gap-2 pt-1.5">
+                  <button type="button" onclick="reviewStudentCheckin(${c.sessionId}, 'verify', this)" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                    <i class="fas fa-check mr-1"></i>Xác nhận tập thật
+                  </button>
+                  <button type="button" onclick="reviewStudentCheckin(${c.sessionId}, 'reject', this)" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 font-bold">Từ chối</button>
+                </div>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function reviewStudentCheckin(sessionId, decision, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/workout_plans.php?action=review_checkin', { sessionId, decision });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadCoachDashboard(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    // ==================== COACH PUBLIC VISUAL PROFILE & MEDIA GALLERY ====================
+    const CM_PLACEHOLDERS = {
+      physique_recent:  'VD: Physique tuần này – 74kg, siết tự nhiên',
+      certificate:      'VD: Chứng chỉ NASM / ACE Personal Trainer',
+      training_journey: 'VD: Kỷ luật tập luyện hơn 3 năm liên tục',
+      coaching_1on1:    'VD: Kèm 1-1 chỉnh kỹ thuật Squat cho học viên'
+    };
+
+    function previewMyPublicCoachProfile() {
+      if (coachUser && coachUser.id) FlexUI.openCoachProfileModal(coachUser.id);
+    }
+
+    function selectCoachUploadCat(cat) {
+      document.getElementById('cm-category').value = cat;
+      document.getElementById('cm-title').placeholder = CM_PLACEHOLDERS[cat] || 'Nhập tiêu đề ảnh...';
+      document.querySelectorAll('.cm-cat-pill').forEach(btn => {
+        const on = btn.getAttribute('data-cm-cat') === cat;
+        btn.className = on
+          ? 'cm-cat-pill px-2.5 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-[11px] font-extrabold text-left'
+          : 'cm-cat-pill px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-slate-600 text-[11px] font-bold text-left hover:bg-slate-50';
+      });
+    }
+
+    function previewCoachMediaFile(input) {
+      const f = input.files && input.files[0];
+      if (!f) { pendingCoachMediaBase64 = ''; return; }
+      if (!f.type || !f.type.startsWith('image/')) {
+        FlexUI.toast('Vui lòng chọn tệp ảnh JPG, PNG hoặc WebP.', 'error');
+        input.value = '';
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.getElementById('coach-media-canvas');
+          let w = img.naturalWidth || 900, h = img.naturalHeight || 700;
+          const maxD = 1200;
+          if (w > maxD || h > maxD) {
+            const sc = maxD / Math.max(w, h);
+            w = Math.round(w * sc); h = Math.round(h * sc);
+          }
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingCoachMediaBase64 = c.toDataURL('image/jpeg', 0.86);
+          const pv = document.getElementById('cm-preview-img');
+          pv.src = pendingCoachMediaBase64;
+          pv.classList.remove('hidden');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(f);
+    }
+
+    async function submitCoachMediaPhoto(e) {
+      e.preventDefault();
+      if (!pendingCoachMediaBase64) {
+        FlexUI.toast('Vui lòng chọn một bức ảnh hợp lệ để tải lên.', 'error');
+        return;
+      }
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/coach_profile.php?action=upload_media', {
+          category: document.getElementById('cm-category').value,
+          title: document.getElementById('cm-title').value.trim(),
+          caption: document.getElementById('cm-caption').value.trim(),
+          capturedDate: FlexUI.getDateIso('cm-date') || FlexAPI.getTodayStr(),
+          imageBase64: pendingCoachMediaBase64
+        });
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success', 4000);
+          pendingCoachMediaBase64 = '';
+          document.getElementById('cm-file').value = '';
+          document.getElementById('cm-title').value = '';
+          document.getElementById('cm-caption').value = '';
+          document.getElementById('cm-preview-img').classList.add('hidden');
+          await loadCoachDashboard();
+        } else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang tải lên...');
+    }
+
+    async function saveCoachProfileInfo(e) {
+      e.preventDefault();
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/coach_profile.php?action=save_profile_info', {
+          experienceYears: parseInt(document.getElementById('cp-exp-years').value, 10) || 2,
+          specialty: document.getElementById('cp-specialty').value.trim(),
+          bioText: document.getElementById('cp-bio').value.trim(),
+          coachingPackage: document.getElementById('cp-package').value.trim(),
+          socialLink: document.getElementById('cp-social').value.trim()
+        });
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success');
+          await FlexAuth.syncSession();
+          await loadCoachDashboard();
+        } else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu...');
+    }
+
+    function setCoachMediaFilter(cat) {
+      activeMediaFilter = cat;
+      document.querySelectorAll('.cm-flt-btn').forEach(b => {
+        const on = b.getAttribute('data-cm-filter') === cat;
+        b.className = on
+          ? 'cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white whitespace-nowrap'
+          : 'cm-flt-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap';
+      });
+      renderCoachMediaGallery();
+    }
+
+    function openMyCoachMediaLightbox(id) {
+      const m = myCoachMedia.find(x => Number(x.id) === Number(id));
+      if (m) FlexUI.openImageLightbox(m.imageUrl, m.title, m.caption || '');
+    }
+
+    function renderCoachMediaGallery() {
+      const box = document.getElementById('coach-media-gallery');
+      if (!box) return;
+      const list = myCoachMedia.filter(m => activeMediaFilter === 'all' || m.category === activeMediaFilter);
+      if (!list.length) {
+        box.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Chưa có ảnh nào trong mục này. Hãy tải ảnh lên ở biểu mẫu bên trái!</div>';
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-xs flex flex-col">
+          <div class="relative aspect-[4/3] bg-slate-100 overflow-hidden group">
+            <img src="${esc(FlexUI.resolveAssetUrl(m.imageUrl))}" onerror="FlexUI.handleImgError(this)" alt="${esc(m.title)}" onclick="openMyCoachMediaLightbox(${m.id})"
+              class="w-full h-full object-cover cursor-zoom-in group-hover:scale-105 transition duration-500">
+            <span class="absolute top-2 left-2 px-2.5 py-0.5 rounded-full bg-white/90 text-slate-900 text-[10px] font-extrabold shadow-xs">${esc(m.categoryLabel)}</span>
+            <button type="button" onclick="deleteCoachMedia(${m.id})" title="Xóa ảnh" aria-label="Xóa ảnh"
+              class="absolute top-2 right-2 w-9 h-9 rounded-full bg-black/60 hover:bg-red-600 text-white text-xs flex items-center justify-center transition">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+          <div class="p-3 space-y-1 flex-1">
+            <div class="font-extrabold text-xs sm:text-sm text-slate-900">${esc(m.title)}</div>
+            ${m.caption ? `<p class="text-[11px] text-slate-500 line-clamp-2">${esc(m.caption)}</p>` : ''}
+            ${m.capturedDate ? `<div class="text-[10px] text-slate-400 font-semibold pt-1"><i class="far fa-calendar mr-1"></i>${esc(FlexUI.formatDateVN(m.capturedDate))}</div>` : ''}
+          </div>
+        </div>`).join('');
+    }
+
+    async function deleteCoachMedia(id) {
+      const ok = await FlexUI.confirmModal({
+        title: 'Xóa ảnh khỏi Hồ sơ Coach?',
+        message: 'Ảnh này sẽ không còn hiển thị trên hồ sơ công khai của bạn.',
+        confirmText: 'Xóa ảnh',
+        danger: true
+      });
+      if (!ok) return;
+      const res = await FlexAPI.del('/coach_profile.php?action=delete_media&id=' + id);
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadCoachDashboard(); }
       else FlexUI.toast(res.error, 'error');
     }
   </script>

@@ -750,6 +750,7 @@ const FlexWorkout = (() => {
   }
 
   let _cachedWorkouts = null;
+  let _cachedTopFavorites = [];
 
   /* ---------- Tải danh sách bài tập từ MySQL API (fallback FlexData) ---------- */
   async function loadAll(dateStr) {
@@ -758,11 +759,17 @@ const FlexWorkout = (() => {
       const res = await FlexAPI.get('/workouts.php' + q);
       if (res.ok && Array.isArray(res.workouts)) {
         _cachedWorkouts = res.workouts;
+        _cachedTopFavorites = Array.isArray(res.topFavorites) ? res.topFavorites : [];
         return res.workouts;
       }
     }
     _cachedWorkouts = FlexData.get(WORKOUTS_KEY, FlexData.WORKOUTS);
+    _cachedTopFavorites = [];
     return _cachedWorkouts;
+  }
+
+  function getTopFavorites() {
+    return Array.isArray(_cachedTopFavorites) ? _cachedTopFavorites : [];
   }
 
   /* ---------- Lấy danh sách bài tập ---------- */
@@ -803,7 +810,12 @@ const FlexWorkout = (() => {
       list = list.filter(w => w.muscleGroup === muscleGroup);
     }
     if (goal && goal !== 'all') {
-      list = list.filter(w => Array.isArray(w.goals) && w.goals.includes(goal));
+      list = list.filter(w => {
+        if (!Array.isArray(w.goals)) return false;
+        if (w.goals.includes(goal)) return true;
+        if (goal === 'Duy trì' && w.goals.includes('Duy trì sức khỏe')) return true;
+        return false;
+      });
     }
     if (ageGroup && ageGroup !== 'all') {
       list = list.filter(w => Array.isArray(w.ageGroups) && w.ageGroups.includes(ageGroup));
@@ -902,20 +914,41 @@ const FlexWorkout = (() => {
     return await FlexAPI.post('/tracking.php?action=log_workout', payload);
   }
 
-  /* ---------- Validate log ---------- */
+  async function logWorkoutSessionToApi({ sessionName = 'Buổi tập hôm nay', items = [], date = null }) {
+    const payload = {
+      sessionName: String(sessionName || 'Buổi tập hôm nay').trim(),
+      date: date || (typeof FlexAPI !== 'undefined' ? FlexAPI.getTodayStr() : new Date().toISOString().slice(0, 10)),
+      items: items.map(it => ({
+        workoutId: Number(it.workoutId),
+        sets: parseInt(it.sets, 10) || 1,
+        reps: parseInt(it.reps, 10) || 1,
+        weightKg: parseFloat(it.weightKg) || 0,
+        durationMin: parseFloat(it.durationMin) || 1,
+        notes: String(it.notes || '').trim()
+      }))
+    };
+    return await FlexAPI.post('/tracking.php?action=log_workout_session', payload);
+  }
+
+  /* ---------- Validate log (có kiểm tra ngưỡng trên tránh tràn DB) ---------- */
   function validateLog(data) {
     const errors = [];
-    if (!data.durationMin || parseFloat(data.durationMin) <= 0) {
-      errors.push('Thời lượng tập phải > 0 phút.');
+    const dur = Number(data.durationMin);
+    const sets = parseInt(data.sets, 10);
+    const reps = parseInt(data.reps, 10);
+    const load = Number(data.weightKg);
+
+    if (!Number.isFinite(dur) || dur < 1 || dur > 480) {
+      errors.push('Thời lượng tập phải từ 1 đến 480 phút.');
     }
-    if (!data.sets || parseInt(data.sets, 10) <= 0) {
-      errors.push('Số Set phải > 0.');
+    if (!Number.isInteger(sets) || sets < 1 || sets > 50) {
+      errors.push('Số Set phải từ 1 đến 50.');
     }
-    if (!data.reps || parseInt(data.reps, 10) <= 0) {
-      errors.push('Số Rep phải > 0.');
+    if (!Number.isInteger(reps) || reps < 1 || reps > 500) {
+      errors.push('Số Rep phải từ 1 đến 500.');
     }
-    if (parseFloat(data.weightKg) < 0) {
-      errors.push('Mức tạ không được âm (nhập 0 nếu là bài Bodyweight).');
+    if (!Number.isFinite(load) || load < 0 || load > 500) {
+      errors.push('Mức tạ phải từ 0 đến 500 kg (nhập 0 nếu là bài Bodyweight).');
     }
     return errors;
   }
@@ -927,12 +960,14 @@ const FlexWorkout = (() => {
     getDemoWorkouts,
     loadAll,
     getAll,
+    getTopFavorites,
     getById,
     getCounts,
     filter,
     calcDynamicCalories,
     calcCaloriesBurned,
     logWorkoutToApi,
+    logWorkoutSessionToApi,
     validateLog
   };
 })();

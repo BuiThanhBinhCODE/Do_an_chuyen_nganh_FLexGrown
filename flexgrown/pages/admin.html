@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bảng Quản trị Admin – FlexGrown</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=20261225e">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen">
@@ -24,7 +25,7 @@
           </span>
           Trung tâm Quản trị Admin
         </h1>
-        <p class="text-sm text-slate-500 mt-1">Quản lý tài khoản Coach/User, Mã thành viên Coach, Danh mục Bài tập và Món ăn chuẩn.</p>
+        <p class="text-sm text-slate-500 mt-1">Quản lý tài khoản Coach/User, Duyệt hồ sơ &amp; Thanh Uy Tín Coach, Danh mục Bài tập và Món ăn chuẩn.</p>
       </div>
       <button onclick="loadAllAdminData()" class="btn-outline text-sm self-start sm:self-auto">
         <i class="fas fa-rotate"></i> Làm mới dữ liệu
@@ -49,25 +50,28 @@
         <div class="text-xs font-semibold text-amber-600">Món ăn chuẩn</div>
         <div id="kpi-foods" class="text-2xl font-extrabold text-amber-700 mt-1">--</div>
       </div>
-      <div class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-sm col-span-2 lg:col-span-1">
-        <div class="text-xs font-semibold text-emerald-600">Mã Coach khả dụng</div>
-        <div id="kpi-codes" class="text-2xl font-extrabold text-emerald-700 mt-1">--</div>
-      </div>
+      <button type="button" onclick="switchTab('applications')" class="text-left bg-white rounded-2xl p-4 border border-slate-200/70 hover:border-amber-300 shadow-sm col-span-2 lg:col-span-1 transition">
+        <div class="text-xs font-semibold text-amber-600 flex items-center justify-between">
+          <span>Hồ sơ Coach chờ duyệt</span>
+          <i class="fas fa-arrow-right text-[10px]"></i>
+        </div>
+        <div id="kpi-pending-apps" class="text-2xl font-extrabold text-amber-700 mt-1">--</div>
+      </button>
     </div>
 
     <!-- Tabs -->
-    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-2 mb-6">
+    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-2 mb-6">
       <button data-tab="accounts" onclick="switchTab('accounts')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-slate-900 text-white">
         <i class="fas fa-users mr-1.5"></i>Coach &amp; User
+      </button>
+      <button data-tab="applications" onclick="switchTab('applications')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
+        <i class="fas fa-user-check mr-1.5"></i>Duyệt hồ sơ &amp; Uy tín Coach (<span id="count-apps-tab">0</span>)
       </button>
       <button data-tab="exercises" onclick="switchTab('exercises')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
         <i class="fas fa-dumbbell mr-1.5"></i>QL Bài tập (CRUD)
       </button>
       <button data-tab="foods" onclick="switchTab('foods')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
         <i class="fas fa-utensils mr-1.5"></i>QL Món ăn &amp; Nước (CRUD)
-      </button>
-      <button data-tab="codes" onclick="switchTab('codes')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
-        <i class="fas fa-key mr-1.5"></i>Mã thành viên Coach
       </button>
       <button data-tab="activities" onclick="switchTab('activities')" class="admin-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
         <i class="fas fa-clock-rotate-left mr-1.5"></i>Lịch sử hoạt động (<span id="count-activities-tab">0</span>)
@@ -87,21 +91,22 @@
           </h2>
           <span id="count-coaches-badge" class="badge bg-indigo-100 text-indigo-700">0</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[640px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[780px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-5 py-3">Họ tên</th>
-                <th class="px-5 py-3">Email</th>
-                <th class="px-5 py-3">Chuyên môn</th>
-                <th class="px-5 py-3">Ngày tạo</th>
-                <th class="px-5 py-3">Trạng thái</th>
-                <th class="px-5 py-3 text-right">Thao tác</th>
+                <th class="px-4 lg:px-5 py-3">Họ tên</th>
+                <th class="px-4 lg:px-5 py-3">Email</th>
+                <th class="px-4 lg:px-5 py-3">Chuyên môn &amp; HV</th>
+                <th class="px-4 lg:px-5 py-3">Thanh Uy Tín</th>
+                <th class="px-4 lg:px-5 py-3">Trạng thái</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody id="tbody-coaches" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
 
       <!-- Users Table -->
@@ -112,21 +117,22 @@
           </h2>
           <span id="count-users-badge" class="badge bg-emerald-100 text-emerald-700">0</span>
         </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[680px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[680px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-5 py-3">Họ tên</th>
-                <th class="px-5 py-3">Email</th>
-                <th class="px-5 py-3">Cân nặng / BMI</th>
-                <th class="px-5 py-3">Coach phụ trách</th>
-                <th class="px-5 py-3">Trạng thái</th>
-                <th class="px-5 py-3 text-right">Thao tác</th>
+                <th class="px-4 lg:px-5 py-3">Họ tên</th>
+                <th class="px-4 lg:px-5 py-3">Email</th>
+                <th class="px-4 lg:px-5 py-3">Cân nặng / BMI</th>
+                <th class="px-4 lg:px-5 py-3">Coach phụ trách</th>
+                <th class="px-4 lg:px-5 py-3">Trạng thái</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody id="tbody-users" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
     </section>
 
@@ -143,53 +149,63 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[740px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[740px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-4 py-3">Bài tập</th>
-                <th class="px-4 py-3">Nhóm cơ</th>
-                <th class="px-4 py-3">METs</th>
-                <th class="px-4 py-3">Độ khó</th>
-                <th class="px-4 py-3">Loại</th>
-                <th class="px-4 py-3">Trạng thái</th>
-                <th class="px-4 py-3 text-right">Thao tác</th>
+                <th class="px-4 lg:px-5 py-3">Bài tập</th>
+                <th class="px-4 lg:px-5 py-3">Nhóm cơ</th>
+                <th class="px-4 lg:px-5 py-3">METs</th>
+                <th class="px-4 lg:px-5 py-3">Độ khó</th>
+                <th class="px-4 lg:px-5 py-3">Loại</th>
+                <th class="px-4 lg:px-5 py-3">Trạng thái</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody id="tbody-exercises" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
     </section>
 
     <!-- TAB 3: FOODS & BEVERAGES CRUD -->
     <section id="tab-foods" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div class="relative flex-1 max-w-md">
-          <input type="text" id="admin-food-search" oninput="renderFoodsTable()" class="form-input pl-9 text-sm" placeholder="Tìm món ăn / thực phẩm...">
-          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1">
+          <div class="relative flex-1 max-w-md">
+            <input type="text" id="admin-food-search" oninput="renderFoodsTable()" class="form-input pl-9 text-sm" placeholder="Tìm món ăn / thực phẩm...">
+            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+          </div>
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl self-start">
+            <button type="button" data-food-filter="all" onclick="setFoodStatusFilter('all')" class="food-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Tất cả món</button>
+            <button type="button" data-food-filter="pending" onclick="setFoodStatusFilter('pending')" class="food-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">
+              ✨ Chờ duyệt AI/User (<span id="count-pending-foods">0</span>)
+            </button>
+          </div>
         </div>
-        <button onclick="openFoodModal()" class="btn-primary text-sm py-2.5 px-4 justify-center">
+        <button onclick="openFoodModal()" class="btn-primary text-sm py-2.5 px-4 justify-center shrink-0">
           <i class="fas fa-plus"></i> Thêm món ăn mới
         </button>
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[760px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[760px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-4 py-3">Tên món ăn</th>
-                <th class="px-4 py-3">Nhóm</th>
-                <th class="px-4 py-3">Đơn vị</th>
-                <th class="px-4 py-3">Calo</th>
-                <th class="px-4 py-3">Macro (P / C / F)</th>
-                <th class="px-4 py-3 text-right">Thao tác</th>
+                <th class="px-4 lg:px-5 py-3">Tên món ăn</th>
+                <th class="px-4 lg:px-5 py-3">Nhóm</th>
+                <th class="px-4 lg:px-5 py-3">Đơn vị</th>
+                <th class="px-4 lg:px-5 py-3">Calo</th>
+                <th class="px-4 lg:px-5 py-3">Macro (P / C / F)</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thao tác</th>
               </tr>
             </thead>
             <tbody id="tbody-foods" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
 
       <!-- Beverages Section -->
@@ -198,48 +214,123 @@
           <h3 class="font-extrabold text-slate-900 flex items-center gap-2">
             <i class="fas fa-glass-water text-cyan-500"></i> Danh mục Loại đồ uống (BR05 – Calo/100ml)
           </h3>
-          <form onsubmit="handleAddBeverage(event)" class="flex flex-wrap items-center gap-2">
-            <input type="text" id="bev-name" class="form-input text-sm py-1.5 w-44" placeholder="Tên đồ uống..." required>
-            <input type="number" id="bev-kcal" class="form-input text-sm py-1.5 w-28" placeholder="kcal/100ml" min="0" step="0.5" required>
-            <button type="submit" class="btn-primary text-xs py-2 px-3"><i class="fas fa-plus"></i> Thêm</button>
+          <form onsubmit="handleAddBeverage(event)" class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input type="hidden" id="bev-id" value="">
+            <input type="text" id="bev-name" class="form-input text-sm py-1.5 w-full sm:w-44" placeholder="Tên đồ uống..." required>
+            <input type="number" id="bev-kcal" class="form-input text-sm py-1.5 w-32 sm:w-28" placeholder="kcal/100ml" min="0" max="500" step="0.5" required>
+            <button type="submit" id="bev-submit-btn" class="btn-primary text-xs min-h-[2.25rem] py-2 px-3.5"><i class="fas fa-plus"></i> Thêm</button>
+            <button type="button" id="bev-cancel-btn" onclick="resetBeverageForm()" class="hidden min-h-[2.25rem] px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold">Hủy</button>
           </form>
         </div>
         <div id="beverages-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
       </div>
     </section>
 
-    <!-- TAB 4: COACH CODES -->
-    <section id="tab-codes" class="hidden space-y-5">
-      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-        <h2 class="font-extrabold text-slate-900 mb-3 flex items-center gap-2">
-          <i class="fas fa-key text-emerald-500"></i> Tạo Mã thành viên Coach mới (tự đồng bộ config/coach_codes.json)
-        </h2>
-        <form onsubmit="handleCreateCode(event)" class="grid sm:grid-cols-4 gap-3">
-          <input type="text" id="new-code-str" class="form-input text-sm uppercase" placeholder="Để trống = tự sinh mã">
-          <input type="text" id="new-code-desc" class="form-input text-sm sm:col-span-2" placeholder="Mô tả (VD: Mã cấp cho HLV mới khóa 2026)">
-          <div class="flex gap-2">
-            <input type="number" id="new-code-max" class="form-input text-sm w-20" value="1" min="1" max="100" title="Số lượt tối đa">
-            <button type="submit" class="btn-primary text-sm flex-1 justify-center"><i class="fas fa-plus"></i> Tạo mã</button>
+    <!-- TAB 4: COACH APPLICATIONS & REPUTATION MANAGEMENT -->
+    <section id="tab-applications" class="hidden space-y-6">
+      <!-- Panel A: Duyệt hồ sơ đăng ký trở thành Coach -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
+              <i class="fas fa-user-check text-emerald-600"></i> Xét duyệt Hồ sơ Đăng ký trở thành Coach / PT
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">Kiểm tra bài test kiến thức (≥4/5), chứng chỉ chuyên môn, ảnh hồ sơ năng lực/Case Study, mạng xã hội &amp; cam kết đạo đức trước khi nâng quyền.</p>
           </div>
-        </form>
+          <div class="flex gap-1.5 bg-slate-100 p-1 rounded-xl">
+            <button type="button" data-app-filter="pending" onclick="setAppFilter('pending')" class="app-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm">Chờ duyệt</button>
+            <button type="button" data-app-filter="all" onclick="setAppFilter('all')" class="app-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600">Tất cả hồ sơ</button>
+          </div>
+        </div>
+        <div id="apps-list" class="space-y-4"></div>
       </div>
 
+      <!-- Panel B: Yêu cầu khôi phục uy tín & Điều chỉnh Thanh Uy Tín Coach -->
+      <div class="grid lg:grid-cols-12 gap-6">
+        <!-- B1: Yêu cầu khôi phục chờ duyệt -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-slate-900 flex items-center gap-2 text-base">
+              <i class="fas fa-hand-holding-heart text-indigo-600"></i> Yêu cầu khôi phục Uy tín
+            </h3>
+            <span id="count-recoveries-badge" class="badge bg-indigo-100 text-indigo-700">0</span>
+          </div>
+          <p class="text-xs text-slate-500">Coach dưới 70 điểm gửi kế hoạch cải thiện &amp; minh chứng để Admin duyệt hồi điểm và mở khóa nhận học viên mới.</p>
+          <div id="rep-recoveries-list" class="space-y-3"></div>
+        </div>
+
+        <!-- B2: Điều chỉnh Thanh Uy Tín (Cộng / Trừ có log) -->
+        <div id="rep-adjust-card" class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5 space-y-4">
+          <div>
+            <h3 class="font-extrabold text-slate-900 flex items-center gap-2 text-base">
+              <i class="fas fa-scale-balanced text-amber-600"></i> Điều chỉnh Thanh Uy Tín Coach (0–100 điểm)
+            </h3>
+            <p class="text-xs text-slate-500 mt-1">Khi điểm uy tín xuống dưới <strong>70/100</strong>, hệ thống tự động khóa nhận học viên mới &amp; ẩn khỏi đề xuất (vẫn giữ học viên cũ).</p>
+          </div>
+          <form id="rep-adjust-form" onsubmit="handleAdjustReputation(event)" class="space-y-3">
+            <div class="grid sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Coach / PT *</label>
+                <select id="rep-coach-id" class="form-input text-sm" required></select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Loại sự kiện *</label>
+                <select id="rep-event-type" onchange="syncRepDefaultDelta()" class="form-input text-sm" required>
+                  <option value="violation_tpbs">Vi phạm: Ép bán TPBS bất chấp (-25đ)</option>
+                  <option value="violation_neglect">Vi phạm: Bỏ bê / không theo sát học viên (-15đ)</option>
+                  <option value="violation_bad_plan">Vi phạm: Giáo án/thực đơn sai kỹ thuật (-15đ)</option>
+                  <option value="student_verified_completion">Thưởng: Học viên hoàn thành AI Verified (+5đ)</option>
+                  <option value="admin_bonus">Cộng điểm uy tín sau rà soát (+10đ)</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Mức cộng/trừ (-40 đến +30) *</label>
+                <input type="number" id="rep-delta" class="form-input text-sm font-bold" value="-25" min="-40" max="30" required>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Lý do hiển thị trong Log minh bạch *</label>
+                <input type="text" id="rep-reason" class="form-input text-sm" placeholder="VD: Xác nhận báo cáo học viên về việc ép mua whey..." required>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Ghi chú minh chứng / biên bản (tùy chọn)</label>
+              <input type="text" id="rep-evidence" class="form-input text-sm" placeholder="VD: Ảnh chụp đoạn chat báo cáo từ học viên ngày 24/12...">
+            </div>
+            <div class="flex justify-end">
+              <button type="submit" class="btn-primary text-sm px-5 py-2.5">
+                <i class="fas fa-check-double"></i> Áp dụng &amp; Ghi Log Uy tín
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Panel C: Nhật ký biến động Thanh Uy Tín minh bạch -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[660px]">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h3 class="font-extrabold text-slate-900 flex items-center gap-2 text-sm">
+            <i class="fas fa-list-check text-slate-600"></i> Lịch sử biến động Thanh Uy Tín (coach_reputation_logs)
+          </h3>
+          <span id="count-rep-logs-badge" class="badge bg-slate-100 text-slate-700">0</span>
+        </div>
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[760px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-4 py-3">Mã Coach</th>
-                <th class="px-4 py-3">Mô tả</th>
-                <th class="px-4 py-3">Đã dùng / Tối đa</th>
-                <th class="px-4 py-3">Người kích hoạt</th>
-                <th class="px-4 py-3">Trạng thái</th>
-                <th class="px-4 py-3 text-right">Bật/Tắt</th>
+                <th class="px-4 lg:px-5 py-3">Coach / PT</th>
+                <th class="px-4 lg:px-5 py-3">Biến động</th>
+                <th class="px-4 lg:px-5 py-3">Điểm sau</th>
+                <th class="px-4 lg:px-5 py-3">Lý do &amp; Minh chứng</th>
+                <th class="px-4 lg:px-5 py-3">Trạng thái</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thời gian</th>
               </tr>
             </thead>
-            <tbody id="tbody-codes" class="divide-y divide-slate-100"></tbody>
+            <tbody id="tbody-rep-logs" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
     </section>
 
@@ -295,20 +386,21 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[780px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[780px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-4 py-3">Thành viên</th>
-                <th class="px-4 py-3">Vai trò</th>
-                <th class="px-4 py-3">Phân mục</th>
-                <th class="px-4 py-3">Chi tiết hoạt động</th>
-                <th class="px-4 py-3 text-right">Thời gian</th>
+                <th class="px-4 lg:px-5 py-3">Thành viên</th>
+                <th class="px-4 lg:px-5 py-3">Vai trò</th>
+                <th class="px-4 lg:px-5 py-3">Phân mục</th>
+                <th class="px-4 lg:px-5 py-3">Chi tiết hoạt động</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Thời gian</th>
               </tr>
             </thead>
             <tbody id="tbody-activities" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
     </section>
 
@@ -325,21 +417,22 @@
       </div>
 
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-sm text-left min-w-[760px]">
+        <div class="overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll rounded-b-2xl">
+          <table class="w-full text-sm text-left min-w-[760px] fg-sticky-table">
             <thead class="bg-slate-50 text-xs uppercase text-slate-500">
               <tr>
-                <th class="px-4 py-3">Người nhận</th>
-                <th class="px-4 py-3">Loại email</th>
-                <th class="px-4 py-3">Lý do / Nội dung</th>
-                <th class="px-4 py-3">Trạng thái gửi</th>
-                <th class="px-4 py-3">Thời gian</th>
-                <th class="px-4 py-3 text-right">Xem Email</th>
+                <th class="px-4 lg:px-5 py-3">Người nhận</th>
+                <th class="px-4 lg:px-5 py-3">Loại email</th>
+                <th class="px-4 lg:px-5 py-3">Lý do / Nội dung</th>
+                <th class="px-4 lg:px-5 py-3">Trạng thái gửi</th>
+                <th class="px-4 lg:px-5 py-3">Thời gian</th>
+                <th class="px-4 lg:px-5 py-3 text-right">Xem Email</th>
               </tr>
             </thead>
             <tbody id="tbody-emails" class="divide-y divide-slate-100"></tbody>
           </table>
         </div>
+        <p class="lg:hidden px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100 bg-slate-50/50"><i class="fas fa-arrows-left-right mr-1"></i>Vuốt ngang để xem thêm cột</p>
       </div>
     </section>
   </main>
@@ -358,7 +451,7 @@
               <p class="text-xs text-slate-500">Hành động xóa vĩnh viễn không thể hoàn tác</p>
             </div>
           </div>
-          <button type="button" onclick="closeAdminDeleteModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closeAdminDeleteModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
 
         <div id="del-target-card" class="rounded-xl bg-red-50 border border-red-200 p-3.5 mb-4 text-xs text-red-900"></div>
@@ -412,6 +505,46 @@
     </div>
   </div>
 
+  <!-- MODAL: REJECT COACH APPLICATION WITH REASON -->
+  <div id="reject-app-modal" class="hidden">
+    <div class="modal-overlay" onclick="if(event.target===this) closeRejectAppModal()">
+      <div class="modal-content max-w-lg w-full mx-4">
+        <div class="flex items-start justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Từ chối hồ sơ đăng ký Coach</h3>
+            <p id="reject-app-subtitle" class="text-xs text-slate-500 mt-0.5">Ghi rõ lý do để ứng viên bổ sung và nộp lại.</p>
+          </div>
+          <button type="button" aria-label="Đóng" onclick="closeRejectAppModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
+        </div>
+        <form onsubmit="submitRejectApp(event)" class="space-y-4">
+          <input type="hidden" id="reject-app-id">
+          <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
+            <i class="fas fa-envelope-circle-check text-amber-600 mr-1"></i>Lý do từ chối sẽ được <strong>hiển thị trực tiếp trên hồ sơ của ứng viên</strong> và <strong>gửi Email thông báo</strong> để họ bổ sung nộp lại.
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 uppercase mb-1.5">Chọn nhanh lý do phổ biến</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="pickRejectPreset('Ảnh chứng chỉ chuyên môn bị mờ hoặc chưa đủ thông tin xác thực (vui lòng chụp rõ nét hơn hoặc tải bản PDF gốc).')" class="min-h-[2.25rem] sm:min-h-[2rem] text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700">Chứng chỉ chưa rõ</button>
+              <button type="button" onclick="pickRejectPreset('Thiếu ảnh hồ sơ năng lực thực tế hoặc Case Study học viên rõ ràng.')" class="min-h-[2.25rem] sm:min-h-[2rem] text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700">Thiếu Case Study</button>
+              <button type="button" onclick="pickRejectPreset('Mô tả gói coaching và định giá chưa minh bạch, vui lòng bổ sung rõ lộ trình và học phí.')" class="min-h-[2.25rem] sm:min-h-[2rem] text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700">Gói &amp; giá chưa rõ</button>
+              <button type="button" onclick="pickRejectPreset('Đường dẫn kênh thương hiệu cá nhân chưa hợp lệ hoặc không thể kiểm chứng hoạt động huấn luyện.')" class="min-h-[2.25rem] sm:min-h-[2rem] text-[11px] font-semibold px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-red-50 hover:text-red-700 text-slate-700">Kênh MXH chưa xác thực</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lý do từ chối chi tiết *</label>
+            <textarea id="reject-app-reason" rows="3" class="form-input text-sm" placeholder="Nhập lý do cụ thể (tối thiểu 5 ký tự)..." required minlength="5"></textarea>
+          </div>
+          <div class="flex justify-end gap-2 pt-2 border-t">
+            <button type="button" onclick="closeRejectAppModal()" class="btn-outline text-sm">Hủy</button>
+            <button type="submit" class="px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-extrabold">
+              <i class="fas fa-times-circle mr-1"></i>Xác nhận từ chối &amp; Gửi lý do
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: EMAIL CONTENT PREVIEW -->
   <div id="mail-preview-modal" class="hidden">
     <div class="modal-overlay" onclick="if(event.target===this) closeMailPreview()">
@@ -421,9 +554,9 @@
             <div id="mp-meta" class="text-xs text-slate-500"></div>
             <h3 id="mp-subject" class="text-base font-extrabold text-slate-900 truncate">Nội dung Email</h3>
           </div>
-          <button type="button" onclick="closeMailPreview()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closeMailPreview()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
-        <iframe id="mp-iframe" class="w-full h-[460px] rounded-xl border border-slate-200 bg-slate-50" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
+        <iframe id="mp-iframe" class="w-full h-[52vh] min-h-[240px] sm:h-[440px] rounded-xl border border-slate-200 bg-slate-50" sandbox="allow-popups allow-popups-to-escape-sandbox"></iframe>
         <div class="mt-3 flex justify-end">
           <button type="button" onclick="closeMailPreview()" class="btn-primary text-xs py-2 px-5">Đóng</button>
         </div>
@@ -437,7 +570,7 @@
       <div class="modal-content max-w-2xl w-full mx-4">
         <div class="flex items-center justify-between mb-4">
           <h3 id="ex-modal-title" class="text-lg font-extrabold text-slate-900">Thêm bài tập</h3>
-          <button onclick="closeExModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closeExModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
         <form id="ex-form" onsubmit="saveExercise(event)" class="space-y-3">
           <input type="hidden" id="ex-id">
@@ -508,7 +641,7 @@
       <div class="modal-content max-w-xl w-full mx-4">
         <div class="flex items-center justify-between mb-4">
           <h3 id="food-modal-title" class="text-lg font-extrabold text-slate-900">Thêm món ăn</h3>
-          <button onclick="closeFoodModal()" class="text-gray-400 hover:text-gray-600 p-1"><i class="fas fa-times text-xl"></i></button>
+          <button type="button" aria-label="Đóng" onclick="closeFoodModal()" class="w-9 h-9 rounded-full inline-flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 shrink-0"><i class="fas fa-times text-lg"></i></button>
         </div>
         <form id="food-form" onsubmit="saveFood(event)" class="space-y-3">
           <input type="hidden" id="food-id">
@@ -567,12 +700,14 @@
     </div>
   </div>
 
-  <script src="../js/api.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/ui.js"></script>
+  <script src="../js/api.js?v=20261225e"></script>
+  <script src="../js/auth.js?v=20261225e"></script>
+  <script src="../js/ui.js?v=20261225e"></script>
   <script>
-    let adminData = { coaches: [], users: [], coachCodes: [], beverages: [], emailLogs: [], activityLogs: [], activityStats: {} };
+    let adminData = { coaches: [], users: [], coachApplications: [], reputationLogs: [], beverages: [], emailLogs: [], activityLogs: [], activityStats: {} };
     let actRoleFilter = 'all';
+    let appStatusFilter = 'pending';
+    let foodStatusFilter = 'all';
     let allExercises = [];
     let muscleGroups = [];
     let allFoods = [];
@@ -600,11 +735,12 @@
       if (mainEl) mainEl.style.opacity = '1';
 
       FlexUI.initDateVN('act-filter-date', { onChange: () => renderActivityLogs() });
+      syncRepDefaultDelta();
       await loadAllAdminData();
     });
 
     function switchTab(tab) {
-      ['accounts', 'exercises', 'foods', 'codes', 'activities', 'emails'].forEach(t => {
+      ['accounts', 'applications', 'exercises', 'foods', 'activities', 'emails'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.admin-tab').forEach(btn => {
@@ -628,9 +764,13 @@
         document.getElementById('kpi-coaches').textContent = ov.stats.totalCoaches;
         document.getElementById('kpi-exercises').textContent = ov.stats.totalExercises;
         document.getElementById('kpi-foods').textContent = ov.stats.totalFoods;
-        document.getElementById('kpi-codes').textContent = ov.stats.activeCoachCodes;
+        const pendingApps = Number(ov.stats.pendingApplications || 0);
+        const pendingRecs = Number(ov.stats.pendingRecoveries || 0);
+        document.getElementById('kpi-pending-apps').textContent = pendingApps;
+        document.getElementById('count-apps-tab').textContent = pendingApps + pendingRecs;
         renderAccounts();
-        renderCodes();
+        renderCoachApplications();
+        renderReputationManager();
         renderBeverages();
         renderActivityLogs();
         renderEmailLogs();
@@ -672,20 +812,40 @@
           const inactiveNote = days >= 30
             ? `<div class="text-[10px] font-bold text-red-600 mt-0.5">Ngừng hoạt động ${days} ngày</div>`
             : (c.lastLoginAt ? `<div class="text-[10px] text-slate-400 mt-0.5">Online: ${esc(FlexUI.formatDateTimeVN(c.lastLoginAt))}</div>` : '');
+          const rep = Number(c.reputationScore ?? 90);
+          const locked = Number(c.acceptingStudentsLocked) === 1 || rep < 70;
+          const barCls = rep >= 85 ? 'bg-emerald-500' : (rep >= 70 ? 'bg-amber-500' : 'bg-red-500');
+          const txtCls = rep >= 85 ? 'text-emerald-700' : (rep >= 70 ? 'text-amber-700' : 'text-red-700');
           return `
           <tr class="hover:bg-slate-50">
             <td class="px-5 py-3 font-bold text-slate-900"><div class="flex items-center gap-2.5">${renderAvatarThumb(c)}<div>${esc(c.name)}${inactiveNote}</div></div></td>
             <td class="px-5 py-3 text-slate-600">${esc(c.email)}</td>
-            <td class="px-5 py-3 text-slate-600">${esc(c.specialty || 'Huấn luyện viên PT')}</td>
-            <td class="px-5 py-3 text-slate-500">${esc(FlexUI.formatDateVN(c.createdAt))}</td>
-            <td class="px-5 py-3">${Number(c.active) ? '<span class="badge bg-emerald-100 text-emerald-700">Hoạt động</span>' : '<span class="badge bg-red-100 text-red-700">Đã khóa</span>'}</td>
-            <td class="px-5 py-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="toggleUser(${c.id}, ${Number(c.active) ? 'false' : 'true'})" class="text-xs font-bold px-2.5 py-1.5 rounded-lg ${Number(c.active) ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
-                ${Number(c.active) ? 'Khóa' : 'Mở khóa'}
-              </button>
-              <button onclick="openAdminDeleteModal(${c.id}, 'coach')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">
-                <i class="fas fa-trash mr-1"></i>Xóa
-              </button>
+            <td class="px-5 py-3 text-slate-600">
+              <div>${esc(c.specialty || 'Huấn luyện viên PT')}</div>
+              <div class="text-[11px] text-indigo-600 font-semibold mt-0.5">${Number(c.studentCount || 0)} học viên đang kèm</div>
+            </td>
+            <td class="px-5 py-3 min-w-[180px]">
+              <div class="flex items-center justify-between gap-2.5 text-xs font-extrabold ${txtCls} mb-1.5 whitespace-nowrap">
+                <span class="shrink-0">${rep}/100đ</span>
+                ${locked ? '<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10px] shrink-0 whitespace-nowrap">Khóa nhận HV</span>' : '<span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[10px] shrink-0 whitespace-nowrap">Đạt chuẩn</span>'}
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+                <div class="h-full rounded-full ${barCls}" style="width:${Math.max(0, Math.min(100, rep))}%"></div>
+              </div>
+            </td>
+            <td class="px-5 py-3 whitespace-nowrap">${Number(c.active) ? '<span class="badge bg-emerald-100 text-emerald-700 whitespace-nowrap">Hoạt động</span>' : '<span class="badge bg-red-100 text-red-700 whitespace-nowrap">Đã khóa</span>'}</td>
+            <td class="px-4 lg:px-5 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="openQuickRepForCoach(${c.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100" title="Điều chỉnh Thanh Uy Tín">
+                  <i class="fas fa-scale-balanced mr-1"></i>± Uy tín
+                </button>
+                <button type="button" onclick="toggleUser(${c.id}, ${Number(c.active) ? 'false' : 'true'}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold ${Number(c.active) ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                  ${Number(c.active) ? 'Khóa' : 'Mở khóa'}
+                </button>
+                <button type="button" onclick="openAdminDeleteModal(${c.id}, 'coach')" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100">
+                  <i class="fas fa-trash mr-1"></i>Xóa
+                </button>
+              </div>
             </td>
           </tr>`;
         }).join('')
@@ -704,13 +864,15 @@
             <td class="px-5 py-3 text-slate-600">${u.weight ? `${u.weight} kg · BMI ${u.bmi}` : '<span class="text-slate-400">Chưa khai báo</span>'}</td>
             <td class="px-5 py-3 text-slate-600">${esc(u.coachName || 'Tự tập')}</td>
             <td class="px-5 py-3">${Number(u.active) ? '<span class="badge bg-emerald-100 text-emerald-700">Hoạt động</span>' : '<span class="badge bg-red-100 text-red-700">Đã khóa</span>'}</td>
-            <td class="px-5 py-3 text-right whitespace-nowrap space-x-1">
-              <button onclick="toggleUser(${u.id}, ${Number(u.active) ? 'false' : 'true'})" class="text-xs font-bold px-2.5 py-1.5 rounded-lg ${Number(u.active) ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
-                ${Number(u.active) ? 'Khóa' : 'Mở khóa'}
-              </button>
-              <button onclick="openAdminDeleteModal(${u.id}, 'user')" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100">
-                <i class="fas fa-trash mr-1"></i>Xóa
-              </button>
+            <td class="px-4 lg:px-5 py-3 text-right whitespace-nowrap">
+              <div class="inline-flex flex-wrap justify-end gap-1.5">
+                <button type="button" onclick="toggleUser(${u.id}, ${Number(u.active) ? 'false' : 'true'}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold ${Number(u.active) ? 'bg-amber-50 text-amber-700 hover:bg-amber-100' : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'}">
+                  ${Number(u.active) ? 'Khóa' : 'Mở khóa'}
+                </button>
+                <button type="button" onclick="openAdminDeleteModal(${u.id}, 'user')" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold bg-red-50 text-red-600 hover:bg-red-100">
+                  <i class="fas fa-trash mr-1"></i>Xóa
+                </button>
+              </div>
             </td>
           </tr>`;
         }).join('')
@@ -870,7 +1032,9 @@
       document.getElementById('count-emails-tab').textContent = logs.length;
       document.getElementById('admin-smtp-badge').innerHTML = adminData.smtpConfigured
         ? '<span class="badge bg-emerald-100 text-emerald-700 px-3 py-1"><i class="fas fa-check-circle mr-1"></i>SMTP đã cấu hình (Gửi Email thật)</span>'
-        : '<span class="badge bg-amber-100 text-amber-800 px-3 py-1"><i class="fas fa-inbox mr-1"></i>Chế độ Hộp thư Local (Chưa điền SMTP trong .env)</span>';
+        : (adminData.isLocalEnv
+            ? '<span class="badge bg-amber-100 text-amber-800 px-3 py-1"><i class="fas fa-inbox mr-1"></i>Chế độ Hộp thư Local (Kiểm thử nội bộ)</span>'
+            : '<span class="badge bg-amber-100 text-amber-800 px-3 py-1"><i class="fas fa-envelope-circle-check mr-1"></i>Chưa cấu hình SMTP</span>');
 
       const typeLabel = t => t === 'admin_delete_notice'
         ? '<span class="badge bg-red-100 text-red-700">Admin xóa tài khoản</span>'
@@ -878,7 +1042,15 @@
           ? '<span class="badge bg-amber-100 text-amber-800">User xác nhận xóa</span>'
           : t === 'reset_password'
             ? '<span class="badge bg-purple-100 text-purple-700">Quên mật khẩu (OTP)</span>'
-            : `<span class="badge bg-slate-100 text-slate-700">${esc(t)}</span>`;
+            : t === 'coach_app_rejected'
+              ? '<span class="badge bg-rose-100 text-rose-700">Từ chối hồ sơ Coach</span>'
+              : t === 'coach_app_approved'
+                ? '<span class="badge bg-emerald-100 text-emerald-700">Phê duyệt Coach</span>'
+                : t === 'water_reminder'
+                  ? '<span class="badge bg-cyan-100 text-cyan-700">Nhắc uống nước</span>'
+                  : t === 'daily_summary'
+                    ? '<span class="badge bg-teal-100 text-teal-700">Tổng kết cuối ngày</span>'
+                    : `<span class="badge bg-slate-100 text-slate-700">${esc(t)}</span>`;
 
       const statusBadge = (s, err) => s === 'smtp_sent'
         ? '<span class="badge bg-emerald-100 text-emerald-700">Đã gửi SMTP</span>'
@@ -898,7 +1070,7 @@
             <td class="px-4 py-3">${statusBadge(m.deliveryMode, m.error)}</td>
             <td class="px-4 py-3 text-xs text-slate-500 whitespace-nowrap">${esc(FlexUI.formatDateTimeVN(m.sentAt))}</td>
             <td class="px-4 py-3 text-right">
-              <button onclick="openMailPreview(${m.id})" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-xs font-bold">
+              <button type="button" onclick="openMailPreview(${m.id})" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-xs font-bold whitespace-nowrap">
                 <i class="fas fa-eye mr-1"></i>Xem nội dung
               </button>
             </td>
@@ -911,7 +1083,7 @@
       if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
       const m = res.mail;
       document.getElementById('mp-subject').textContent = m.subject;
-      document.getElementById('mp-meta').textContent = `Gửi tới: ${m.toEmail} · Lúc ${FlexUI.formatDateTimeVN(m.sentAt)} · Trạng thái: ${m.deliveryMode === 'smtp_sent' ? 'Đã gửi SMTP thật' : 'Lưu Hộp thư Local'}`;
+      document.getElementById('mp-meta').textContent = `Gửi tới: ${m.toEmail} · Lúc ${FlexUI.formatDateTimeVN(m.sentAt)} · Trạng thái: ${m.deliveryMode === 'smtp_sent' ? 'Đã gửi SMTP thật' : (adminData.isLocalEnv ? 'Lưu Hộp thư Local' : 'Lưu nhật ký hệ thống')}`;
       document.getElementById('mp-iframe').srcdoc = m.html;
       document.getElementById('mail-preview-modal').classList.remove('hidden');
     }
@@ -919,10 +1091,12 @@
       document.getElementById('mail-preview-modal').classList.add('hidden');
     }
 
-    async function toggleUser(id, active) {
-      const res = await FlexAPI.post('/admin.php?action=toggle_user_status', { id, active });
-      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
-      else FlexUI.toast(res.error, 'error');
+    async function toggleUser(id, active, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=toggle_user_status', { id, active });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
     }
 
     // ---- EXERCISES CRUD ----
@@ -931,16 +1105,21 @@
       const esc = FlexUI.escapeHtml;
       const list = allExercises.filter(x => !q || x.name.toLowerCase().includes(q) || x.muscleGroup.toLowerCase().includes(q));
       document.getElementById('tbody-exercises').innerHTML = list.map(ex => `
-        <tr class="hover:bg-slate-50 ${ex.active ? '' : 'opacity-50'}">
+        <tr class="hover:bg-slate-50 ${ex.active ? '' : 'opacity-65 bg-slate-50/70'}">
           <td class="px-4 py-3 font-bold text-slate-900">${esc(ex.name)}</td>
           <td class="px-4 py-3"><span class="badge bg-purple-100 text-purple-700">${esc(ex.muscleGroup)}</span></td>
           <td class="px-4 py-3 font-semibold text-amber-700">${ex.mets}</td>
           <td class="px-4 py-3">${esc(ex.difficulty)}</td>
           <td class="px-4 py-3 text-xs">${ex.isBodyweight ? 'Bodyweight' : 'Có tạ / Máy'}</td>
           <td class="px-4 py-3">${ex.active ? '<span class="badge bg-emerald-100 text-emerald-700">Hiển thị</span>' : '<span class="badge bg-gray-200 text-gray-600">Đã ẩn</span>'}</td>
-          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-            <button onclick="openExerciseModal(${ex.id})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Sửa</button>
-            <button onclick="deleteExercise(${ex.id})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold"><i class="fas fa-trash mr-1"></i>Xóa</button>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <div class="inline-flex flex-wrap justify-end gap-1.5">
+              <button type="button" onclick="openExerciseModal(${ex.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Sửa</button>
+              ${ex.active
+                ? `<button type="button" onclick="deleteExercise(${ex.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold" title="Ẩn tạm khỏi thư viện nhưng giữ lịch sử tập"><i class="fas fa-eye-slash mr-1"></i>Ẩn</button>`
+                : `<button type="button" onclick="restoreExercise(${ex.id}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fas fa-rotate-left mr-1"></i>Hiện</button>`}
+              <button type="button" onclick="hardDeleteExercise(${ex.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold" title="Xóa vĩnh viễn khỏi CSDL"><i class="fas fa-trash mr-1"></i>Xóa</button>
+            </div>
           </td>
         </tr>`).join('');
     }
@@ -980,29 +1159,85 @@
         tips: document.getElementById('ex-tips').value.trim(),
         active: true
       };
-      const res = id ? await FlexAPI.put('/workouts.php', payload) : await FlexAPI.post('/workouts.php', payload);
-      if (res.ok) { FlexUI.toast(res.message, 'success'); closeExModal(); loadAllAdminData(); }
-      else FlexUI.toast(res.error, 'error');
+      await FlexUI.withLock(e, async () => {
+        const res = id ? await FlexAPI.put('/workouts.php', payload) : await FlexAPI.post('/workouts.php', payload);
+        if (res.ok) { FlexUI.toast(res.message, 'success'); closeExModal(); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu...');
     }
 
     async function deleteExercise(id) {
-      if (!confirm('Xác nhận xóa (ẩn) bài tập này khỏi danh mục?')) return;
+      const ok = await FlexUI.confirmModal({
+        title: 'Ẩn bài tập khỏi danh mục?',
+        message: 'Bài tập này sẽ bị ẩn khỏi thư viện người dùng (bạn có thể bấm Khôi phục bất cứ lúc nào).',
+        confirmText: 'Ẩn bài tập',
+        danger: true
+      });
+      if (!ok) return;
       const res = await FlexAPI.del('/workouts.php?id=' + id);
       if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
       else FlexUI.toast(res.error, 'error');
     }
 
+    async function restoreExercise(id, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=restore_exercise', { id });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    async function hardDeleteExercise(id) {
+      const ex = allExercises.find(x => x.id === id);
+      const ok = await FlexUI.confirmModal({
+        title: 'Xóa vĩnh viễn bài tập?',
+        message: `Xóa hẳn bài tập "${ex ? ex.name : '#' + id}" khỏi cơ sở dữ liệu? (Nếu bài tập đã có người ghi nhật ký tập trước đó, hệ thống sẽ từ chối xóa cứng để bảo toàn lịch sử — bạn chỉ cần bấm Ẩn).`,
+        confirmText: 'Xóa vĩnh viễn',
+        danger: true
+      });
+      if (!ok) return;
+      const res = await FlexAPI.del('/workouts.php?id=' + id + '&mode=hard');
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
+      else FlexUI.toast(res.error, 'error', 5500);
+    }
+
     // ---- FOODS & BEVERAGES CRUD ----
+    function setFoodStatusFilter(mode) {
+      foodStatusFilter = mode;
+      document.querySelectorAll('.food-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-food-filter') === mode;
+        btn.className = active
+          ? 'food-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
+          : 'food-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      renderFoodsTable();
+    }
+
     function renderFoodsTable() {
       const q = (document.getElementById('admin-food-search').value || '').toLowerCase().trim();
       const esc = FlexUI.escapeHtml;
-      const list = allFoods.filter(f => !q || f.name.toLowerCase().includes(q) || f.groupName.toLowerCase().includes(q));
-      document.getElementById('tbody-foods').innerHTML = list.map(f => `
-        <tr class="hover:bg-slate-50 ${f.active ? '' : 'opacity-50'}">
+      const pendingCount = allFoods.filter(f => f.approvalStatus === 'pending_review' && f.active).length;
+      const pBadge = document.getElementById('count-pending-foods');
+      if (pBadge) pBadge.textContent = pendingCount;
+
+      const list = allFoods.filter(f => {
+        if (foodStatusFilter === 'pending' && f.approvalStatus !== 'pending_review') return false;
+        if (q && !f.name.toLowerCase().includes(q) && !f.groupName.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      document.getElementById('tbody-foods').innerHTML = list.length ? list.map(f => {
+        const isPending = f.approvalStatus === 'pending_review';
+        return `
+        <tr class="hover:bg-slate-50 ${f.active ? (isPending ? 'bg-purple-50/30' : '') : 'opacity-65 bg-slate-50/70'}">
           <td class="px-4 py-2.5 font-bold text-slate-900">
             <div class="flex items-center gap-2.5">
-              <img src="${esc(f.imageUrl || '../assets/images/foods/default_food.png')}" onerror="this.src='../assets/images/foods/default_food.png'" class="w-10 h-8 rounded-lg object-cover shrink-0 border border-slate-200" alt="">
-              <span>${esc(f.name)} ${f.isCustom ? '<span class="badge bg-gray-100 text-gray-600 ml-1">Tùy chỉnh</span>' : ''}</span>
+              <img src="${esc(FlexUI.resolveAssetUrl(f.imageUrl, 'assets/images/foods/default_food.png'))}" onerror="FlexUI.handleImgError(this, 'fa-utensils')" class="w-10 h-8 rounded-lg object-cover shrink-0 border border-slate-200" alt="">
+              <div>
+                <span>${esc(f.name)}</span>
+                ${isPending ? '<span class="badge bg-purple-100 text-purple-700 ml-1"><i class="fas fa-sparkles mr-0.5"></i>Chờ duyệt (' + (f.createdSource === 'ai' ? 'AI' : 'User') + ')</span>' : (f.isCustom ? '<span class="badge bg-gray-100 text-gray-600 ml-1">Tùy chỉnh</span>' : '')}
+                ${!f.active ? '<span class="badge bg-red-100 text-red-700 ml-1">Đã ẩn</span>' : ''}
+                ${f.ownerName ? `<div class="text-[10px] text-slate-400 font-normal">Tạo bởi: ${esc(f.ownerName)}</div>` : ''}
+              </div>
             </div>
           </td>
           <td class="px-4 py-3 text-slate-600">${esc(f.groupName)}</td>
@@ -1013,11 +1248,40 @@
             <span class="text-blue-700">C ${f.carb}g</span> ·
             <span class="text-rose-700">F ${f.fat}g</span>
           </td>
-          <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-            <button onclick="openFoodModal(${f.id})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Sửa</button>
-            <button onclick="deleteFood(${f.id})" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold"><i class="fas fa-trash mr-1"></i>Xóa</button>
+          <td class="px-4 py-3 text-right whitespace-nowrap">
+            <div class="inline-flex flex-wrap justify-end gap-1.5">
+              ${isPending ? `<button type="button" onclick="approvePendingFood(${f.id}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold"><i class="fas fa-check mr-1"></i>Duyệt chuẩn</button>` : ''}
+              <button type="button" onclick="openFoodModal(${f.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 text-xs font-bold"><i class="fas fa-pen mr-1"></i>Sửa</button>
+              ${f.active
+                ? `<button type="button" onclick="deleteFood(${f.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 text-xs font-bold" title="Ẩn tạm khỏi danh sách"><i class="fas fa-eye-slash mr-1"></i>Ẩn</button>`
+                : `<button type="button" onclick="restoreFood(${f.id}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold"><i class="fas fa-rotate-left mr-1"></i>Hiện</button>`}
+              <button type="button" onclick="hardDeleteFood(${f.id})" class="min-h-[2.25rem] sm:min-h-[2rem] min-w-[2rem] px-3 py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-xs font-bold" title="Xóa vĩnh viễn khỏi CSDL"><i class="fas fa-trash mr-1"></i>Xóa</button>
+            </div>
           </td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('') : '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Không có món ăn nào khớp với bộ lọc hiện tại.</td></tr>';
+    }
+
+    async function approvePendingFood(id, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=approve_food', { id });
+        if (res.ok) { FlexUI.toast(res.message, 'success', 4500); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    async function hardDeleteFood(id) {
+      const f = allFoods.find(x => x.id === id);
+      const ok = await FlexUI.confirmModal({
+        title: 'Xóa vĩnh viễn món ăn?',
+        message: `Xóa hẳn "${f ? f.name : '#' + id}" khỏi danh mục cơ sở dữ liệu? (Nhật ký ăn uống cũ của người dùng vẫn giữ nguyên tên & Calo đã ghi).`,
+        confirmText: 'Xóa vĩnh viễn',
+        danger: true
+      });
+      if (!ok) return;
+      const res = await FlexAPI.del('/foods.php?id=' + id + '&mode=hard');
+      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
+      else FlexUI.toast(res.error, 'error');
     }
 
     function openFoodModal(id = null) {
@@ -1055,86 +1319,414 @@
         imageUrl: document.getElementById('food-img').value.trim(),
         active: true
       };
-      const res = id ? await FlexAPI.put('/foods.php', payload) : await FlexAPI.post('/foods.php', payload);
-      if (res.ok) { FlexUI.toast(res.message, 'success'); closeFoodModal(); loadAllAdminData(); }
-      else FlexUI.toast(res.error, 'error');
+      await FlexUI.withLock(e, async () => {
+        const res = id ? await FlexAPI.put('/foods.php', payload) : await FlexAPI.post('/foods.php', payload);
+        if (res.ok) { FlexUI.toast(res.message, 'success'); closeFoodModal(); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang lưu...');
     }
 
     async function deleteFood(id) {
-      if (!confirm('Xác nhận xóa (ẩn) món ăn này khỏi danh mục?')) return;
+      const ok = await FlexUI.confirmModal({
+        title: 'Ẩn món ăn khỏi danh mục?',
+        message: 'Món ăn này sẽ tạm ẩn khỏi danh sách tìm kiếm (bạn có thể bấm Khôi phục bất cứ lúc nào).',
+        confirmText: 'Ẩn món ăn',
+        danger: true
+      });
+      if (!ok) return;
       const res = await FlexAPI.del('/foods.php?id=' + id);
       if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
       else FlexUI.toast(res.error, 'error');
     }
 
+    async function restoreFood(id, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=restore_food', { id });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
     function renderBeverages() {
       const esc = FlexUI.escapeHtml;
-      document.getElementById('beverages-grid').innerHTML = (adminData.beverages || []).map(b => `
-        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-          <div>
-            <div class="font-bold text-sm text-slate-900">${esc(b.name)}</div>
+      document.getElementById('beverages-grid').innerHTML = (adminData.beverages || []).map(b => {
+        const on = Number(b.active) === 1;
+        return `
+        <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200/70 ${on ? '' : 'opacity-65'}">
+          <div class="min-w-0">
+            <div class="font-bold text-sm text-slate-900 truncate">${esc(b.name)}</div>
             <div class="text-xs ${Number(b.kcalPer100ml) > 0 ? 'text-amber-600 font-semibold' : 'text-cyan-600'}">
-              ${Number(b.kcalPer100ml) > 0 ? `${b.kcalPer100ml} kcal / 100ml (có đường)` : '0 kcal / 100ml'}
+              ${Number(b.kcalPer100ml) > 0 ? `${b.kcalPer100ml} kcal / 100ml` : '0 kcal / 100ml'}
             </div>
           </div>
-          <span class="badge ${Number(b.active) ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-200 text-gray-600'}">${Number(b.active) ? 'Đang dùng' : 'Ẩn'}</span>
-        </div>`).join('');
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="editBeverage(${b.id})" class="min-h-[2.25rem] min-w-[2.25rem] sm:min-h-[2rem] sm:min-w-[2rem] px-2.5 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-600 text-xs font-bold inline-flex items-center justify-center" title="Sửa" aria-label="Sửa đồ uống"><i class="fas fa-pen"></i></button>
+            <button type="button" onclick="toggleBeverage(${b.id}, ${on ? 'false' : 'true'}, this)" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg text-xs font-bold ${on ? 'bg-amber-50 hover:bg-amber-100 text-amber-700' : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700'}">
+              ${on ? 'Ẩn' : 'Hiện'}
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    function editBeverage(id) {
+      const b = (adminData.beverages || []).find(x => Number(x.id) === Number(id));
+      if (!b) return;
+      document.getElementById('bev-id').value = b.id;
+      document.getElementById('bev-name').value = b.name;
+      document.getElementById('bev-kcal').value = b.kcalPer100ml;
+      document.getElementById('bev-submit-btn').innerHTML = '<i class="fas fa-save"></i> Cập nhật';
+      document.getElementById('bev-cancel-btn').classList.remove('hidden');
+      document.getElementById('bev-name').focus();
+    }
+
+    function resetBeverageForm() {
+      document.getElementById('bev-id').value = '';
+      document.getElementById('bev-name').value = '';
+      document.getElementById('bev-kcal').value = '';
+      document.getElementById('bev-submit-btn').innerHTML = '<i class="fas fa-plus"></i> Thêm';
+      document.getElementById('bev-cancel-btn').classList.add('hidden');
     }
 
     async function handleAddBeverage(e) {
       e.preventDefault();
-      const res = await FlexAPI.post('/admin.php?action=save_beverage', {
-        name: document.getElementById('bev-name').value.trim(),
-        kcalPer100ml: parseFloat(document.getElementById('bev-kcal').value) || 0
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/admin.php?action=save_beverage', {
+          id: Number(document.getElementById('bev-id').value) || 0,
+          name: document.getElementById('bev-name').value.trim(),
+          kcalPer100ml: parseFloat(document.getElementById('bev-kcal').value) || 0
+        });
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success');
+          resetBeverageForm();
+          await loadAllAdminData();
+        } else FlexUI.toast(res.error, 'error');
       });
-      if (res.ok) {
-        FlexUI.toast(res.message, 'success');
-        document.getElementById('bev-name').value = '';
-        document.getElementById('bev-kcal').value = '';
-        loadAllAdminData();
-      } else FlexUI.toast(res.error, 'error');
     }
 
-    // ---- COACH CODES ----
-    function renderCodes() {
+    async function toggleBeverage(id, active, btn) {
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=toggle_beverage', { id, active });
+        if (res.ok) { FlexUI.toast(res.message, 'success'); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    // ---- COACH APPLICATIONS & REPUTATION MANAGEMENT ----
+    function safeExternalUrl(raw) {
+      const s = String(raw || '').trim();
+      if (!s) return '';
+      if (/^https?:\/\//i.test(s)) return s;
+      return '';
+    }
+
+    function setAppFilter(mode) {
+      appStatusFilter = mode;
+      document.querySelectorAll('.app-filter-btn').forEach(btn => {
+        const active = btn.getAttribute('data-app-filter') === mode;
+        btn.className = active
+          ? 'app-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-sm'
+          : 'app-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900';
+      });
+      renderCoachApplications();
+    }
+
+    function renderCoachApplications() {
       const esc = FlexUI.escapeHtml;
-      document.getElementById('tbody-codes').innerHTML = (adminData.coachCodes || []).map(c => {
-        const avail = Number(c.active) === 1 && Number(c.usedCount) < Number(c.maxUses);
+      const apps = adminData.coachApplications || [];
+      const list = appStatusFilter === 'pending' ? apps.filter(a => a.status === 'pending') : apps;
+      const box = document.getElementById('apps-list');
+
+      if (!list.length) {
+        box.innerHTML = `<div class="rounded-xl border border-dashed border-slate-200 p-8 text-center text-sm text-slate-400">
+          <i class="fas fa-clipboard-check text-2xl mb-2 block text-slate-300"></i>
+          ${appStatusFilter === 'pending' ? 'Hiện không có hồ sơ Coach nào đang chờ duyệt.' : 'Chưa có ứng viên nào nộp hồ sơ đăng ký Coach.'}
+        </div>`;
+        return;
+      }
+
+      const stBadge = s => s === 'approved'
+        ? '<span class="badge bg-emerald-100 text-emerald-700"><i class="fas fa-check-circle mr-1"></i>Đã phê duyệt</span>'
+        : s === 'rejected'
+          ? '<span class="badge bg-red-100 text-red-700"><i class="fas fa-times-circle mr-1"></i>Đã từ chối</span>'
+          : '<span class="badge bg-amber-100 text-amber-800"><i class="fas fa-hourglass-half mr-1"></i>Chờ Admin duyệt</span>';
+
+      box.innerHTML = list.map(a => {
+        const socials = a.socialLinks || {};
+        const socialHtml = ['tiktok', 'facebook', 'instagram'].map(k => {
+          const url = safeExternalUrl(socials[k]);
+          if (!url) return '';
+          const icon = k === 'tiktok' ? 'fa-brands fa-tiktok' : k === 'facebook' ? 'fa-brands fa-facebook' : 'fa-brands fa-instagram';
+          return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-100 text-slate-700 hover:text-indigo-700 text-xs font-semibold">
+            <i class="${icon}"></i>${k.charAt(0).toUpperCase() + k.slice(1)} <i class="fas fa-arrow-up-right-from-square text-[10px]"></i>
+          </a>`;
+        }).filter(Boolean).join('');
+
+        const certsHtml = (a.certFiles || []).map(f => {
+          const url = esc(FlexUI.resolveAssetUrl(f.url || ''));
+          const name = esc(f.name || 'Chứng chỉ');
+          const isPdf = (f.type === 'pdf') || /\.pdf$/i.test(url);
+          if (isPdf) {
+            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 text-xs font-bold">
+              <i class="fas fa-file-pdf text-base"></i><span class="truncate max-w-[160px]">${name}</span>
+            </a>`;
+          }
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="group block w-28 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-emerald-400">
+            <img src="${url}" onerror="FlexUI.handleImgError(this)" class="w-full h-20 object-cover group-hover:scale-105 transition" alt="${name}">
+            <div class="px-1.5 py-1 text-[10px] font-semibold text-slate-600 truncate">${name}</div>
+          </a>`;
+        }).join('');
+
+        const portHtml = (a.portfolioPhotos || []).map(p => {
+          const url = esc(FlexUI.resolveAssetUrl(p.url || ''));
+          const cap = esc(p.caption || 'Ảnh năng lực / Case Study');
+          return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="group block w-32 rounded-xl overflow-hidden border border-slate-200 bg-slate-50 hover:border-indigo-400">
+            <img src="${url}" onerror="FlexUI.handleImgError(this)" class="w-full h-24 object-cover group-hover:scale-105 transition" alt="${cap}">
+            <div class="px-2 py-1 text-[10px] text-slate-600 truncate" title="${cap}">${cap}</div>
+          </a>`;
+        }).join('');
+
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-4 py-3 font-mono font-extrabold text-indigo-700">${esc(c.code)}</td>
-            <td class="px-4 py-3 text-slate-600">${esc(c.description || '')}</td>
-            <td class="px-4 py-3 font-bold">${c.usedCount} / ${c.maxUses}</td>
-            <td class="px-4 py-3 text-xs text-slate-500">${esc(c.assignedEmail || 'Chưa kích hoạt')}</td>
-            <td class="px-4 py-3">${avail ? '<span class="badge bg-emerald-100 text-emerald-700">Còn hiệu lực</span>' : '<span class="badge bg-gray-200 text-gray-600">Hết lượt / Tắt</span>'}</td>
-            <td class="px-4 py-3 text-right">
-              <button onclick="toggleCode(${c.id}, ${Number(c.active) ? 'false' : 'true'})" class="text-xs font-bold px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
-                ${Number(c.active) ? 'Vô hiệu hóa' : 'Kích hoạt'}
-              </button>
-            </td>
-          </tr>`;
+          <div class="rounded-2xl border ${a.status === 'pending' ? 'border-amber-200 bg-amber-50/20' : 'border-slate-200 bg-white'} p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                ${FlexUI.renderAvatarWithBadge({ name: a.userName, avatarUrl: a.avatarUrl, role: a.status === 'approved' ? 'coach' : 'user' }, { size: 'md' })}
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-extrabold text-slate-900 text-base">${esc(a.userName)}</span>
+                    ${stBadge(a.status)}
+                    <span class="badge ${a.quizScore >= 4 ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">
+                      <i class="fas fa-graduation-cap mr-1"></i>Test kiến thức: ${a.quizScore}/5
+                    </span>
+                  </div>
+                  <div class="text-xs text-slate-500 mt-0.5">${esc(a.userEmail)} · Kinh nghiệm ${a.experienceYears} năm · Nộp lúc ${esc(FlexUI.formatDateTimeVN(a.createdAt))}</div>
+                </div>
+              </div>
+              ${a.status === 'pending' ? `
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openRejectAppModal(${a.id})" class="px-3.5 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold">
+                    <i class="fas fa-times mr-1"></i>Từ chối (nhập lý do)
+                  </button>
+                  <button type="button" onclick="approveCoachApp(${a.id}, this)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-sm">
+                    <i class="fas fa-check-circle mr-1"></i>Phê duyệt → Lên Coach (90đ)
+                  </button>
+                </div>` : ''}
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-4 text-xs">
+              <div class="space-y-2.5">
+                <div>
+                  <div class="font-bold text-slate-500 uppercase text-[10px] mb-1">Chuyên môn đăng ký</div>
+                  <div class="flex flex-wrap gap-1.5">
+                    ${(a.specialties || []).map(sp => `<span class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 font-bold">${esc(sp)}</span>`).join('')}
+                  </div>
+                </div>
+                ${a.bioSummary ? `<div><div class="font-bold text-slate-500 uppercase text-[10px] mb-1">Giới thiệu năng lực</div><p class="text-slate-700 leading-relaxed whitespace-pre-line">${esc(a.bioSummary)}</p></div>` : ''}
+                <div>
+                  <div class="font-bold text-slate-500 uppercase text-[10px] mb-1">Gói Coaching &amp; Định giá minh bạch</div>
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-slate-800 whitespace-pre-line">${esc(a.coachingPackages)}</div>
+                </div>
+                ${socialHtml ? `<div><div class="font-bold text-slate-500 uppercase text-[10px] mb-1">Kênh thương hiệu cá nhân</div><div class="flex flex-wrap gap-1.5">${socialHtml}</div></div>` : ''}
+                <div>
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${a.ethicsAgreed ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-red-50 text-red-700'} font-bold">
+                    <i class="fas ${a.ethicsAgreed ? 'fa-shield-check' : 'fa-triangle-exclamation'}"></i>
+                    ${a.ethicsAgreed ? 'Đã cam kết đạo đức nghề nghiệp (không vẽ gói / không ép bán TPBS)' : 'Chưa xác nhận cam kết đạo đức'}
+                  </span>
+                </div>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <div class="font-bold text-slate-500 uppercase text-[10px] mb-1.5">Chứng chỉ chuyên môn (${(a.certFiles || []).length} tệp — bấm để mở lớn)</div>
+                  <div class="flex flex-wrap gap-2">${certsHtml || '<span class="text-slate-400">Không có tệp</span>'}</div>
+                </div>
+                <div>
+                  <div class="font-bold text-slate-500 uppercase text-[10px] mb-1.5">Ảnh năng lực &amp; Case Study (${(a.portfolioPhotos || []).length} ảnh)</div>
+                  <div class="flex flex-wrap gap-2">${portHtml || '<span class="text-slate-400">Không có ảnh</span>'}</div>
+                </div>
+              </div>
+            </div>
+
+            ${a.status === 'rejected' && a.rejectReason ? `
+              <div class="rounded-xl bg-red-50 border border-red-200 p-3 text-xs text-red-800">
+                <strong>Lý do từ chối:</strong> ${esc(a.rejectReason)}
+                ${a.reviewerName ? `<span class="text-red-500 ml-2">(Bởi ${esc(a.reviewerName)} · ${esc(FlexUI.formatDateTimeVN(a.reviewedAt))})</span>` : ''}
+              </div>` : ''}
+          </div>`;
       }).join('');
     }
 
-    async function handleCreateCode(e) {
-      e.preventDefault();
-      const res = await FlexAPI.post('/admin.php?action=create_coach_code', {
-        code: document.getElementById('new-code-str').value.trim(),
-        description: document.getElementById('new-code-desc').value.trim(),
-        maxUses: Number(document.getElementById('new-code-max').value) || 1
+    async function approveCoachApp(appId, btn) {
+      const app = (adminData.coachApplications || []).find(a => a.id === appId);
+      const ok = await FlexUI.confirmModal({
+        title: 'Phê duyệt hồ sơ trở thành Coach / PT?',
+        message: `Nâng quyền tài khoản ${app ? app.userName : '#' + appId} lên Coach chính thức với Thanh Uy Tín khởi tạo 90/100 điểm.`,
+        confirmText: 'Phê duyệt ngay'
       });
-      if (res.ok) {
-        FlexUI.toast(res.message, 'success');
-        document.getElementById('new-code-str').value = '';
-        document.getElementById('new-code-desc').value = '';
-        loadAllAdminData();
-      } else FlexUI.toast(res.error, 'error');
+      if (!ok) return;
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=review_coach_application', { id: appId, decision: 'approve' });
+        if (res.ok) { FlexUI.toast(res.message, 'success', 5000); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang duyệt...');
     }
 
-    async function toggleCode(id, active) {
-      const res = await FlexAPI.post('/admin.php?action=toggle_coach_code', { id, active });
-      if (res.ok) { FlexUI.toast(res.message, 'success'); loadAllAdminData(); }
-      else FlexUI.toast(res.error, 'error');
+    function openRejectAppModal(appId) {
+      const app = (adminData.coachApplications || []).find(a => a.id === appId);
+      document.getElementById('reject-app-id').value = appId;
+      document.getElementById('reject-app-subtitle').textContent = app
+        ? `Ứng viên: ${app.userName} (${app.userEmail}) — Ghi rõ lý do để ứng viên bổ sung.`
+        : 'Ghi rõ lý do để ứng viên bổ sung.';
+      document.getElementById('reject-app-reason').value = '';
+      document.getElementById('reject-app-modal').classList.remove('hidden');
+    }
+    function closeRejectAppModal() {
+      document.getElementById('reject-app-modal').classList.add('hidden');
+    }
+    function pickRejectPreset(txt) {
+      document.getElementById('reject-app-reason').value = txt;
+    }
+
+    async function submitRejectApp(e) {
+      e.preventDefault();
+      const id = Number(document.getElementById('reject-app-id').value);
+      const rejectReason = document.getElementById('reject-app-reason').value.trim();
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/admin.php?action=review_coach_application', { id, decision: 'reject', rejectReason });
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success');
+          closeRejectAppModal();
+          await loadAllAdminData();
+        } else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    function openQuickRepForCoach(coachId) {
+      switchTab('applications');
+      const sel = document.getElementById('rep-coach-id');
+      if (sel) sel.value = String(coachId);
+      document.getElementById('rep-adjust-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function syncRepDefaultDelta() {
+      const map = {
+        violation_tpbs: -25,
+        violation_neglect: -15,
+        violation_bad_plan: -15,
+        student_verified_completion: 5,
+        admin_bonus: 10
+      };
+      const ev = document.getElementById('rep-event-type')?.value || 'violation_tpbs';
+      const deltaEl = document.getElementById('rep-delta');
+      if (deltaEl) deltaEl.value = map[ev] ?? -15;
+    }
+
+    function renderReputationManager() {
+      const esc = FlexUI.escapeHtml;
+      const coaches = adminData.coaches || [];
+      const logs = adminData.reputationLogs || [];
+
+      const sel = document.getElementById('rep-coach-id');
+      const prevVal = sel.value;
+      sel.innerHTML = coaches.length
+        ? coaches.map(c => `<option value="${c.id}">${esc(c.name)} (${Number(c.reputationScore ?? 90)}/100đ${Number(c.reputationScore ?? 90) < 70 ? ' · Đang khóa' : ''})</option>`).join('')
+        : '<option value="">Chưa có Coach nào</option>';
+      if (prevVal && coaches.some(c => String(c.id) === String(prevVal))) sel.value = prevVal;
+
+      // Pending recovery requests
+      const recoveries = logs.filter(l => l.eventType === 'recovery_request' && l.status === 'pending_review');
+      document.getElementById('count-recoveries-badge').textContent = recoveries.length;
+      const recBox = document.getElementById('rep-recoveries-list');
+      recBox.innerHTML = recoveries.length
+        ? recoveries.map(r => `
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-3.5 space-y-2.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-extrabold text-slate-900">${esc(r.coachName)}</div>
+              <span class="badge bg-red-100 text-red-700">Hiện tại: ${Number(r.currentScore)}/100đ</span>
+            </div>
+            <div class="text-slate-700 leading-relaxed whitespace-pre-line bg-white rounded-lg p-2.5 border border-indigo-100">${esc(r.evidenceNote || r.reason)}</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 items-center">
+              <div>
+                <label class="block text-[10px] font-bold text-slate-500">Điểm hồi (+)</label>
+                <input type="number" id="rec-bonus-${r.id}" value="15" min="5" max="35" class="form-input text-xs py-1.5 font-bold">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-[10px] font-bold text-slate-500">Ghi chú Admin</label>
+                <input type="text" id="rec-note-${r.id}" placeholder="VD: Đã rà soát cam kết..." class="form-input text-xs py-1.5">
+              </div>
+            </div>
+            <div class="flex flex-wrap justify-end gap-2 pt-1">
+              <button type="button" onclick="reviewRecovery(${r.id}, 'reject', this)" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 font-bold">Từ chối</button>
+              <button type="button" onclick="reviewRecovery(${r.id}, 'approve', this)" class="min-h-[2.25rem] sm:min-h-[2rem] px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Duyệt khôi phục</button>
+            </div>
+          </div>`).join('')
+        : '<div class="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-400">Không có yêu cầu khôi phục uy tín nào đang chờ duyệt.</div>';
+
+      // Reputation logs table
+      document.getElementById('count-rep-logs-badge').textContent = logs.length;
+      document.getElementById('tbody-rep-logs').innerHTML = logs.length
+        ? logs.map(l => {
+          const d = Number(l.delta || 0);
+          const dBadge = d > 0
+            ? `<span class="badge bg-emerald-100 text-emerald-700 font-extrabold">+${d}đ</span>`
+            : d < 0
+              ? `<span class="badge bg-red-100 text-red-700 font-extrabold">${d}đ</span>`
+              : '<span class="badge bg-slate-100 text-slate-600 font-bold">0đ</span>';
+          const stMap = {
+            applied: '<span class="badge bg-emerald-50 text-emerald-700">Đã áp dụng</span>',
+            pending_review: '<span class="badge bg-amber-100 text-amber-800">Chờ duyệt</span>',
+            rejected: '<span class="badge bg-red-100 text-red-700">Từ chối</span>'
+          };
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="px-4 py-3">
+                <div class="font-bold text-slate-900">${esc(l.coachName)}</div>
+                <div class="text-[11px] text-slate-500">${esc(l.coachEmail)}</div>
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">${dBadge}</td>
+              <td class="px-4 py-3 font-extrabold ${Number(l.scoreAfter) < 70 ? 'text-red-600' : 'text-slate-800'} whitespace-nowrap">${Number(l.scoreAfter)}/100</td>
+              <td class="px-4 py-3 text-xs text-slate-700 max-w-md">
+                <div class="font-semibold">${esc(l.reason)}</div>
+                ${l.evidenceNote ? `<div class="text-[11px] text-slate-500 mt-0.5">${esc(l.evidenceNote)}</div>` : ''}
+                ${l.actorName ? `<div class="text-[10px] text-slate-400 mt-0.5">Thực hiện: ${esc(l.actorName)}</div>` : ''}
+              </td>
+              <td class="px-4 py-3 whitespace-nowrap">${stMap[l.status] || esc(l.status)}</td>
+              <td class="px-4 py-3 text-right text-xs text-slate-500 whitespace-nowrap">${esc(FlexUI.formatDateTimeVN(l.createdAt))}</td>
+            </tr>`;
+        }).join('')
+        : '<tr><td colspan="6" class="px-4 py-6 text-center text-slate-400">Chưa có log biến động Thanh Uy Tín nào.</td></tr>';
+    }
+
+    async function handleAdjustReputation(e) {
+      e.preventDefault();
+      const coachId = Number(document.getElementById('rep-coach-id').value);
+      if (!coachId) { FlexUI.toast('Chưa có Coach nào để điều chỉnh.', 'error'); return; }
+      const payload = {
+        coachId,
+        eventType: document.getElementById('rep-event-type').value,
+        delta: Number(document.getElementById('rep-delta').value),
+        reason: document.getElementById('rep-reason').value.trim(),
+        evidenceNote: document.getElementById('rep-evidence').value.trim()
+      };
+      await FlexUI.withLock(e, async () => {
+        const res = await FlexAPI.post('/admin.php?action=adjust_coach_reputation', payload);
+        if (res.ok) {
+          FlexUI.toast(res.message, 'success', 5500);
+          document.getElementById('rep-reason').value = '';
+          document.getElementById('rep-evidence').value = '';
+          await loadAllAdminData();
+        } else FlexUI.toast(res.error, 'error');
+      });
+    }
+
+    async function reviewRecovery(logId, decision, btn) {
+      const bonusPoints = Number(document.getElementById('rec-bonus-' + logId)?.value || 15);
+      const adminNote = (document.getElementById('rec-note-' + logId)?.value || '').trim();
+      await FlexUI.withLock(btn, async () => {
+        const res = await FlexAPI.post('/admin.php?action=review_reputation_recovery', { logId, decision, bonusPoints, adminNote });
+        if (res.ok) { FlexUI.toast(res.message, 'success', 5000); await loadAllAdminData(); }
+        else FlexUI.toast(res.error, 'error');
+      });
     }
   </script>
 </body>

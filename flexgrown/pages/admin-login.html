@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Cổng Quản trị Admin – FlexGrown</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23059669'/%3E%3Cpath d='M12 34h10l5-14 8 28 6-14h11' fill='none' stroke='%23fff' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=20261225e">
 </head>
 <body class="font-sans antialiased bg-slate-950 text-white min-h-screen flex items-center justify-center p-4">
 
@@ -47,19 +48,26 @@
         <div id="admin-error" class="hidden mt-4 bg-red-500/15 border border-red-500/40 rounded-xl p-3 text-sm text-red-300"></div>
       </form>
 
-      <div class="mt-6 pt-5 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-        <button type="button" onclick="fillAdminDemo()" class="text-emerald-400 hover:underline font-semibold">
-          <i class="fas fa-flask mr-1"></i>Điền tài khoản Admin test
-        </button>
-        <a href="login.html" class="hover:text-white">← Đăng nhập User / Coach</a>
+      <div class="mt-6 pt-5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span id="admin-local-hint" class="hidden text-emerald-400 font-semibold">
+          <i class="fas fa-flask mr-1"></i>Local test: xem file <code>TEST_ACCOUNTS_AND_COACH_CODES.txt</code>
+        </span>
+        <a href="login.html" class="hover:text-white ml-auto">← Đăng nhập User / Coach</a>
       </div>
     </div>
   </div>
 
-  <script src="../js/api.js"></script>
-  <script src="../js/auth.js"></script>
-  <script src="../js/ui.js"></script>
+  <script src="../js/api.js?v=20261225e"></script>
+  <script src="../js/auth.js?v=20261225e"></script>
+  <script src="../js/ui.js?v=20261225e"></script>
   <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const cfg = await FlexAPI.get('/auth.php?action=config');
+      if (cfg.ok && cfg.isLocalEnv) {
+        document.getElementById('admin-local-hint')?.classList.remove('hidden');
+      }
+    });
+
     function toggleAdminPassword(btn) {
       const inp = document.getElementById('admin-password');
       const ic = btn.querySelector('i');
@@ -70,11 +78,6 @@
         inp.type = 'password';
         ic.classList.replace('fa-eye-slash', 'fa-eye');
       }
-    }
-
-    function fillAdminDemo() {
-      document.getElementById('admin-email').value = 'admin@flexgrown.vn';
-      document.getElementById('admin-password').value = 'Admin@123';
     }
 
     async function handleAdminLogin(e) {

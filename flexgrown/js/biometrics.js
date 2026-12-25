@@ -1,122 +1,103 @@
 /* =============================================
    FlexGrown – Biometrics Module (FR02, FR03)
-   Tính toán BMI, BMR, TDEE, Nhu cầu nước
+   Đồng bộ 100% công thức BMI (WHO Châu Á), BMR (Mifflin/Harris/Katch), TDEE & Nước với PHP Backend
    ============================================= */
 
 const FlexBio = (() => {
   'use strict';
 
-  /* ---------- Save / Load ---------- */
-  function _bioKey(userId) { return 'fg_bio_' + userId; }
-
-  function getBio(userId) {
-    return FlexData.get(_bioKey(userId), null);
-  }
-
-  function saveBio(userId, data) {
-    const bio = {
-      ...data,
-      updatedAt: new Date().toISOString()
+  function _palMap() {
+    if (typeof FlexFormulas !== 'undefined') return FlexFormulas.PAL_MAP;
+    if (typeof FlexData !== 'undefined') return FlexData.PAL_MAP;
+    return {
+      sedentary:   { label: 'Ít vận động', factor: 1.2 },
+      light:       { label: 'Vận động nhẹ', factor: 1.375 },
+      moderate:    { label: 'Vận động vừa', factor: 1.55 },
+      active:      { label: 'Vận động nhiều', factor: 1.725 },
+      very_active: { label: 'Rất nhiều', factor: 1.9 }
     };
-    // Tính toán chỉ số
-    const result = calculate(bio);
-    bio.bmi      = result.bmi;
-    bio.bmiLabel = result.bmiLabel;
-    bio.bmiCategory = result.bmiCategory;
-    bio.bmr      = result.bmr;
-    bio.tdee     = result.tdee;
-    bio.water    = result.water;
-
-    FlexData.set(_bioKey(userId), bio);
-
-    // Ghi nhận lịch sử cân nặng
-    _addWeightHistory(userId, bio.weight);
-
-    return bio;
   }
 
-  /* ---------- Lịch sử cân nặng ---------- */
-  function _addWeightHistory(userId, weight) {
-    const key = 'fg_weight_history_' + userId;
-    const history = FlexData.get(key, []);
-    history.push({
-      date: new Date().toISOString().slice(0, 10),
-      weight: parseFloat(weight)
-    });
-    // Giữ tối đa 365 entries
-    if (history.length > 365) history.shift();
-    FlexData.set(key, history);
+  function _bmiCategories() {
+    if (typeof FlexFormulas !== 'undefined') return FlexFormulas.BMI_CATEGORIES;
+    if (typeof FlexData !== 'undefined') return FlexData.BMI_CATEGORIES;
+    return [
+      { max: 18.5, label: 'Thiếu cân', color: 'text-blue-500', bg: 'bg-blue-100' },
+      { max: 23, label: 'Bình thường', color: 'text-emerald-600', bg: 'bg-emerald-100' },
+      { max: 25, label: 'Thừa cân', color: 'text-amber-500', bg: 'bg-amber-100' },
+      { max: 30, label: 'Béo phì độ I', color: 'text-orange-500', bg: 'bg-orange-100' },
+      { max: 35, label: 'Béo phì độ II', color: 'text-red-500', bg: 'bg-red-100' },
+      { max: Infinity, label: 'Béo phì độ III', color: 'text-red-700', bg: 'bg-red-200' }
+    ];
   }
 
-  /* ---------- TÍNH TOÁN CHỈ SỐ (FR03) ---------- */
+  /* ---------- TÍNH TOÁN CHỈ SỐ (FR03 – Khớp 100% với fg_calc_biometrics PHP) ---------- */
   function calculate(bio) {
-    const weight = parseFloat(bio.weight);  // kg
-    const height = parseFloat(bio.height);  // cm
-    const age    = parseInt(bio.age);
-    const gender = bio.gender;              // 'male' | 'female'
-    const pal    = bio.activityLevel;       // key trong PAL_MAP
+    const weight = Number(bio.weight);
+    const height = Number(bio.height);
+    const age = parseInt(bio.age, 10);
+    const gender = bio.gender;
+    const pal = bio.activityLevel;
+    const formula = bio.bmrFormula || 'mifflin';
+    const bodyFatPct = bio.bodyFatPct;
 
-    // --- BMI (làm tròn 1 chữ số thập phân trước khi phân loại để đồng bộ 100% với PHP) ---
     const heightM = height / 100;
     const bmi = Math.round((weight / (heightM * heightM)) * 10) / 10;
-    const bmiCat = FlexData.BMI_CATEGORIES.find(c => bmi < c.max) || FlexData.BMI_CATEGORIES[FlexData.BMI_CATEGORIES.length - 1];
+    const cats = _bmiCategories();
+    const bmiCat = cats.find(c => bmi < c.max) || cats[cats.length - 1];
 
-    // --- BMR (Mifflin-St Jeor) ---
+    // Match PHP exact rounding order: round(BMR) first, then round(roundedBmr * PAL)
     let bmr;
-    if (gender === 'male') {
-      bmr = (10 * weight) + (6.25 * height) - (5 * age) + 5;
+    if (typeof FlexFormulas !== 'undefined') {
+      bmr = FlexFormulas.calcBmr({ formula, gender, age, weightKg: weight, heightCm: height, bodyFatPct });
     } else {
-      bmr = (10 * weight) + (6.25 * height) - (5 * age) - 161;
+      const rawBmr = (gender === 'male' || gender === 'Nam')
+        ? ((10 * weight) + (6.25 * height) - (5 * age) + 5)
+        : ((10 * weight) + (6.25 * height) - (5 * age) - 161);
+      bmr = Math.round(rawBmr);
     }
 
-    // --- TDEE ---
-    const palFactor = FlexData.PAL_MAP[pal] ? FlexData.PAL_MAP[pal].factor : 1.2;
-    const tdee = bmr * palFactor;
+    const palMap = _palMap();
+    const palFactor = palMap[pal] ? palMap[pal].factor : 1.55;
+    const tdee = Math.round(bmr * palFactor);
 
-    // --- Nhu cầu nước (ml) ---
-    // Cơ bản: 30-35 ml/kg, điều chỉnh theo mức vận động
-    let waterBase = weight * 33; // ml
+    let waterBase = weight * 33;
     if (['active', 'very_active'].includes(pal)) {
       waterBase = weight * 40;
     } else if (pal === 'moderate') {
       waterBase = weight * 35;
     }
-    // Mặc định 2000ml nếu chưa có cân nặng (BR01)
     const water = weight > 0 ? Math.round(waterBase) : 2000;
 
     return {
-      bmi: Math.round(bmi * 10) / 10,
+      bmi,
       bmiLabel: bmiCat.label,
       bmiCategory: bmiCat,
-      bmr: Math.round(bmr),
-      tdee: Math.round(tdee),
+      bmr,
+      tdee,
+      palFactor,
       water
     };
   }
 
-  /* ---------- Tính thử nhanh (What-if) – FR03 mở rộng ---------- */
-  function whatIf({ gender, age, height, weight, activityLevel }) {
-    return calculate({ gender, age, height, weight, activityLevel });
+  function whatIf(params) {
+    return calculate(params);
   }
 
-  /* ---------- Validate (FR02) ---------- */
   function validate(data) {
     const errors = [];
-    if (!['male', 'female'].includes(data.gender)) errors.push('Vui lòng chọn giới tính.');
-    const age = parseInt(data.age);
-    if (isNaN(age) || age < 10 || age > 120) errors.push('Tuổi phải từ 10 đến 120.');
-    const h = parseFloat(data.height);
-    if (isNaN(h) || h <= 0 || h > 250) errors.push('Chiều cao phải từ 1–250 cm.');
-    const w = parseFloat(data.weight);
-    if (isNaN(w) || w <= 0 || w > 350) errors.push('Cân nặng phải từ 0.1–350 kg.');
-    if (!FlexData.PAL_MAP[data.activityLevel]) errors.push('Vui lòng chọn mức độ vận động.');
+    if (!['male', 'female', 'Nam', 'Nữ'].includes(data.gender)) errors.push('Vui lòng chọn giới tính.');
+    const ageNum = Number(String(data.age ?? '').trim());
+    if (!Number.isInteger(ageNum) || ageNum < 10 || ageNum > 120) errors.push('Tuổi phải là số nguyên từ 10 đến 120.');
+    const h = Number(String(data.height ?? '').trim());
+    if (!Number.isFinite(h) || h < 50 || h > 250) errors.push('Chiều cao phải từ 50 đến 250 cm.');
+    const w = Number(String(data.weight ?? '').trim());
+    if (!Number.isFinite(w) || w < 15 || w > 350) errors.push('Cân nặng phải từ 15 đến 350 kg.');
+    if (!_palMap()[data.activityLevel]) errors.push('Vui lòng chọn mức độ vận động.');
     return errors;
   }
 
-  /* ---------- PUBLIC API ---------- */
   return {
-    getBio,
-    saveBio,
     calculate,
     whatIf,
     validate

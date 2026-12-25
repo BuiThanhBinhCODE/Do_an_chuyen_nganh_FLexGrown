@@ -1,18 +1,31 @@
-# FlexGrown – Apache Security & Encoding Config (WampServer)
+# FlexGrown – Apache Security & Encoding Config (WampServer / Production)
 AddDefaultCharset UTF-8
 Options -Indexes
 
-# Block direct HTTP access to sensitive files
-<FilesMatch "^(\.env|\.env\.example|\.gitignore|TEST_ACCOUNTS_AND_COACH_CODES\.txt|composer\.json|package\.json|package-lock\.json)$">
+# Block direct HTTP access to sensitive config, reports, docs, and backup files
+<FilesMatch "^(\.env|\.env\.example|\.gitignore|TEST_ACCOUNTS_AND_COACH_CODES\.txt|HUONG_DAN_CAI_DAT_VA_CHAY_DEMO\.txt|flexgrown_code_moi\.txt|AUDIT_REPORT\.md|Bao_Cao_Tham_Dinh_FlexGrown.*\.docx|composer\.json|package\.json|package-lock\.json)$">
     Require all denied
 </FilesMatch>
 
-<FilesMatch "\.(sql|bak|log|ini)$">
+<FilesMatch "\.(sql|bak|log|ini|env)$">
     Require all denied
 </FilesMatch>
 
-# Block direct access to config/coach_codes.json
+# Block direct HTTP access to private directories (including storage/mail_outbox & .swarm!)
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(config|database|server|\.git|\.vs)/ - [F,L]
+    RewriteRule ^(config|database|server|storage|\.swarm|\.git|\.vs)/ - [F,L]
+</IfModule>
+
+# Security & Cache Revalidation headers
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+
+    <FilesMatch "\.(html|htm|js|css)$">
+        Header set Cache-Control "no-cache, no-store, must-revalidate"
+        Header set Pragma "no-cache"
+        Header set Expires "0"
+    </FilesMatch>
 </IfModule>

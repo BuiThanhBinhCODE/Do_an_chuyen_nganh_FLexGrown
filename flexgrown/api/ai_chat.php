@@ -10,6 +10,7 @@ require_once __DIR__ . '/bootstrap.php';
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
     json_error('Chỉ hỗ trợ phương thức POST.', 405);
 }
+fg_verify_csrf_origin();
 
 $pdo = fg_db();
 $user = fg_require_auth($pdo);
@@ -66,7 +67,7 @@ try {
 }
 
 $apiKey = fg_env('GEMINI_API_KEY', '');
-$model = fg_env('GEMINI_MODEL', 'gemini-3.5-flash-lite');
+$model = fg_env('GEMINI_MODEL', 'gemini-2.5-flash');
 $mode = strtolower(fg_env('GEMINI_API_MODE', 'auto'));
 
 if ($apiKey === '') {
@@ -143,8 +144,8 @@ function fg_call_gemini_endpoint(string $apiKey, string $model, bool $useVertex,
     $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
     curl_close($ch);
 
-    // Local Windows WampServer CA bundle fallback if SSL cert bundle is missing
-    if ($raw === false && stripos($curlErr, 'SSL') !== false) {
+    // Local Windows WampServer CA bundle fallback ONLY in APP_ENV=local
+    if ($raw === false && stripos($curlErr, 'SSL') !== false && fg_is_local_env()) {
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,
@@ -178,7 +179,14 @@ function fg_call_gemini(string $apiKey, string $model, string $mode, array $payl
     return $res;
 }
 
-$res = fg_call_gemini($apiKey, $model, $mode, $payload);
+$modelsToTry = array_values(array_unique([$model, 'gemini-2.5-flash', 'gemini-2.5-flash-lite']));
+$usedModel = $model;
+$res = ['ok' => false, 'status' => 0, 'raw' => false, 'curlError' => ''];
+foreach ($modelsToTry as $candidateModel) {
+    $usedModel = $candidateModel;
+    $res = fg_call_gemini($apiKey, $candidateModel, $mode, $payload);
+    if (!$res['ok'] || $res['status'] !== 404) break;
+}
 if (!$res['ok']) {
     json_error('Không kết nối được tới máy chủ AI Google (' . $res['curlError'] . '). Kiểm tra lại kết nối mạng Internet.', 502);
 }
@@ -190,7 +198,7 @@ if ($res['status'] < 200 || $res['status'] >= 300) {
         json_error('API Key trong `.env` không hợp lệ hoặc chưa được cấp quyền' . ($apiErrMsg ? " ({$apiErrMsg})" : '') . '. Hãy kiểm tra lại key tại https://aistudio.google.com/apikey.', $res['status']);
     }
     if ($res['status'] === 404) {
-        json_error("Model AI `{$model}` không khả dụng trên tài khoản này. Hãy đặt `GEMINI_MODEL=gemini-3.5-flash-lite` trong `.env`.", 404);
+        json_error("Model AI `{$usedModel}` không khả dụng trên tài khoản này. Hãy đặt `GEMINI_MODEL=gemini-2.5-flash` trong `.env`.", 404);
     }
     if ($res['status'] === 429) {
         json_error('API AI đang chạm giới hạn miễn phí (Free Tier rate limit). Vui lòng đợi khoảng 30–60 giây rồi thử lại nhé!', 429);
@@ -211,4 +219,4 @@ $reply = trim($reply) ?: 'Xin lỗi, mình chưa tạo được câu trả lời
 
 $qShort = mb_strlen($message) > 90 ? (mb_substr($message, 0, 90) . '…') : $message;
 fg_log_activity($pdo, $user, 'ai', 'ai_chat', "Hỏi Trợ lý AI FlexGrown: \"{$qShort}\"");
-json_ok(['reply' => $reply, 'model' => $model]);
+json_ok(['reply' => $reply, 'model' => $usedModel]);
