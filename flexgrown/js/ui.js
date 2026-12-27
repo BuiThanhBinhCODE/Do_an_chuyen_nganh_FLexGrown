@@ -29,11 +29,34 @@ const FlexUI = (() => {
     return c;
   }
 
-  function toast(message, type = 'success', duration = 3800) {
+  function toast(message, type = 'success', duration = 3800, options = null) {
     const container = _ensureContainer();
     const el = document.createElement('div');
-    el.className = `toast toast-${type}`;
-    el.textContent = message;
+    const hasAction = !!(options && (options.actionHref || typeof options.onAction === 'function'));
+    el.className = `toast toast-${type}${hasAction ? ' toast-has-action' : ''}`;
+    if (hasAction) {
+      const msgSpan = document.createElement('span');
+      msgSpan.textContent = message;
+      el.appendChild(msgSpan);
+
+      const act = document.createElement(options.actionHref ? 'a' : 'button');
+      act.className = 'toast-action-btn';
+      if (options.actionHref) {
+        act.href = options.actionHref;
+      } else {
+        act.type = 'button';
+      }
+      act.innerHTML = `${escapeHtml(options.actionText || 'Mở Tracking')} <i class="fas fa-arrow-right text-[10px]"></i>`;
+      if (typeof options.onAction === 'function') {
+        act.addEventListener('click', (ev) => {
+          options.onAction(ev);
+          el.remove();
+        });
+      }
+      el.appendChild(act);
+    } else {
+      el.textContent = message;
+    }
     container.appendChild(el);
     setTimeout(() => {
       el.style.opacity = '0';
@@ -334,7 +357,7 @@ const FlexUI = (() => {
     }
     // User / Guest clean journey
     const items = [
-      { key: 'tracking',    href: _resolveHref('tracking.html'),    icon: 'fa-calendar-check', label: 'Hôm nay (Tracking)',  shortLabel: 'Hôm nay',    requiresAuth: true  },
+      { key: 'tracking',    href: _resolveHref('tracking.html'),    icon: 'fa-calendar-check', label: 'Hôm nay',             shortLabel: 'Hôm nay',    requiresAuth: true  },
       { key: 'nutrition',   href: _resolveHref('nutrition.html'),   icon: 'fa-utensils',       label: 'Dinh dưỡng & Macro',  shortLabel: 'Dinh dưỡng', requiresAuth: true  },
       { key: 'workouts',    href: _resolveHref('workouts.html'),    icon: 'fa-dumbbell',       label: 'Bài tập & Giáo án',   shortLabel: 'Bài tập',    requiresAuth: true  },
       { key: 'profile',     href: _resolveHref('profile.html'),     icon: 'fa-heart-pulse',    label: 'Chỉ số & Mục tiêu',   shortLabel: 'Chỉ số',     requiresAuth: true  },
@@ -538,6 +561,9 @@ const FlexUI = (() => {
     const adminLoginHref = _resolveHref('admin-login.html');
     const startsCompact = window.innerWidth < 1024 ? true : savedCollapsed;
 
+    const mainNavItems = isLoggedIn ? items.filter(it => it.key !== 'home') : items;
+    const homeUtilityItem = isLoggedIn ? items.find(it => it.key === 'home') : null;
+
     sidebar.innerHTML = `
       <!-- Brand + Collapse Toggle (Stacks cleanly when collapsed so toggle NEVER overlaps logo) -->
       <div class="fg-sb-header px-4 py-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0">
@@ -558,8 +584,8 @@ const FlexUI = (() => {
 
       <!-- ALL Feature Pages Always Visible + Glowing Active Icon -->
       <div class="flex-1 overflow-y-auto fg-no-scrollbar py-4 space-y-1">
-        <div class="fg-sb-section-title px-5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">Tất cả chức năng</div>
-        ${items.map(it => {
+        <div class="fg-sb-section-title px-5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">${isLoggedIn ? 'Chức năng chính' : 'Tất cả chức năng'}</div>
+        ${mainNavItems.map(it => {
           const isAct = it.key === activeKey;
           const isLocked = it.requiresAuth && !isLoggedIn;
           return `
@@ -572,15 +598,21 @@ const FlexUI = (() => {
             </a>`;
         }).join('')}
 
-        ${activeKey !== 'admin' ? `
-        <div class="pt-4 mt-4 border-t border-white/10">
-          <div class="fg-sb-section-title px-5 pb-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">Tiện ích nhanh</div>
-          <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()"
-            class="fg-nav-item w-[calc(100%-0.75rem)] text-left" title="Mở Trợ lý AI FlexGrown">
+        ${(activeKey !== 'admin' || homeUtilityItem) ? `
+        <div class="pt-3.5 mt-3.5 border-t border-white/10 space-y-0.5">
+          <div class="fg-sb-section-title px-5 pb-1 text-[10px] font-bold uppercase tracking-widest text-emerald-200/60">Tiện ích nhanh</div>
+          ${activeKey !== 'admin' ? `
+          <button type="button" onclick="window.FlexChat ? FlexChat.open() : document.getElementById('fg-chat-toggle')?.click()"
+            class="fg-nav-item fg-nav-utility w-[calc(100%-0.75rem)] text-left" title="Mở Trợ lý AI FlexGrown">
             <span class="fg-nav-icon text-amber-300"><i class="fas fa-robot"></i></span>
             <span class="fg-sb-text flex-1 truncate">Trợ lý AI FlexGrown</span>
             ${!isLoggedIn ? '<i class="fas fa-lock text-[10px] opacity-70 mr-1.5 fg-sb-dot"></i>' : ''}
-          </button>
+          </button>` : ''}
+          ${homeUtilityItem ? `
+          <a href="${homeUtilityItem.href}" class="fg-nav-item fg-nav-utility" title="Về Trang chủ giới thiệu">
+            <span class="fg-nav-icon text-emerald-200/90"><i class="fas ${homeUtilityItem.icon}"></i></span>
+            <span class="fg-sb-text flex-1 truncate">${escapeHtml(homeUtilityItem.label)}</span>
+          </a>` : ''}
         </div>` : ''}
       </div>
 
@@ -590,20 +622,16 @@ const FlexUI = (() => {
           const accHref = _resolveHref('account.html');
           const avHtml = renderAvatarWithBadge(user, { size: 'md', darkSurface: true });
           return `
-          <div class="fg-sb-user-row flex items-center gap-2 mb-2.5 px-1">
-            <a href="${accHref}" class="flex items-center gap-2.5 min-w-0 flex-1 group" title="Mở trang Bạn & Cài đặt">
+          <div class="fg-sb-user-row flex items-start gap-2 mb-2.5 px-0.5">
+            <a href="${accHref}" class="flex items-center gap-2.5 min-w-0 flex-1 group" title="${escapeHtml(user.name)} · Bạn & Cài đặt">
               ${avHtml}
               <div class="fg-sb-user-meta min-w-0 flex-1">
-                <div class="text-xs font-bold text-white group-hover:text-emerald-200 truncate">${escapeHtml(user.name)}</div>
+                <div class="text-xs font-bold text-white group-hover:text-emerald-200 leading-snug break-words line-clamp-2">${escapeHtml(user.name)}</div>
                 <div class="mt-0.5 flex flex-wrap items-center gap-1">
                   ${roleBadge(user.role)}
                   ${user.role === 'coach' ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold ${Number(user.reputationScore ?? 90) < 70 ? 'bg-red-500/90 text-white' : 'bg-emerald-400/25 text-emerald-200'}">Uy tín ${Number(user.reputationScore ?? 90)}</span>` : ''}
                 </div>
               </div>
-            </a>
-            <a href="${accHref}#settings" title="Cài đặt (Bạn)"
-              class="fg-sb-user-meta w-8 h-8 rounded-lg bg-white/10 hover:bg-white/25 text-emerald-100 flex items-center justify-center shrink-0 transition">
-              <i class="fas fa-gear text-xs"></i>
             </a>
           </div>
           <button type="button" id="fg-sb-logout"
@@ -686,18 +714,43 @@ const FlexUI = (() => {
             <span class="hidden xl:inline text-xs font-medium text-slate-500 whitespace-nowrap"><i class="far fa-calendar mr-1 text-emerald-500"></i>${escapeHtml(todayFormatted)}</span>
             ${user ? (() => {
               const accHref = _resolveHref('account.html');
+              const profHref = _resolveHref('profile.html');
+              const homeHref = _resolveHref('index.html');
               const miniAv = renderAvatarWithBadge(user, { size: 'xs', darkSurface: false });
               return `
-              <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <a href="${accHref}" class="flex items-center gap-2 h-9 px-1.5 sm:px-2 rounded-xl hover:bg-slate-100 transition" title="Bạn & Hồ sơ cá nhân">
+              <div class="fg-dd-wrap relative shrink-0" id="fg-topbar-user-dd">
+                <button type="button" class="fg-dd-trigger flex items-center gap-2 h-9 px-2 sm:px-2.5 rounded-xl hover:bg-slate-100 border border-transparent hover:border-slate-200/80 transition"
+                  aria-haspopup="menu" aria-expanded="false" title="${escapeHtml(user.name)} · Tài khoản &amp; Cài đặt">
                   ${miniAv}
-                  <span class="hidden md:inline text-xs font-bold text-slate-700 max-w-[130px] truncate">${escapeHtml(user.name)}</span>
-                </a>
-                <a href="${accHref}#settings" title="Cài đặt (Bạn)"
-                  class="hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 text-xs font-bold whitespace-nowrap shrink-0 transition">
-                  <i class="fas fa-gear"></i><span>Cài đặt</span>
-                </a>
-                <button type="button" id="fg-top-logout" aria-label="Đăng xuất" title="Đăng xuất" class="md:hidden w-9 h-9 inline-flex items-center justify-center rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition"><i class="fas fa-sign-out-alt"></i></button>
+                  <span class="hidden sm:inline text-xs font-bold text-slate-700 max-w-[190px] md:max-w-[260px] lg:max-w-[340px] xl:max-w-none truncate">${escapeHtml(user.name)}</span>
+                  <i class="fas fa-gear text-[11px] text-slate-400"></i>
+                  <i class="fas fa-chevron-down text-[9px] text-slate-400"></i>
+                </button>
+                <div class="fg-dd-panel fg-dd-origin-tr absolute right-0 top-full pt-2 w-60 z-50" role="menu">
+                  <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 overflow-hidden">
+                    <div class="px-4 py-2.5 border-b border-slate-100">
+                      <div class="text-xs font-extrabold text-slate-900 break-words leading-snug">${escapeHtml(user.name)}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${user.role === 'admin' ? 'Quản trị viên hệ thống' : user.role === 'coach' ? 'Huấn luyện viên (Coach / PT)' : 'Thành viên FlexGrown'}</div>
+                    </div>
+                    <a href="${accHref}" role="menuitem" class="min-h-[40px] px-4 flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                      <i class="fas fa-circle-user w-4 text-emerald-600"></i><span>Bạn &amp; Hồ sơ cá nhân</span>
+                    </a>
+                    <a href="${accHref}#settings" role="menuitem" class="min-h-[40px] px-4 flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                      <i class="fas fa-gear w-4 text-slate-500"></i><span>Cài đặt &amp; Bảo mật</span>
+                    </a>
+                    ${user.role !== 'admin' ? `
+                    <a href="${profHref}" role="menuitem" class="min-h-[40px] px-4 flex items-center gap-2.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
+                      <i class="fas fa-heart-pulse w-4 text-cyan-600"></i><span>Chỉ số &amp; Mục tiêu</span>
+                    </a>` : ''}
+                    <a href="${homeHref}" role="menuitem" class="min-h-[38px] px-4 flex items-center gap-2.5 text-xs font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition">
+                      <i class="fas fa-house w-4 text-slate-400"></i><span>Về Trang chủ</span>
+                    </a>
+                    <hr class="my-1 border-slate-100">
+                    <button type="button" id="fg-top-logout" role="menuitem" class="w-full min-h-[40px] px-4 flex items-center gap-2.5 text-xs font-extrabold text-red-600 hover:bg-red-50 transition">
+                      <i class="fas fa-sign-out-alt w-4"></i><span>Đăng xuất</span>
+                    </button>
+                  </div>
+                </div>
               </div>`;
             })() : `
               <a href="${loginHref}" class="h-9 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center justify-center whitespace-nowrap">Đăng nhập</a>
@@ -705,6 +758,7 @@ const FlexUI = (() => {
           </div>
         </header>`;
       document.getElementById('fg-top-logout')?.addEventListener('click', doLogout);
+      initDropdowns(slot);
     }
 
     // 3. FIXED BOTTOM DOCK (Smartphone < 768px – strictly 5 crisp items fitting 375px cleanly with ZERO hidden overflow!)
@@ -1365,6 +1419,10 @@ const FlexUI = (() => {
       if (!document.body) return;
       _syncModalScrollLock();
       initScrollFade(document);
+      initDropdowns(document);
+      initTabGliders(document);
+      initSearchExpand(document);
+      initVelocityTilt(document);
       if (typeof MutationObserver !== 'undefined') {
         let rafPending = false;
         const isModalRelated = (node) => {
@@ -1525,6 +1583,238 @@ const FlexUI = (() => {
     });
   }
 
+  /* ---------- Micro-Interactions: Origin-Aware Dropdowns, Tab Pill Glide, Search Expand & Velocity Tilt ---------- */
+  function initDropdowns(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.fg-dd-wrap').forEach(wrap => {
+      if (wrap.dataset.ddBound === '1') return;
+      wrap.dataset.ddBound = '1';
+      const trigger = wrap.querySelector('.fg-dd-trigger');
+      const panel = wrap.querySelector('.fg-dd-panel');
+      if (!trigger || !panel) return;
+
+      if (!panel.classList.contains('fg-dd-origin-tl') && !panel.classList.contains('fg-dd-origin-tr')) {
+        panel.classList.add(panel.classList.contains('left-0') ? 'fg-dd-origin-tl' : 'fg-dd-origin-tr');
+      }
+
+      wrap.addEventListener('mouseenter', () => {
+        document.querySelectorAll('.fg-dd-wrap.is-open').forEach(other => {
+          if (other !== wrap) {
+            other.classList.remove('is-open');
+            other.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+      });
+
+      wrap.addEventListener('mouseleave', () => {
+        wrap.classList.remove('is-force-closed');
+      });
+
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const hasHover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        const currentlyVisible = wrap.classList.contains('is-open') || (hasHover && wrap.matches(':hover') && !wrap.classList.contains('is-force-closed'));
+
+        document.querySelectorAll('.fg-dd-wrap').forEach(other => {
+          if (other !== wrap) {
+            other.classList.remove('is-open', 'is-force-closed');
+            other.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+
+        if (currentlyVisible) {
+          wrap.classList.remove('is-open');
+          if (hasHover) wrap.classList.add('is-force-closed');
+          trigger.setAttribute('aria-expanded', 'false');
+        } else {
+          wrap.classList.remove('is-force-closed');
+          wrap.classList.add('is-open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      panel.querySelectorAll('a, button').forEach(item => {
+        item.addEventListener('click', () => {
+          wrap.classList.remove('is-open');
+          wrap.classList.add('is-force-closed');
+          trigger.setAttribute('aria-expanded', 'false');
+        });
+      });
+    });
+
+    if (!window._fgGlobalDdDocBound) {
+      window._fgGlobalDdDocBound = true;
+      document.addEventListener('click', (e) => {
+        if (e.target.closest('.fg-dd-wrap')) return;
+        document.querySelectorAll('.fg-dd-wrap.is-open').forEach(wrap => {
+          wrap.classList.remove('is-open');
+          wrap.querySelector('.fg-dd-trigger')?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    }
+  }
+
+  function _findActiveTabInTrack(track) {
+    const items = [...track.querySelectorAll(':scope > button, :scope > a')];
+    if (!items.length) return { items, active: null };
+    const active = items.find(el =>
+      el.getAttribute('aria-selected') === 'true'
+      || el.classList.contains('active')
+      || el.classList.contains('fg-tab-active')
+      || el.classList.contains('bg-emerald-600')
+      || el.classList.contains('bg-indigo-600')
+      || el.classList.contains('border-emerald-500')
+      || el.classList.contains('border-purple-500')
+      || el.classList.contains('border-indigo-500')
+      || (el.classList.contains('bg-white') && !items.every(x => x.classList.contains('bg-white')))
+    ) || null;
+    return { items, active };
+  }
+
+  function syncTabGlider(trackOrId) {
+    const track = typeof trackOrId === 'string' ? document.getElementById(trackOrId) : trackOrId;
+    if (!track || !track.isConnected) return;
+    let pill = track.querySelector(':scope > .fg-tab-glider-pill');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'fg-tab-glider-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      track.prepend(pill);
+    }
+
+    const { items, active } = _findActiveTabInTrack(track);
+    items.forEach(el => el.classList.remove('fg-glider-active-item'));
+    if (!active || active.offsetWidth === 0) {
+      track.classList.remove('is-glider-ready');
+      return;
+    }
+
+    // Read visual styles of active tab BEFORE applying .fg-glider-active-item transparent override
+    const cs = window.getComputedStyle(active);
+    const bg = cs.backgroundColor;
+    const br = cs.borderRadius;
+    const bw = cs.borderTopWidth;
+    const bc = cs.borderTopColor;
+    const bs = cs.boxShadow;
+
+    pill.style.width = `${active.offsetWidth}px`;
+    pill.style.height = `${active.offsetHeight}px`;
+    pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
+    pill.style.borderRadius = br || '0.75rem';
+    pill.style.backgroundColor = bg && bg !== 'rgba(0, 0, 0, 0)' ? bg : '#ffffff';
+    pill.style.border = (parseFloat(bw) > 0) ? `${bw} solid ${bc}` : 'none';
+    pill.style.boxShadow = (bs && bs !== 'none') ? bs : '0 2px 8px rgba(15, 23, 42, 0.08)';
+
+    active.classList.add('fg-glider-active-item');
+    track.classList.add('fg-glider-track', 'is-glider-ready');
+  }
+
+  function initTabGliders(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('[data-fg-glider]').forEach(track => {
+      track.classList.add('fg-glider-track');
+      if (track.dataset.fgGliderBound !== '1') {
+        track.dataset.fgGliderBound = '1';
+        track.addEventListener('click', (e) => {
+          if (e.target.closest('button, a')) {
+            requestAnimationFrame(() => syncTabGlider(track));
+          }
+        });
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => requestAnimationFrame(() => syncTabGlider(track)));
+          ro.observe(track);
+        }
+      }
+      requestAnimationFrame(() => syncTabGlider(track));
+    });
+  }
+
+  function initSearchExpand(root = document) {
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    scope.querySelectorAll('.fg-search-expand-wrap').forEach(wrap => {
+      if (wrap.dataset.fgSearchBound === '1') return;
+      const inp = wrap.querySelector('input[type="text"], input[type="search"]');
+      if (!inp) return;
+      wrap.dataset.fgSearchBound = '1';
+
+      const icon = wrap.querySelector('.fa-search, .fa-magnifying-glass');
+      if (icon) icon.classList.add('fg-search-icon');
+      if (!inp.classList.contains('pr-9')) inp.classList.add('pr-9');
+
+      const clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'fg-search-clear-btn';
+      clearBtn.setAttribute('aria-label', 'Xóa từ khóa tìm kiếm');
+      clearBtn.title = 'Xóa nhanh';
+      clearBtn.innerHTML = '<i class="fas fa-times"></i>';
+      wrap.appendChild(clearBtn);
+
+      const syncClear = () => {
+        clearBtn.classList.toggle('is-visible', inp.value.trim().length > 0);
+      };
+      inp.addEventListener('input', syncClear);
+      clearBtn.addEventListener('click', () => {
+        inp.value = '';
+        syncClear();
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+        inp.focus();
+      });
+      syncClear();
+    });
+  }
+
+  function initVelocityTilt(root = document) {
+    if (!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
+    const MAX_DEG = 3.5; // Strictly <= 4deg
+
+    scope.querySelectorAll('[data-fg-tilt]').forEach(card => {
+      if (card.dataset.fgTiltBound === '1') return;
+      card.dataset.fgTiltBound = '1';
+      let rafId = null;
+      let lastX = 0, lastY = 0, vx = 0, vy = 0;
+
+      card.addEventListener('pointerenter', (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        vx = 0;
+        vy = 0;
+        card.classList.add('is-tilting');
+      }, { passive: true });
+
+      card.addEventListener('pointermove', (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        const rect = card.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        vx = vx * 0.65 + dx * 0.35;
+        vy = vy * 0.65 + dy * 0.35;
+
+        const nx = ((e.clientX - rect.left) / rect.width - 0.5) * 2;  // -1..1
+        const ny = ((e.clientY - rect.top) / rect.height - 0.5) * 2;  // -1..1
+        const rotY = Math.max(-MAX_DEG, Math.min(MAX_DEG, nx * 2.4 + vx * 0.08));
+        const rotX = Math.max(-MAX_DEG, Math.min(MAX_DEG, -ny * 2.4 - vy * 0.08));
+
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          card.style.transform = `perspective(960px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg)`;
+        });
+      }, { passive: true });
+
+      card.addEventListener('pointerleave', () => {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+        card.classList.remove('is-tilting');
+        card.style.transform = '';
+      }, { passive: true });
+    });
+  }
+
   _autoBootSidebarShell();
 
   return {
@@ -1539,6 +1829,11 @@ const FlexUI = (() => {
     resolveAssetUrl,
     handleImgError,
     initScrollFade,
+    initDropdowns,
+    initTabGliders,
+    syncTabGlider,
+    initSearchExpand,
+    initVelocityTilt,
     openRateCoachPlanModal,
     showAuthRequiredModal,
     renderFeatureLockGate,

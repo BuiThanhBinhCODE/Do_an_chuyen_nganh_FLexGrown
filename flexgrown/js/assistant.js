@@ -94,19 +94,39 @@
     return ctx;
   }
 
+  function injectChatStyles() {
+    if (document.getElementById('fg-chat-style')) return;
+    const st = document.createElement('style');
+    st.id = 'fg-chat-style';
+    st.textContent = `
+      #fg-chat-toggle { position: fixed; right: 16px; bottom: 80px; z-index: 60; width: 56px; height: 56px; border-radius: 9999px; border: 0; cursor: pointer; color: #fff; background: linear-gradient(135deg,#059669,#14b8a6); box-shadow: 0 10px 25px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
+      @media (min-width: 768px) { #fg-chat-toggle { bottom: 20px; right: 20px; } }
+      #fg-chat-panel { position: fixed; z-index: 70; right: 8px; left: 8px; top: 64px; bottom: 80px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.25); border: 1px solid #e5e7eb; flex-direction: column; overflow: hidden; }
+      @media (min-width: 640px) { #fg-chat-panel { left: auto; top: auto; right: 20px; bottom: 96px; width: 384px; height: 480px; max-height: 70vh; } }
+      #fg-chat-messages { flex: 1 1 auto; overflow-y: auto; }
+      #fg-chat-quick.fg-chat-quick { overflow-x: auto; overflow-y: hidden; white-space: nowrap; scroll-behavior: smooth; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #a7f3d0 transparent; padding-bottom: 6px; }
+      #fg-chat-quick.fg-chat-quick::-webkit-scrollbar { height: 5px; }
+      #fg-chat-quick.fg-chat-quick::-webkit-scrollbar-track { background: transparent; }
+      #fg-chat-quick.fg-chat-quick::-webkit-scrollbar-thumb { background: #a7f3d0; border-radius: 999px; }
+      #fg-chat-quick.fg-chat-quick::-webkit-scrollbar-thumb:hover { background: #34d399; }
+    `;
+    document.head.appendChild(st);
+  }
+
   function injectWidget() {
     if (document.getElementById('fg-chat-root')) return;
+    injectChatStyles();
 
     const root = document.createElement('div');
     root.id = 'fg-chat-root';
     root.innerHTML = `
       <button id="fg-chat-toggle" type="button" aria-label="Mở trợ lý AI FlexGrown"
-        class="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-40 w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 hover:brightness-105 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105">
+        class="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-[60] w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 hover:brightness-105 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105">
         <i class="fas fa-robot text-2xl"></i>
       </button>
 
       <div id="fg-chat-panel"
-        class="hidden fixed inset-x-2 top-16 bottom-20 sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-5 z-50 sm:w-96 sm:h-[480px] sm:max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+        class="hidden fixed inset-x-2 top-16 bottom-20 sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-5 z-[70] sm:w-96 sm:h-[480px] sm:max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
         <div class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white px-4 py-3 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
@@ -133,10 +153,10 @@
 
         <div id="fg-chat-messages" class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-slate-50 text-sm"></div>
 
-        <div id="fg-chat-quick" class="px-3 py-2 bg-white border-t border-gray-100 flex gap-1.5 overflow-x-auto fg-no-scrollbar shrink-0">
+        <div id="fg-chat-quick" class="px-3 py-2 bg-white border-t border-gray-100 flex gap-1.5 fg-chat-quick shrink-0">
           ${CHAT_CONFIG.QUICK_REPLIES.map(q => `
             <button type="button" data-quick="${escapeHtml(q)}"
-              class="whitespace-nowrap text-xs px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
+              class="whitespace-nowrap shrink-0 text-xs px-2.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition">
               ${escapeHtml(q)}
             </button>
           `).join('')}
@@ -155,8 +175,8 @@
 
     document.body.appendChild(root);
 
-    document.getElementById('fg-chat-toggle').addEventListener('click', togglePanel);
-    document.getElementById('fg-chat-close').addEventListener('click', togglePanel);
+    document.getElementById('fg-chat-toggle').addEventListener('click', () => togglePanel());
+    document.getElementById('fg-chat-close').addEventListener('click', () => setOpen(false));
     document.getElementById('fg-chat-clear').addEventListener('click', clearHistory);
     document.getElementById('fg-chat-form').addEventListener('submit', handleSubmit);
 
@@ -172,6 +192,13 @@
       }
     });
 
+    const quick = document.getElementById('fg-chat-quick');
+    quick.addEventListener('wheel', (e) => {
+      if (quick.scrollWidth <= quick.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault();
+      quick.scrollBy({ left: e.deltaY, behavior: 'auto' });
+    }, { passive: false });
+
     document.querySelectorAll('[data-quick]').forEach(btn => {
       btn.addEventListener('click', () => sendMessage(btn.getAttribute('data-quick')));
     });
@@ -179,31 +206,45 @@
     renderMessages();
   }
 
-  function togglePanel() {
-    if (typeof FlexAuth !== 'undefined' && !FlexAuth.isLoggedIn()) {
-      if (typeof FlexUI !== 'undefined' && typeof FlexUI.showAuthRequiredModal === 'function') {
-        FlexUI.showAuthRequiredModal('Trợ lý AI FlexGrown');
-      } else {
-        alert('Vui lòng đăng nhập để sử dụng Trợ lý AI FlexGrown!');
-      }
-      return;
-    }
-    if (getUserStorageKey() !== activeStorageKey) {
-      messages = loadHistory();
-      renderMessages();
-    }
-    isOpen = !isOpen;
+  function setOpen(next) {
     const panel = document.getElementById('fg-chat-panel');
     const toggleBtn = document.getElementById('fg-chat-toggle');
+    if (!panel || !toggleBtn) return;
+    isOpen = !!next;
     panel.classList.toggle('hidden', !isOpen);
+    panel.style.display = isOpen ? 'flex' : 'none';
     toggleBtn.innerHTML = isOpen
       ? '<i class="fas fa-chevron-down text-xl"></i>'
       : '<i class="fas fa-robot text-2xl"></i>';
     if (isOpen) {
+      if (document.getElementById('fg-sidebar')?.classList.contains('fg-tablet-expanded')) {
+        document.getElementById('fg-sb-backdrop')?.click();
+      }
       scrollToBottom();
       setTimeout(() => document.getElementById('fg-chat-input')?.focus(), 50);
     }
   }
+
+  // Mở/đóng khung chat: thuần giao diện, KHÔNG gọi API (API chỉ gọi khi gửi tin nhắn).
+  function togglePanel(forceOpen) {
+    const wantOpen = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
+    try {
+      if (!document.getElementById('fg-chat-panel')) injectWidget();
+      if (wantOpen && getUserStorageKey() !== activeStorageKey) {
+        messages = loadHistory();
+        renderMessages();
+      }
+    } catch (err) {
+      console.warn('[AI Chat] prepare error (bỏ qua, vẫn mở khung):', err);
+    }
+    setOpen(wantOpen);
+  }
+
+  window.FlexChat = {
+    open: () => togglePanel(true),
+    close: () => setOpen(false),
+    toggle: () => togglePanel()
+  };
 
   function clearHistory() {
     messages = [{ role: 'assistant', content: 'Đã làm mới cuộc trò chuyện. Bạn cần mình hỗ trợ gì tiếp theo?' }];
@@ -256,6 +297,12 @@
 
   async function sendMessage(text) {
     if (isLoading || !text.trim()) return;
+    if (typeof FlexAuth !== 'undefined' && typeof FlexAuth.isLoggedIn === 'function' && !FlexAuth.isLoggedIn()) {
+      messages.push({ role: 'user', content: text });
+      messages.push({ role: 'assistant', content: '🔒 Vui lòng đăng nhập để chat với Trợ lý AI FlexGrown.' });
+      renderMessages();
+      return;
+    }
 
     const priorHistory = messages.slice(-CHAT_CONFIG.MAX_HISTORY_SEND);
     messages.push({ role: 'user', content: text });

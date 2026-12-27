@@ -10,13 +10,32 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=20261225e">
+  <link rel="stylesheet" href="css/style.css?v=20261228c">
   <style>
-    /* Critical anti-FOUC / anti-cache guard for top-navbar dropdown panels */
-    .fg-dd-panel { display: none !important; }
-    .fg-dd-wrap.is-open > .fg-dd-panel { display: block !important; }
+    /* Critical anti-FOUC Origin-Aware guard for top-navbar dropdown panels */
+    .fg-dd-panel {
+      display: block !important;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(-6px) scale(0.95);
+      transition: opacity .18s cubic-bezier(0.16, 1, 0.3, 1), transform .2s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s linear .2s;
+    }
+    .fg-dd-wrap.is-open > .fg-dd-panel {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      transition-delay: 0s;
+    }
     @media (hover: hover) and (pointer: fine) {
-      .fg-dd-wrap:hover:not(.is-force-closed) > .fg-dd-panel { display: block !important; }
+      .fg-dd-wrap:hover:not(.is-force-closed) > .fg-dd-panel {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: translateY(0) scale(1);
+        transition-delay: 0s;
+      }
     }
   </style>
 </head>
@@ -47,7 +66,7 @@
               <span>Chức năng</span>
               <i class="fas fa-chevron-down text-[10px] opacity-80"></i>
             </button>
-            <div class="fg-dd-panel absolute left-0 top-full pt-2.5 w-60 z-50" role="menu">
+            <div class="fg-dd-panel fg-dd-origin-tl absolute left-0 top-full pt-2.5 w-60 z-50" role="menu">
               <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 overflow-hidden">
                 <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking" role="menuitem"
                   class="min-h-[44px] px-4 flex items-center gap-3 text-sm font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-700 transition">
@@ -163,6 +182,39 @@
               <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
             </a>
           </div>
+          <script>
+            /* Instant 0ms synchronous auth CTA swap via localStorage fg_logged_in (verified in background by syncSession) */
+            (function () {
+              try {
+                if (localStorage.getItem('fg_logged_in') !== '1') return;
+                var hint = {};
+                try { hint = JSON.parse(localStorage.getItem('fg_user_hint') || '{}') || {}; } catch (e) {}
+                var role = hint.role || localStorage.getItem('fg_sidebar_theme') || 'user';
+                var dest = role === 'admin' ? 'pages/admin.html' : (role === 'coach' ? 'pages/coach.html' : 'pages/tracking.html');
+                var lbl = role === 'admin' ? 'Bảng quản trị Admin' : (role === 'coach' ? 'Coach Studio' : 'Nhật ký Tracking');
+                var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+                var heroCta = document.getElementById('hero-cta-group');
+                if (heroCta) {
+                  heroCta.innerHTML =
+                    '<a href="' + dest + '" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">' +
+                      '<i class="fas fa-gauge-high text-emerald-600"></i> Mở ' + lbl +
+                    '</a>' +
+                    '<a href="#live-food-demo" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">' +
+                      '<i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử nhanh' +
+                    '</a>';
+                }
+                var navAuth = document.getElementById('nav-auth');
+                if (navAuth) {
+                  var safeName = esc(hint.name || 'Tài khoản');
+                  navAuth.innerHTML =
+                    '<div class="flex items-center gap-2.5">' +
+                      (hint.name ? '<a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[240px] xl:max-w-[320px] truncate whitespace-nowrap">' + safeName + '</a>' : '') +
+                      '<a href="' + dest + '" class="nav-cta-pill btn-primary text-sm min-h-[40px] px-4 whitespace-nowrap transition-all"><i class="fas fa-gauge-high"></i> Mở ' + lbl + '</a>' +
+                    '</div>';
+                }
+              } catch (e) {}
+            })();
+          </script>
 
           <!-- 3 Compact Highlights -->
           <div class="grid grid-cols-3 gap-4 max-w-md pt-5 border-t border-white/15">
@@ -183,14 +235,14 @@
 
         <!-- Right Single Focused Interactive Goal Card -->
         <div class="lg:col-span-6 animate-fade-in-up delay-200 min-w-0">
-          <div class="rounded-[2rem] p-5 sm:p-7 bg-white/[0.09] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_-15px_rgba(2,44,34,0.55)] text-white space-y-5">
+          <div data-fg-tilt class="rounded-[2rem] p-5 sm:p-7 bg-white/[0.09] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_-15px_rgba(2,44,34,0.55)] text-white space-y-5">
             <!-- Header + 3 Goal Switchers -->
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
               <div>
                 <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Mục tiêu mẫu trong ngày</div>
                 <h2 class="text-base sm:text-lg font-extrabold mt-0.5">Theo dõi Calo &amp; Macro</h2>
               </div>
-              <div class="grid grid-cols-3 bg-black/25 p-1 rounded-xl gap-1 shrink-0" role="tablist" aria-label="Chọn mục tiêu xem trước">
+              <div id="hero-goal-track" data-fg-glider class="grid grid-cols-3 bg-black/25 p-1 rounded-xl gap-1 shrink-0" role="tablist" aria-label="Chọn mục tiêu xem trước">
                 <button type="button" data-hero-goal="cut" onclick="setHeroGoal('cut')" role="tab" aria-selected="true"
                   class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-emerald-900 shadow">
                   Giảm mỡ
@@ -312,7 +364,7 @@
           </p>
         </div>
 
-        <div class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 sm:inline-flex gap-1.5 w-full lg:w-auto shrink-0" role="tablist" aria-label="Chọn trải nghiệm dùng thử">
+        <div id="demo-tab-track" data-fg-glider class="bg-slate-100 p-1.5 rounded-2xl grid grid-cols-2 sm:inline-flex gap-1.5 w-full lg:w-auto shrink-0" role="tablist" aria-label="Chọn trải nghiệm dùng thử">
           <button type="button" data-demo-tab="food" onclick="switchDemoTab('food')" role="tab" aria-selected="true"
             class="demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm bg-white text-emerald-800 shadow-sm font-extrabold transition">
             🍜 Ghép bữa ăn Việt
@@ -416,7 +468,7 @@
           </div>
 
           <!-- High-Contrast Result Card -->
-          <div class="lg:col-span-5 bg-gradient-to-br from-[#022c22] via-emerald-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
+          <div data-fg-tilt class="lg:col-span-5 bg-gradient-to-br from-[#022c22] via-emerald-950 to-slate-900 text-white rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
             <div>
               <div class="text-xs font-semibold text-emerald-200">Calo ước tính đốt cháy</div>
               <div id="demo-cal-out" class="text-3xl sm:text-4xl font-extrabold text-amber-300 mt-1">209 kcal</div>
@@ -469,7 +521,7 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 md:gap-5 lg:gap-6">
         <!-- Card 1 (Even 1/2 on Tablet 768px, 7 cols on Desktop – Dark Emerald) -->
-        <a href="pages/nutrition.html" data-lock-feature="Dinh dưỡng & Tính Calo"
+        <a href="pages/nutrition.html" data-fg-tilt data-lock-feature="Dinh dưỡng & Tính Calo"
           class="lg:col-span-7 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-[#022c22] via-emerald-900 to-emerald-800 text-white shadow-lg flex flex-col justify-between gap-5 text-left group">
           <div class="space-y-4">
             <div class="flex items-center justify-between gap-3">
@@ -551,7 +603,7 @@
         </a>
 
         <!-- Card 4 (Even 1/2 on Tablet 768px, 7 cols on Desktop – Tinted Emerald) -->
-        <button type="button" onclick="document.getElementById('fg-chat-toggle')?.click()"
+        <button type="button" onclick="window.FlexChat ? FlexChat.open() : document.getElementById('fg-chat-toggle')?.click()"
           class="lg:col-span-7 h-full fg-bento-card rounded-3xl p-6 sm:p-7 bg-gradient-to-br from-emerald-50 via-white to-teal-50/70 border border-emerald-200/80 shadow-xs hover:shadow-md flex flex-col justify-between gap-5 text-left group">
           <div class="space-y-4">
             <div class="flex items-center justify-between gap-3">
@@ -743,11 +795,11 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="js/api.js?v=20261225e"></script>
-  <script src="js/formulas.js?v=20261225e"></script>
-  <script src="js/auth.js?v=20261225e"></script>
-  <script src="js/biometrics.js?v=20261225e"></script>
-  <script src="js/ui.js?v=20261228a"></script>
+  <script src="js/api.js?v=20261228b"></script>
+  <script src="js/formulas.js?v=20261228b"></script>
+  <script src="js/auth.js?v=20261228b"></script>
+  <script src="js/biometrics.js?v=20261228b"></script>
+  <script src="js/ui.js?v=20261228b"></script>
   <script>
     // ---------- Click/Tap + Hover Dropdown Controller (#nav-explore-wrap & #nav-user-wrap) ----------
     function bindHomeDropdowns() {
@@ -861,6 +913,7 @@
           ? 'hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-emerald-900 shadow'
           : 'hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10';
       });
+      FlexUI.syncTabGlider('hero-goal-track');
     }
 
     // ---------- 2-Tab Demo Switcher ----------
@@ -875,6 +928,7 @@
           ? 'demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm bg-white text-emerald-800 shadow-sm font-extrabold transition'
           : 'demo-tab-btn min-h-[44px] px-4 sm:px-5 rounded-xl text-xs sm:text-sm text-slate-600 hover:text-slate-900 font-semibold transition';
       });
+      FlexUI.syncTabGlider('demo-tab-track');
     }
 
     // ---------- Interactive Vietnamese Food Tray Demo ----------
@@ -1098,7 +1152,7 @@
         if (authArea) {
           authArea.innerHTML = `
             <div class="flex items-center gap-2.5">
-              <a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[150px] truncate whitespace-nowrap">${safeName}</a>
+              <a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[240px] xl:max-w-[320px] truncate whitespace-nowrap">${safeName}</a>
               <a href="pages/account.html#settings" title="Cài đặt (Bạn)" aria-label="Cài đặt tài khoản"
                 class="nav-gear-btn w-9 h-9 rounded-full bg-white/15 hover:bg-emerald-500 hover:text-white text-white flex items-center justify-center text-xs transition shrink-0">
                 <i class="fas fa-gear"></i>
@@ -1107,8 +1161,11 @@
                 <button type="button" class="fg-dd-trigger h-10 px-0.5 rounded-full flex items-center justify-center" aria-haspopup="menu" aria-expanded="false" aria-label="Menu tài khoản">
                   ${avatarBtnInner}
                 </button>
-                <div class="fg-dd-panel absolute right-0 top-full pt-2 w-56 z-50" role="menu">
+                <div class="fg-dd-panel fg-dd-origin-tr absolute right-0 top-full pt-2 w-60 z-50" role="menu">
                   <div class="bg-white rounded-2xl shadow-xl border border-slate-200/80 py-2 overflow-hidden">
+                    <div class="px-4 py-2 border-b border-slate-100">
+                      <div class="text-xs font-extrabold text-slate-900 break-words leading-snug">${safeName}</div>
+                    </div>
                     <a href="${dest}" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm font-bold text-emerald-700 hover:bg-emerald-50"><i class="fas fa-gauge-high w-5 mr-2"></i>${lbl}</a>
                     <a href="pages/account.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm font-semibold text-slate-800 hover:bg-emerald-50"><i class="fas fa-circle-user w-5 mr-2 text-emerald-600"></i>Bạn &amp; Cài đặt</a>
                     <a href="pages/tracking.html" role="menuitem" class="min-h-[44px] px-4 flex items-center text-sm text-slate-700 hover:bg-emerald-50"><i class="fas fa-calendar-check w-5 mr-2"></i>Nhật ký</a>
@@ -1164,6 +1221,25 @@
             </div>`;
         }
       } else {
+        // Revert optimistic UI cleanly if PHP server session has expired
+        const authArea = document.getElementById('nav-auth');
+        if (authArea) {
+          authArea.innerHTML = `
+            <a href="pages/login.html" class="nav-outline-btn btn-outline border-white text-white hover:bg-white hover:text-emerald-700 text-sm min-h-[40px] px-4 whitespace-nowrap transition-all">Đăng nhập</a>
+            <a href="pages/register.html" class="nav-cta-pill btn-primary text-sm min-h-[40px] px-5 whitespace-nowrap transition-all">Đăng ký</a>`;
+        }
+        const heroCta = document.getElementById('hero-cta-group');
+        if (heroCta) {
+          heroCta.innerHTML = `
+            <a href="pages/register.html"
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
+              <i class="fas fa-rocket text-emerald-600"></i> Bắt đầu miễn phí
+            </a>
+            <a href="#live-food-demo"
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
+              <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
+            </a>`;
+        }
         document.querySelectorAll('[data-lock-feature]').forEach(el => {
           el.addEventListener('click', (e) => {
             e.preventDefault();
@@ -1179,6 +1255,6 @@
       quickCalc();
     });
   </script>
-  <script src="js/chatbot.js?v=20261225e"></script>
+  <script src="js/assistant.js?v=20261228c"></script>
 </body>
 </html>

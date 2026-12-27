@@ -23,8 +23,17 @@ const FlexAuth = (() => {
     try {
       if (_state.user) {
         sessionStorage.setItem(CACHE_KEY, JSON.stringify(_state));
+        localStorage.setItem('fg_logged_in', '1');
+        localStorage.setItem('fg_user_hint', JSON.stringify({
+          id: _state.user.id,
+          name: _state.user.name || '',
+          role: _state.user.role || 'user',
+          avatarUrl: _state.user.avatarUrl || ''
+        }));
       } else {
         sessionStorage.removeItem(CACHE_KEY);
+        localStorage.removeItem('fg_logged_in');
+        localStorage.removeItem('fg_user_hint');
       }
     } catch {}
   }

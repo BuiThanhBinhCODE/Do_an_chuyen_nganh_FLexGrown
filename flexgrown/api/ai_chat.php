@@ -5,6 +5,25 @@
  * Hỗ trợ tự động cả Google AI Studio (AIza...) và Vertex AI Express (AQ....) với model gemini-2.5-flash
  */
 declare(strict_types=1);
+@ini_set('display_errors', '0');
+ob_start();
+if (!headers_sent()) { header('Content-Type: application/json; charset=utf-8'); }
+
+/** JSON Fallback sạch (HTTP 200) – chatbox luôn nhận JSON hợp lệ, không trang trắng/warning. */
+function fg_ai_fallback(string $message, string $code): never {
+    while (ob_get_level() > 0) { ob_end_clean(); }
+    if (!headers_sent()) { header('Content-Type: application/json; charset=utf-8'); http_response_code(200); }
+    echo json_encode(['ok' => false, 'error' => $message, 'reply' => '⚠️ ' . $message, 'code' => $code], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+register_shutdown_function(static function (): void {
+    $e = error_get_last();
+    if ($e && in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR], true)) {
+        while (ob_get_level() > 0) { ob_end_clean(); }
+        if (!headers_sent()) { header('Content-Type: application/json; charset=utf-8'); http_response_code(200); }
+        echo json_encode(['ok' => false, 'error' => 'Trợ lý AI tạm thời không khả dụng trên máy chủ.', 'code' => 'FATAL'], JSON_UNESCAPED_UNICODE);
+    }
+});
 require_once __DIR__ . '/bootstrap.php';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'POST') {
@@ -71,10 +90,9 @@ $model = fg_env('GEMINI_MODEL', 'gemini-3-flash-preview');
 $mode = strtolower(fg_env('GEMINI_API_MODE', 'auto'));
 
 if ($apiKey === '') {
-    json_error(
+    fg_ai_fallback(
         'Chưa cấu hình GEMINI_API_KEY trong file `.env`. Hãy vào https://aistudio.google.com/apikey lấy key miễn phí rồi dán vào dòng GEMINI_API_KEY trong file `.env` ở thư mục gốc dự án.',
-        503,
-        ['code' => 'MISSING_API_KEY']
+        'MISSING_API_KEY'
     );
 }
 
@@ -188,7 +206,7 @@ foreach ($modelsToTry as $candidateModel) {
     if (!$res['ok'] || $res['status'] !== 404) break;
 }
 if (!$res['ok']) {
-    json_error('Không kết nối được tới máy chủ AI Google (' . $res['curlError'] . '). Kiểm tra lại kết nối mạng Internet.', 502);
+    fg_ai_fallback('Không kết nối được tới máy chủ AI Google (' . $res['curlError'] . '). Host có thể đang chặn kết nối ra ngoài, vui lòng thử lại sau.', 'CURL_FAILED');
 }
 
 $data = json_decode((string)$res['raw'], true);
@@ -203,7 +221,7 @@ if ($res['status'] < 200 || $res['status'] >= 300) {
     if ($res['status'] === 429) {
         json_error('API AI đang chạm giới hạn miễn phí (Free Tier rate limit). Vui lòng đợi khoảng 30–60 giây rồi thử lại nhé!', 429);
     }
-    json_error('Dịch vụ AI tạm thời gặp lỗi (' . $res['status'] . '): ' . ($apiErrMsg ?: 'Vui lòng thử lại sau.'), 502);
+    fg_ai_fallback('Dịch vụ AI tạm thời gặp lỗi (' . $res['status'] . '): ' . ($apiErrMsg ?: 'Vui lòng thử lại sau.'), 'UPSTREAM_ERROR');
 }
 
 $parts = $data['candidates'][0]['content']['parts'] ?? [];
@@ -219,4 +237,5 @@ $reply = trim($reply) ?: 'Xin lỗi, mình chưa tạo được câu trả lời
 
 $qShort = mb_strlen($message) > 90 ? (mb_substr($message, 0, 90) . '…') : $message;
 fg_log_activity($pdo, $user, 'ai', 'ai_chat', "Hỏi Trợ lý AI FlexGrown: \"{$qShort}\"");
+while (ob_get_level() > 0) { ob_end_clean(); }
 json_ok(['reply' => $reply, 'model' => $usedModel]);

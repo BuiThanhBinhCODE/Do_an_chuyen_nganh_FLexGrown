@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261225f">
+  <link rel="stylesheet" href="../css/style.css?v=20261228b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen">
@@ -71,7 +71,7 @@
     </div>
 
     <!-- 3-MODE CLEAN NAVIGATION TABS (Merged AI Camera + Image Upload into 1 unified Macro AI tab) -->
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-6">
+    <div id="nutri-mode-track" data-fg-glider class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-6">
       <button type="button" data-mode="search" onclick="switchNutriMode('search')"
         class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-extrabold text-xs sm:text-sm text-center leading-tight shadow-sm transition">
         <i class="fas fa-magnifying-glass text-sm sm:text-base shrink-0"></i>
@@ -119,11 +119,11 @@
 
       <!-- Search Bar + AI Auto-Create Trigger -->
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 sm:p-6">
-        <div class="flex flex-col md:flex-row gap-3 mb-4">
-          <div class="relative flex-1">
+        <div class="fg-search-row flex flex-col md:flex-row gap-3 mb-4">
+          <div class="fg-search-expand-wrap relative flex-1">
             <input type="text" id="food-search-input" oninput="handleFoodSearch()" autocomplete="off"
-              class="form-input pl-10 text-base py-3" placeholder="Tìm món ăn Việt Nam (phở, cơm tấm, ức gà...) — không thấy cứ gõ để AI tạo ngay!">
-            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+              class="form-input pl-10 pr-9 text-base py-3" placeholder="Tìm món ăn Việt Nam (phở, cơm tấm, ức gà...) — không thấy cứ gõ để AI tạo ngay!">
+            <i class="fas fa-search fg-search-icon absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
             <div id="search-autocomplete" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl shadow-xl border border-slate-200 z-30 max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
           <div class="flex gap-2 shrink-0">
@@ -137,7 +137,7 @@
         </div>
 
         <!-- Food Group Filter Pills -->
-        <div id="food-group-pills" class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
+        <div id="food-group-pills" data-fg-glider class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
       </div>
 
       <!-- Foods Grid -->
@@ -442,10 +442,10 @@
 
   <canvas id="compress-canvas" class="hidden"></canvas>
 
-  <script src="../js/api.js?v=20261225f"></script>
-  <script src="../js/auth.js?v=20261225f"></script>
-  <script src="../js/ui.js?v=20261228a"></script>
-  <script src="../js/chatbot.js?v=20261225f"></script>
+  <script src="../js/api.js?v=20261228b"></script>
+  <script src="../js/auth.js?v=20261228b"></script>
+  <script src="../js/ui.js?v=20261228b"></script>
+  <script src="../js/assistant.js?v=20261228c"></script>
   <script>
     let currentUser = null;
     let activeTrackDate = '';
@@ -505,7 +505,10 @@
       }
 
       const hr = new Date().getHours();
-      document.getElementById('active-meal-slot').value = (hr >= 5 && hr < 10) ? 'Sang' : (hr >= 10 && hr < 15) ? 'Trua' : (hr >= 17 && hr < 22) ? 'Toi' : 'Phu';
+      const slotParam = params.get('slot');
+      document.getElementById('active-meal-slot').value = (slotParam && ['Sang', 'Trua', 'Toi', 'Phu'].includes(slotParam))
+        ? slotParam
+        : ((hr >= 5 && hr < 10) ? 'Sang' : (hr >= 10 && hr < 15) ? 'Trua' : (hr >= 17 && hr < 22) ? 'Toi' : 'Phu');
 
       initDropZone();
       renderEmptyAiPanel('upload');
@@ -561,6 +564,20 @@
       else stopWebRTCCamera();
     }
 
+    function getNutriTrackingHref() {
+      return 'tracking.html' + (activeTrackDate && activeTrackDate !== FlexAPI.getTodayStr() ? '?date=' + encodeURIComponent(activeTrackDate) : '');
+    }
+
+    function notifyMealSaved(message, duration = 5000) {
+      if (currentUser && currentUser.id) {
+        try { localStorage.setItem('fg_ob_meal_' + currentUser.id, '1'); } catch {}
+      }
+      FlexUI.toast(message, 'success', duration, {
+        actionText: 'Về Tracking',
+        actionHref: getNutriTrackingHref()
+      });
+    }
+
     function switchNutriMode(mode) {
       const normalized = (mode === 'upload' || mode === 'camera') ? 'ai_vision' : mode;
       if (normalized !== 'ai_vision') stopWebRTCCamera();
@@ -577,6 +594,7 @@
         const active = m === normalized;
         btn.className = `nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm text-center leading-tight transition relative ${active ? styles[m] + ' shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
       });
+      FlexUI.syncTabGlider('nutri-mode-track');
     }
 
     // ==================== LOAD CATALOG + TOP 3 ====================
@@ -600,9 +618,15 @@
     }
 
     function renderTop3Foods() {
-      const renderList = (items, emptyMsg, unitLbl) => {
+      const renderList = (items, emptyCfg, unitLbl) => {
         if (!items.length) {
-          return `<div class="rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-4 text-center text-xs text-slate-400">${emptyMsg}</div>`;
+          return `
+            <div class="rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-4 text-center text-xs text-slate-500 space-y-2">
+              <p>${emptyCfg.hint}</p>
+              <button type="button" onclick="${emptyCfg.onClick}" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition">
+                <i class="fas ${emptyCfg.icon}"></i>${emptyCfg.cta}
+              </button>
+            </div>`;
         }
         const medals = ['bg-amber-400 text-white', 'bg-slate-400 text-white', 'bg-orange-400 text-white'];
         return items.map((it, idx) => `
@@ -630,12 +654,22 @@
 
       document.getElementById('top3-personal-list').innerHTML = renderList(
         topPersonal,
-        'Bạn chưa ghi bữa ăn nào. Hãy ghi vài món yêu thích để xem Top 3 của riêng bạn!',
+        {
+          hint: 'Ghi vài món ăn hằng ngày để hệ thống tự ghim Top 3 món quen thuộc cho bạn chọn lại trong 1 chạm.',
+          cta: 'Thử chụp món bằng AI',
+          icon: 'fa-camera',
+          onClick: "switchNutriMode('ai_vision')"
+        },
         'lần'
       );
       document.getElementById('top3-community-list').innerHTML = renderList(
         topCommunity,
-        'Chưa có dữ liệu thống kê cộng đồng.',
+        {
+          hint: 'Hãy ghi món Việt yêu thích đầu tiên để khởi động bảng xếp hạng dinh dưỡng cộng đồng.',
+          cta: 'Nhờ AI tạo món mới',
+          icon: 'fa-sparkles',
+          onClick: 'openAiMissingFoodModal()'
+        },
         'lượt'
       );
     }
@@ -658,7 +692,7 @@
           imageUrl: it.imageUrl || null,
           source: it.foodId ? 'search' : 'custom'
         });
-        if (res.ok) { FlexUI.toast(res.message, 'success', 3500); await loadFoodsCatalog(); }
+        if (res.ok) { notifyMealSaved(res.message, 4800); await loadFoodsCatalog(); }
         else FlexUI.toast(res.error, 'error');
       });
     }
@@ -671,6 +705,7 @@
           class="min-h-[2.25rem] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${activeGroupId === g.id ? 'bg-emerald-600 text-white active' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
           ${esc(g.name)}
         </button>`).join('');
+      FlexUI.syncTabGlider('food-group-pills');
     }
 
     function selectFoodGroup(id) {
@@ -862,7 +897,8 @@
       await FlexUI.withLock(e, async () => {
         const res = await FlexAPI.post('/foods.php', payload);
         if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
-        if (document.getElementById('aimf-log-now').checked) {
+        const loggedNow = document.getElementById('aimf-log-now').checked;
+        if (loggedNow) {
           await FlexAPI.post('/tracking.php?action=log_meal', {
             date: activeTrackDate || FlexAPI.getTodayStr(),
             mealType: document.getElementById('active-meal-slot').value,
@@ -876,8 +912,10 @@
             fat: payload.fat,
             source: 'search'
           });
+          notifyMealSaved(res.message, 5200);
+        } else {
+          FlexUI.toast(res.message, 'success', 4500);
         }
-        FlexUI.toast(res.message, 'success', 4500);
         closeAiMissingFoodModal();
         document.getElementById('food-search-input').value = '';
         await loadFoodsCatalog();
@@ -970,7 +1008,7 @@
           source: 'search'
         });
         if (res.ok) {
-          FlexUI.toast(res.message, 'success', 3800);
+          notifyMealSaved(res.message, 5000);
           closeFoodLogModal();
           await loadFoodsCatalog();
         } else FlexUI.toast(res.error, 'error');
@@ -1000,7 +1038,8 @@
       await FlexUI.withLock(e, async () => {
         const res = await FlexAPI.post('/foods.php', payload);
         if (!res.ok) { FlexUI.toast(res.error, 'error'); return; }
-        if (document.getElementById('cf-log-now').checked) {
+        const loggedCustomNow = document.getElementById('cf-log-now').checked;
+        if (loggedCustomNow) {
           await FlexAPI.post('/tracking.php?action=log_meal', {
             date: activeTrackDate || FlexAPI.getTodayStr(),
             mealType: document.getElementById('active-meal-slot').value,
@@ -1014,8 +1053,10 @@
             fat: payload.fat,
             source: 'custom'
           });
+          notifyMealSaved('Đã lưu món ăn tùy chỉnh vào Nhật ký!', 5000);
+        } else {
+          FlexUI.toast('Đã lưu món ăn tùy chỉnh thành công!', 'success');
         }
-        FlexUI.toast('Đã lưu món ăn tùy chỉnh thành công!', 'success');
         closeCustomFoodModal();
         await loadFoodsCatalog();
       }, '<i class="fas fa-spinner fa-spin"></i> Đang lưu...');
@@ -1328,7 +1369,7 @@
           source: sourceKey
         });
         if (res.ok) {
-          FlexUI.toast(res.message, 'success', 4000);
+          notifyMealSaved(res.message, 5200);
           await loadFoodsCatalog();
           const trackHref = 'tracking.html' + (activeTrackDate && activeTrackDate !== FlexAPI.getTodayStr() ? '?date=' + encodeURIComponent(activeTrackDate) : '');
           const savePersonalHtml = document.getElementById(`ai-${pfx}-save-personal`)?.outerHTML || '';
@@ -1371,9 +1412,13 @@
               </div>
               <div>
                 <h2 class="font-extrabold text-slate-900 text-base">Bạn chưa áp dụng thực đơn Coach nào</h2>
-                <p class="text-xs text-slate-600 mt-0.5">Hãy chọn bấm <strong>"Áp dụng thực đơn này"</strong> ở danh sách bên dưới để bật Checklist 4 bữa hằng ngày &amp; xác thực ảnh ăn thật bằng AI (≥ 80%).</p>
+                <p class="text-xs text-slate-600 mt-0.5">Chọn một thực đơn chuẩn Việt bên dưới để bật Checklist 4 bữa hằng ngày &amp; xác thực ảnh ăn thật bằng AI (≥ 80%).</p>
               </div>
             </div>
+            <button type="button" onclick="document.getElementById('coach-plans-catalog')?.scrollIntoView({behavior:'smooth',block:'start'})"
+              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold shrink-0 self-start sm:self-center shadow-xs transition">
+              <i class="fas fa-arrow-down mr-1"></i>Chọn thực đơn mẫu
+            </button>
           </div>`;
         return;
       }
@@ -1488,7 +1533,11 @@
       const activeId = mealPlanState.activeEnrollment?.mealPlanId || null;
 
       if (!plans.length) {
-        box.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400">Chưa có thực đơn Việt Nam nào từ Coach.</div>';
+        box.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 space-y-2.5">
+            <p>Hiện chưa có thực đơn mẫu nào từ Coach — bạn vẫn có thể quét ảnh món ăn trực tiếp bằng AI Camera.</p>
+            <button type="button" onclick="switchNutriMode('ai_vision')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition"><i class="fas fa-camera mr-1"></i>Mở AI Camera</button>
+          </div>`;
         return;
       }
 
@@ -1672,7 +1721,7 @@
         };
 
         if (v.isVerified) {
-          FlexUI.toast(res.message, 'success', 5500);
+          notifyMealSaved(res.message, 5800);
           resBox.innerHTML = `
             <div class="rounded-2xl border-2 border-emerald-400 bg-emerald-50 p-5 space-y-3">
               <div class="flex items-center justify-between gap-3">
@@ -1761,7 +1810,7 @@
           source: 'ai_image'
         });
         if (res.ok) {
-          FlexUI.toast('Đã ghi nhận thành bữa ăn ngoài kế hoạch vào Nhật ký hôm nay!', 'success', 4000);
+          notifyMealSaved('Đã ghi nhận thành bữa ăn ngoài kế hoạch vào Nhật ký!', 5000);
           closeVerifyMealModal();
           await loadFoodsCatalog();
         } else FlexUI.toast(res.error, 'error');

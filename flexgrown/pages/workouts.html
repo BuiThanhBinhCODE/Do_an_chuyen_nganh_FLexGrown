@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261225f">
+  <link rel="stylesheet" href="../css/style.css?v=20261228b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen pb-24 md:pb-10">
@@ -50,7 +50,7 @@
     </div>
 
     <!-- 2 CLEAN TOP TABS -->
-    <div class="grid grid-cols-2 gap-2.5 sm:gap-3 mb-6">
+    <div id="wk-top-tabs" data-fg-glider class="grid grid-cols-2 gap-2.5 sm:gap-3 mb-6">
       <button type="button" data-wk-tab="library" onclick="switchWorkoutTab('library')"
         class="wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-xs sm:text-sm shadow-sm transition">
         <i class="fas fa-dumbbell text-base"></i>
@@ -89,20 +89,20 @@
               <i class="fas fa-rotate-left mr-1"></i>Đặt lại bộ lọc
             </button>
           </div>
-          <div id="muscle-pills" class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
+          <div id="muscle-pills" data-fg-glider class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
           <!-- Beginner-Friendly Selected Muscle Visual Guide -->
           <div id="selected-muscle-guide" class="hidden mt-3 rounded-2xl bg-slate-50 border border-emerald-200/80 p-3.5 sm:p-4"></div>
         </div>
 
-        <!-- Clean 4-column secondary filter (NO duplicate muscle selector!) -->
-        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-slate-100">
-          <div class="relative">
-            <input type="text" id="f-keyword" class="form-input pl-9 text-sm" placeholder="Tìm tên bài tập...">
-            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <!-- Clean 4-column secondary filter (Search Expand on focus!) -->
+        <div class="fg-search-row flex flex-col sm:flex-row flex-wrap lg:flex-nowrap gap-3 pt-3 border-t border-slate-100">
+          <div class="fg-search-expand-wrap relative w-full sm:w-[calc(50%-0.375rem)] lg:w-auto">
+            <input type="text" id="f-keyword" class="form-input pl-9 pr-9 text-sm" placeholder="Tìm tên bài tập...">
+            <i class="fas fa-search fg-search-icon absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
           </div>
-          <select id="f-goal" class="form-input text-sm"><option value="all">Tất cả mục tiêu</option></select>
-          <select id="f-age" class="form-input text-sm"><option value="all">Tất cả độ tuổi</option></select>
-          <select id="f-diff" class="form-input text-sm">
+          <select id="f-goal" class="form-input text-sm w-full sm:w-[calc(50%-0.375rem)] lg:flex-1"><option value="all">Tất cả mục tiêu</option></select>
+          <select id="f-age" class="form-input text-sm w-full sm:w-[calc(50%-0.375rem)] lg:flex-1"><option value="all">Tất cả độ tuổi</option></select>
+          <select id="f-diff" class="form-input text-sm w-full sm:w-[calc(50%-0.375rem)] lg:flex-1">
             <option value="all">Tất cả độ khó</option>
             <option value="Dễ">Dễ</option>
             <option value="Trung bình">Trung bình</option>
@@ -119,10 +119,15 @@
       <div id="workout-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
 
       <!-- Empty State -->
-      <div id="empty-state" class="hidden text-center py-16">
-        <i class="fas fa-search text-5xl text-gray-200 mb-3"></i>
-        <h3 class="text-lg font-bold text-gray-500">Không tìm thấy bài tập phù hợp</h3>
-        <p class="text-gray-400 text-sm">Thử đổi nhóm cơ hoặc đặt lại bộ lọc.</p>
+      <div id="empty-state" class="hidden text-center py-14 px-4 bg-white rounded-3xl border border-dashed border-slate-200">
+        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center text-2xl mx-auto mb-3">
+          <i class="fas fa-magnifying-glass"></i>
+        </div>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-700">Chưa có bài tập khớp bộ lọc hiện tại</h3>
+        <p class="text-slate-500 text-xs sm:text-sm mt-1 max-w-md mx-auto">Đặt lại bộ lọc để duyệt đầy đủ 18 bài tập kèm mô phỏng chuyển động 2D trực quan.</p>
+        <button type="button" onclick="clearFilters()" class="mt-4 btn-primary text-xs px-5 py-2.5 rounded-xl">
+          <i class="fas fa-rotate-left"></i> Đặt lại bộ lọc &amp; xem tất cả
+        </button>
       </div>
     </section>
 
@@ -201,15 +206,15 @@
 
   <canvas id="wk-compress-canvas" class="hidden"></canvas>
 
-  <script src="../js/api.js?v=20261225f"></script>
-  <script src="../js/data.js?v=20261225f"></script>
-  <script src="../js/muscle-map.js?v=20261225ff"></script>
-  <script src="../js/baki-rigs.js"></script>
-  <script src="../js/auth.js?v=20261225f"></script>
-  <script src="../js/biometrics.js?v=20261225f"></script>
-  <script src="../js/workout.js?v=20261225f"></script>
-  <script src="../js/ui.js?v=20261228a"></script>
-  <script src="../js/chatbot.js?v=20261225f"></script>
+  <script src="../js/api.js?v=20261228b"></script>
+  <script src="../js/data.js?v=20261228b"></script>
+  <script src="../js/muscle-map.js?v=20261228b"></script>
+  <script src="../js/baki-rigs.js?v=20261228b"></script>
+  <script src="../js/auth.js?v=20261228b"></script>
+  <script src="../js/biometrics.js?v=20261228b"></script>
+  <script src="../js/workout.js?v=20261228b"></script>
+  <script src="../js/ui.js?v=20261228b"></script>
+  <script src="../js/assistant.js?v=20261228c"></script>
   <script>
     let currentUser = null;
     let currentUserBio = null;
@@ -305,6 +310,20 @@
       }
     });
 
+    function getWkTrackingHref() {
+      return 'tracking.html' + (activeTrackDate && activeTrackDate !== FlexAPI.getTodayStr() ? '?date=' + encodeURIComponent(activeTrackDate) : '');
+    }
+
+    function notifyWorkoutSaved(message, duration = 5200) {
+      if (currentUser && currentUser.id) {
+        try { localStorage.setItem('fg_ob_wk_' + currentUser.id, '1'); } catch {}
+      }
+      FlexUI.toast(message, 'success', duration, {
+        actionText: 'Về Tracking',
+        actionHref: getWkTrackingHref()
+      });
+    }
+
     function switchWorkoutTab(tab) {
       document.getElementById('wk-tab-library').classList.toggle('hidden', tab !== 'library');
       document.getElementById('wk-tab-coach').classList.toggle('hidden', tab !== 'coach');
@@ -315,6 +334,7 @@
           : 'border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm';
         btn.className = `wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm transition relative ${active ? activeCls : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
       });
+      FlexUI.syncTabGlider('wk-top-tabs');
     }
 
     async function refreshWorkoutsFromServer() {
@@ -382,6 +402,7 @@
       FlexData.AGE_GROUPS.forEach(g => {
         ageSelect.innerHTML += `<option value="${escapeHtml(g.key)}">${escapeHtml(g.label)}</option>`;
       });
+      FlexUI.syncTabGlider('muscle-pills');
     }
 
     function selectMusclePill(val) {
@@ -397,6 +418,7 @@
           ? '<i class="fas fa-person-rays text-sm"></i><span>Tất cả nhóm cơ</span>'
           : `${renderMuscleLogo(g, { sizeClass: 'w-7 h-7', onDark: active })}<span>${escapeHtml(g)}</span>`;
       });
+      FlexUI.syncTabGlider('muscle-pills');
       updateSelectedMuscleGuide();
       renderWorkouts();
     }
@@ -636,7 +658,7 @@
           date: activeTrackDate || FlexAPI.getTodayStr()
         });
         if (!res.ok) { FlexUI.toast(res.error, 'error', 5000); return; }
-        FlexUI.toast(res.message, 'success', 4500);
+        notifyWorkoutSaved(res.message, 5200);
         workoutCart = [];
         cartSessionName = '';
         saveCartToStorage();
@@ -832,7 +854,7 @@
         });
         if (!res.ok) { FlexUI.toast(res.error, 'error', 5000); return; }
 
-        FlexUI.toast(res.message, 'success', 4500);
+        notifyWorkoutSaved(res.message, 5200);
         workoutCart = [];
         cartSessionName = '';
         saveCartToStorage();
@@ -1040,7 +1062,11 @@
       const runningId = coachPlanState.activeSession?.planId || null;
 
       if (!plans.length) {
-        grid.innerHTML = '<div class="col-span-full text-center py-8 text-xs text-slate-400">Chưa có giáo án tập nào từ Coach.</div>';
+        grid.innerHTML = `
+          <div class="col-span-full rounded-2xl bg-slate-50 border border-dashed border-slate-200 p-8 text-center text-xs text-slate-500 space-y-2.5">
+            <p>Hiện chưa có giáo án Coach công khai — bạn có thể tự ghép các bài tập 2D vào Buổi tập hôm nay.</p>
+            <button type="button" onclick="switchWorkoutTab('library')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition"><i class="fas fa-dumbbell mr-1"></i>Mở Thư viện Bài tập 2D</button>
+          </div>`;
         return;
       }
 
@@ -1165,7 +1191,7 @@
           FlexUI.toast(res.error, 'error', 5500);
           return;
         }
-        FlexUI.toast(res.message, 'success', 5500);
+        notifyWorkoutSaved(res.message, 5800);
         await Promise.all([loadCoachWorkoutPlans(), refreshWorkoutsFromServer()]);
       }, '<i class="fas fa-spinner fa-spin mr-1"></i>Đang xác thực &amp; lưu giáo án...');
     }

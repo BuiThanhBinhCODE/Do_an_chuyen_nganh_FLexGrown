@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261225f">
+  <link rel="stylesheet" href="../css/style.css?v=20261228b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-gray-50 min-h-screen">
@@ -33,13 +33,13 @@
     </div>
 
     <!-- Clean 2-Tab Switcher (Gộp từ 4 tab cũ — không trùng lặp nhập liệu, không lệch công thức) -->
-    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-2 mb-6">
+    <div id="bio-top-tabs" data-fg-glider class="inline-flex gap-2 overflow-x-auto fg-no-scrollbar p-1 bg-slate-100 rounded-2xl mb-6 max-w-full">
       <button type="button" data-bio-tab="main" onclick="switchBioTab('main')"
         class="bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm">
         <i class="fas fa-id-card-clip mr-1.5"></i>Hồ sơ Cơ thể &amp; Mục tiêu Calo/Macro
       </button>
       <button type="button" data-bio-tab="bodyfat" onclick="switchBioTab('bodyfat')"
-        class="bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-percent mr-1.5"></i>Đo % Mỡ cơ thể (Hải quân Mỹ / Deurenberg)
       </button>
     </div>
@@ -185,7 +185,7 @@
             <!-- 4 Diet Presets (Merged from old Calorie Calculator) -->
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1.5">Chế độ phân bổ Macro</label>
-              <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <div id="diet-preset-track" data-fg-glider class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1 rounded-xl">
                 <button type="button" data-diet="balanced" onclick="applyDietPreset('balanced')" class="diet-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition">Cân bằng</button>
                 <button type="button" data-diet="high_protein" onclick="applyDietPreset('high_protein')" class="diet-btn py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">Giàu đạm</button>
                 <button type="button" data-diet="low_carb" onclick="applyDietPreset('low_carb')" class="diet-btn py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition">Ít carb</button>
@@ -243,12 +243,15 @@
 
         <!-- RIGHT COLUMN: Live Results & Synced Target Preview (7 cols) -->
         <div class="lg:col-span-7 space-y-5">
-          <div id="bio-placeholder" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-12 text-center">
+          <div id="bio-placeholder" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 sm:p-12 text-center">
             <div class="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
               <i class="fas fa-calculator text-emerald-500 text-2xl"></i>
             </div>
             <h3 class="text-lg font-bold text-gray-900 mb-1">Chưa có chỉ số sinh trắc học</h3>
-            <p class="text-gray-500 text-sm">Điền Tuổi, Chiều cao, Cân nặng bên trái — kết quả BMI, BMR, TDEE và Macro sẽ hiển thị ngay lập tức.</p>
+            <p class="text-gray-500 text-sm max-w-md mx-auto">Nhập Tuổi, Chiều cao và Cân nặng để hệ thống tự tính BMI, TDEE và phác đồ Calo/Macro chuẩn cho riêng bạn.</p>
+            <button type="button" onclick="document.getElementById('bio-age')?.focus()" class="mt-4 btn-primary text-xs px-5 py-2.5 rounded-xl">
+              <i class="fas fa-pen"></i> Nhập thông số cơ thể ngay
+            </button>
           </div>
 
           <div id="bio-result-cards" class="hidden space-y-5">
@@ -512,6 +515,10 @@
             class="hidden min-h-[2.5rem] px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-bold transition">
             <i class="fas fa-rotate-left mr-1"></i> Hủy thay đổi
           </button>
+          <a id="btn-after-save-tracking" href="tracking.html"
+            class="w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-extrabold transition">
+            <i class="fas fa-calendar-check"></i> Sang Nhật ký Tracking →
+          </a>
           <button type="button" id="btn-save-all" onclick="handleSaveAll(this)"
             class="w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition">
             <i class="fas fa-floppy-disk"></i> Lưu Hồ sơ &amp; Đồng bộ Tracking
@@ -524,7 +531,7 @@
     <section id="bio-tab-bodyfat" class="hidden">
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl gap-1 w-full sm:w-64">
+          <div id="bf-gender-track" data-fg-glider class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl gap-1 w-full sm:w-64">
             <button type="button" onclick="setBfGender('male')" id="bf-g-male" class="py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition">Nam</button>
             <button type="button" onclick="setBfGender('female')" id="bf-g-female" class="py-2 rounded-xl text-xs font-bold text-slate-600 transition">Nữ</button>
           </div>
@@ -642,12 +649,12 @@
     </section>
   </main>
 
-  <script src="../js/api.js?v=20261225f"></script>
-  <script src="../js/formulas.js?v=20261225f"></script>
-  <script src="../js/auth.js?v=20261225f"></script>
-  <script src="../js/biometrics.js?v=20261225f"></script>
-  <script src="../js/ui.js?v=20261225f"></script>
-  <script src="../js/chatbot.js?v=20261225f"></script>
+  <script src="../js/api.js?v=20261228b"></script>
+  <script src="../js/formulas.js?v=20261228b"></script>
+  <script src="../js/auth.js?v=20261228b"></script>
+  <script src="../js/biometrics.js?v=20261228b"></script>
+  <script src="../js/ui.js?v=20261228b"></script>
+  <script src="../js/assistant.js?v=20261228c"></script>
   <script>
     const esc = FlexUI.escapeHtml;
     const GOAL_NAMES = { GiamCan: 'Giảm mỡ / Giảm cân', DuyTri: 'Duy trì cân nặng', TangCo: 'Tăng cơ / Tăng cân' };
@@ -710,12 +717,16 @@
         const active = btn.getAttribute('data-bio-tab') === tab;
         btn.className = active
           ? 'bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm'
-          : 'bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
+          : 'bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700';
       });
-      if (tab === 'bodyfat') calcBodyFatTool();
+      FlexUI.syncTabGlider('bio-top-tabs');
+      if (tab === 'bodyfat') {
+        calcBodyFatTool();
+        requestAnimationFrame(() => FlexUI.syncTabGlider('bf-gender-track'));
+      }
     }
 
-    function setSaveBarState(dirty, detailMsg = '') {
+    function setSaveBarState(dirty, detailMsg = '', justSaved = false) {
       hasUnsavedDraft = dirty;
       const bar = document.getElementById('profile-save-bar');
       const icon = document.getElementById('save-status-icon');
@@ -723,6 +734,7 @@
       const desc = document.getElementById('save-status-desc');
       const resetBtn = document.getElementById('btn-reset-draft');
       const saveBtn = document.getElementById('btn-save-all');
+      const goTrkBtn = document.getElementById('btn-after-save-tracking');
 
       if (dirty) {
         bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-6 mb-2 bg-amber-50/95 backdrop-blur rounded-2xl border-2 border-amber-300 shadow-lg p-4 sm:p-5 pr-[5.25rem] md:pr-[5.5rem] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all';
@@ -731,14 +743,20 @@
         title.textContent = 'Đang xem kết quả tính thử (chưa lưu vào CSDL)';
         desc.innerHTML = detailMsg || 'Chỉ số mới đang hiển thị xem trước. Bấm <strong>Lưu Hồ sơ &amp; Đồng bộ Tracking</strong> để áp dụng chính thức.';
         resetBtn.classList.remove('hidden');
+        if (goTrkBtn) goTrkBtn.classList.add('hidden');
         saveBtn.className = 'w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition';
       } else {
         bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-6 mb-2 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200/80 shadow-lg p-4 sm:p-5 pr-[5.25rem] md:pr-[5.5rem] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all';
         icon.className = 'w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-base';
         icon.innerHTML = '<i class="fas fa-check-circle"></i>';
         title.textContent = 'Hồ sơ đã được lưu & đồng bộ';
-        desc.innerHTML = 'Mọi thay đổi ở trên chỉ hiển thị tính thử. Dữ liệu chỉ được lưu vào CSDL khi bạn bấm nút Lưu bên cạnh.';
+        desc.innerHTML = 'Hạn mức Calo &amp; Macro đã sẵn sàng trên Nhật ký hôm nay.';
         resetBtn.classList.add('hidden');
+        if (goTrkBtn) {
+          goTrkBtn.className = justSaved
+            ? 'w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition'
+            : 'w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-extrabold transition';
+        }
         saveBtn.className = 'w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition';
       }
     }
@@ -809,6 +827,7 @@
           ? 'diet-btn py-1.5 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow-sm transition'
           : 'diet-btn py-1.5 px-2 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900 transition';
       });
+      FlexUI.syncTabGlider('diet-preset-track');
     }
 
     function applyDietPreset(key) {
@@ -1079,12 +1098,14 @@
         }
 
         await loadProfile();
+        setSaveBarState(false, '', true);
         syncBodyFatFromBio(savedBio);
         FlexUI.toast(
           hasGoalInput
-            ? 'Đã lưu toàn bộ Hồ sơ & Mục tiêu và đồng bộ sang Nhật ký Tracking!'
-            : 'Đã lưu Hồ sơ sinh trắc học & đồng bộ sang Nhật ký Tracking!',
-          'success', 4000
+            ? 'Đã lưu Hồ sơ & Mục tiêu sang Nhật ký Tracking!'
+            : 'Đã lưu Hồ sơ sinh trắc học sang Nhật ký Tracking!',
+          'success', 5500,
+          { actionText: 'Mở Tracking', actionHref: 'tracking.html' }
         );
       }, '<i class="fas fa-spinner fa-spin"></i> Đang lưu hồ sơ...');
     }
@@ -1384,7 +1405,13 @@
       if (!hist.length) {
         if (chartBox) chartBox.innerHTML = '';
         if (deltaBadge) deltaBadge.classList.add('hidden');
-        box.innerHTML = '<div class="text-xs text-gray-400">Chưa có mốc lịch sử nào.</div>';
+        box.innerHTML = `
+          <div class="w-full rounded-xl bg-slate-50 border border-dashed border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+            <span>Lưu cân nặng hôm nay để khởi tạo mốc theo dõi đầu tiên trên biểu đồ tiến độ.</span>
+            <button type="button" onclick="document.getElementById('bio-weight')?.focus()" class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-extrabold transition">
+              <i class="fas fa-weight-scale mr-1"></i>Nhập cân nặng
+            </button>
+          </div>`;
         return;
       }
 
@@ -1470,6 +1497,7 @@
       document.getElementById('bf-g-female').className = g === 'female' ? 'py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow transition' : 'py-2 rounded-xl text-xs font-bold text-slate-600 transition';
       document.getElementById('bf-hip-wrap').classList.toggle('hidden', g !== 'female');
       document.getElementById('bf-guide-hip').classList.toggle('hidden', g !== 'female');
+      FlexUI.syncTabGlider('bf-gender-track');
       if (!silent) calcBodyFatTool();
     }
 

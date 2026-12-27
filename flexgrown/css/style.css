@@ -768,9 +768,39 @@ input[type="password"]::-ms-clear {
 }
 
 .toast {
-  max-width: min(92vw, 420px);
+  max-width: min(92vw, 440px);
   font-size: .875rem;
   line-height: 1.45;
+}
+
+.toast.toast-has-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .65rem .85rem .65rem 1.1rem;
+}
+
+.toast-action-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  padding: .38rem .7rem;
+  border-radius: .55rem;
+  background: #ffffff;
+  color: #064e3b;
+  font-size: .75rem;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .14);
+  transition: transform .15s ease, background .15s ease;
+}
+
+.toast-action-btn:hover {
+  background: #ecfdf5;
+  transform: translateY(-1px);
 }
 
 /* ---------- Modal ---------- */
@@ -1521,7 +1551,7 @@ html {
    + FIXED BOTTOM DOCK (SMARTPHONE)
    ===================================================== */
 :root {
-  --fg-sidebar-w: 248px;
+  --fg-sidebar-w: 256px;
   --fg-sidebar-rail-w: 84px;
 }
 
@@ -1646,6 +1676,20 @@ body.fg-sb-animating .fg-sidebar,
 .fg-nav-item:hover:not(.fg-nav-active) {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
+}
+
+.fg-nav-item.fg-nav-utility {
+  padding: 0.48rem 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: rgba(236, 253, 245, 0.74);
+}
+
+.fg-nav-item.fg-nav-utility .fg-nav-icon {
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 8px;
+  font-size: 0.82rem;
 }
 
 .fg-nav-item.fg-nav-active {
@@ -1998,7 +2042,7 @@ body.fg-sb-animating .fg-sidebar,
   inset: -4px;
 }
 
-/* Homepage DV-05 Bento cards & Click/Tap + Hover dropdown */
+/* Homepage DV-05 Bento cards & Origin-Aware Dropdowns */
 .fg-bento-card {
   transition: transform .22s ease, box-shadow .22s ease, border-color .22s ease;
 }
@@ -2006,11 +2050,29 @@ body.fg-sb-animating .fg-sidebar,
   transform: translateY(-4px);
 }
 .fg-dd-panel {
-  display: none !important;
-  animation: fadeIn .14s ease-out both;
+  display: block !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-origin: top right;
+  transform: translateY(-6px) scale(0.95);
+  transition: opacity .18s cubic-bezier(0.16, 1, 0.3, 1),
+              transform .2s cubic-bezier(0.16, 1, 0.3, 1),
+              visibility 0s linear .2s;
+  will-change: transform, opacity;
+}
+.fg-dd-panel.fg-dd-origin-tl {
+  transform-origin: top left;
+}
+.fg-dd-panel.fg-dd-origin-tr {
+  transform-origin: top right;
 }
 .fg-dd-wrap.is-open > .fg-dd-panel {
-  display: block !important;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
 }
 .fg-dd-trigger .fa-chevron-down {
   transition: transform .18s ease;
@@ -2020,9 +2082,142 @@ body.fg-sb-animating .fg-sidebar,
 }
 @media (hover: hover) and (pointer: fine) {
   .fg-dd-wrap:hover:not(.is-force-closed) > .fg-dd-panel {
-    display: block !important;
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+    transition-delay: 0s;
   }
   .fg-dd-wrap:hover:not(.is-force-closed) .fg-dd-trigger .fa-chevron-down {
     transform: rotate(180deg);
   }
 }
+
+/* =====================================================
+   LIGHTWEIGHT MICRO-INTERACTIONS (MOBILE-FIRST 60FPS)
+   1. Tab Pill Glide
+   2. Search Expand
+   3. Subtle Velocity Tilt (<= 4deg, mouse-only)
+   ===================================================== */
+.fg-glider-track {
+  position: relative;
+  isolation: isolate;
+}
+.fg-tab-glider-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width, height;
+  transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1),
+              width .26s cubic-bezier(0.22, 1, 0.36, 1),
+              height .26s cubic-bezier(0.22, 1, 0.36, 1),
+              background-color .2s ease,
+              border-color .2s ease,
+              opacity .15s ease;
+}
+.fg-glider-track.is-glider-ready > .fg-tab-glider-pill {
+  opacity: 1;
+}
+.fg-glider-track > button,
+.fg-glider-track > a {
+  position: relative;
+  z-index: 1;
+}
+.fg-glider-track.is-glider-ready > .fg-glider-active-item {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+/* Search Expand */
+.fg-search-expand-wrap {
+  position: relative;
+  transition: flex-grow .28s cubic-bezier(0.22, 1, 0.36, 1),
+              transform .2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.fg-search-expand-wrap .fg-search-icon {
+  transition: color .2s ease, transform .2s ease;
+}
+.fg-search-expand-wrap:focus-within .fg-search-icon {
+  color: var(--fg-primary-dark);
+  transform: translateY(-50%) scale(1.1);
+}
+.fg-search-expand-wrap:focus-within > input.form-input {
+  border-color: var(--fg-primary);
+  box-shadow: 0 6px 20px -6px rgba(16, 185, 129, 0.22), 0 0 0 3px rgba(16, 185, 129, 0.14);
+}
+.fg-search-clear-btn {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%) scale(0.85);
+  width: 1.65rem;
+  height: 1.65rem;
+  border-radius: 9999px;
+  background: #f1f5f9;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease, background .16s ease, color .16s ease;
+}
+.fg-search-clear-btn.is-visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+.fg-search-clear-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+@media (min-width: 768px) {
+  .fg-search-row > .fg-search-expand-wrap {
+    flex: 1.1 1 210px;
+  }
+  .fg-search-row > .fg-search-expand-wrap:focus-within {
+    flex-grow: 1.85;
+  }
+}
+
+/* Velocity Tilt (Desktop pointer only, strictly <= 4deg) */
+@media (hover: hover) and (pointer: fine) {
+  [data-fg-tilt] {
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition: transform .36s cubic-bezier(0.22, 1, 0.36, 1), box-shadow .3s ease;
+  }
+  [data-fg-tilt].is-tilting {
+    transition: transform .09s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fg-dd-panel,
+  .fg-tab-glider-pill,
+  .fg-search-expand-wrap,
+  [data-fg-tilt] {
+    transition: none !important;
+  }
+}
+
+/* Contrast guard: pill nen trang + chu xanh dam cho nhom nut muc tieu Hero; tat transition nen de pill khong bat mau trung gian (mo) */
+.fg-glider-track > button,
+.fg-glider-track > a {
+  transition-property: color, opacity, transform, box-shadow;
+}
+#hero-goal-track > .fg-tab-glider-pill {
+  background-color: #ffffff !important;
+  box-shadow: 0 2px 8px rgba(2, 44, 34, 0.25) !important;
+}
+#hero-goal-track > .hero-goal-btn[aria-selected="true"] {
+  color: #064e3b !important;
+}
+#hero-goal-track > .hero-goal-btn[aria-selected="false"] {
+  color: #ecfdf5 !important;
+}#hero-goal-track > .hero-goal-btn { transition: none !important; }
