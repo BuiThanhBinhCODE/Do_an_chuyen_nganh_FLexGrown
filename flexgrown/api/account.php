@@ -525,7 +525,10 @@ if ($method === 'GET' && $action === 'day_history') {
          ORDER BY FIELD(nk.Loai_Bua, "Sang", "Trua", "Toi", "Phu"), ct.Ma_CT_Bua_An ASC'
     );
     $mStmt->execute([$uid, $date]);
-    $meals = $mStmt->fetchAll();
+    $meals = array_map(static function (array $r): array {
+        $r['imageUrl'] = fg_resolve_food_image((string)($r['imageUrl'] ?? ''), (string)($r['name'] ?? ''));
+        return $r;
+    }, $mStmt->fetchAll());
 
     $wStmt = $pdo->prepare(
         'SELECT ct.Ma_CT_Tap AS id, nk.Ten_Buoi_Tap AS sessionName, bt.Ten_Bai_Tap AS workoutName,

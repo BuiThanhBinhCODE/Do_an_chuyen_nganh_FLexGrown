@@ -4,9 +4,18 @@
  */
 declare(strict_types=1);
 
-// Prevent PHP notices/warnings from corrupting JSON responses on WampServer
+// Prevent PHP notices/warnings from corrupting JSON responses and return structured JSON on uncaught errors
 ini_set('display_errors', '0');
 error_reporting(E_ALL & ~E_DEPRECATED & ~E_NOTICE);
+set_exception_handler(static function (Throwable $e): void {
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    $msg = 'Lỗi máy chủ PHP (' . get_class($e) . '): ' . $e->getMessage();
+    echo json_encode(['ok' => false, 'error' => $msg, 'code' => 'UNCAUGHT_EXCEPTION'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+});
 
 // Load .env helper
 function fg_load_env_file(string $path): array {
@@ -1313,4 +1322,99 @@ function fg_recalc_daily_summary(PDO $pdo, int $userId, string $date): array {
         'waterMl' => (int)$w['waterMl'],
         'workoutMinutes' => (int)round((float)$t['workoutMin']),
     ];
+}
+
+const FG_DEFAULT_FOOD_IMAGE = 'assets/images/foods/default_food.png';
+
+function fg_food_image_map(): array {
+    return [
+        'Phở bò tái nạm'                => 'assets/images/foods/pho_bo_tai_nam.png',
+        'Cơm tấm sườn nướng'            => 'assets/images/foods/com_tam_suon_nuong.png',
+        'Bún bò Huế'                    => 'assets/images/foods/bun_bo_hue.png',
+        'Bún chả Hà Nội'                => 'assets/images/foods/bun_cha_ha_noi.png',
+        'Hủ tiếu Nam Vang'              => 'assets/images/foods/hu_tieu_nam_vang.png',
+        'Bánh mì thịt nguội pate'       => 'assets/images/foods/banh_mi_thit_nguoi_pate.png',
+        'Bánh mì ốp la 2 trứng'         => 'assets/images/foods/banh_mi_op_la_2_trung.png',
+        'Cơm gà xối mỡ'                 => 'assets/images/foods/com_ga_xoi_mo.png',
+        'Cơm gà luộc xé phay'           => 'assets/images/foods/com_ga_luoc_xe_phay.png',
+        'Miến gà ta'                    => 'assets/images/foods/mien_ga_ta.png',
+        'Bún đậu mắm tôm'               => 'assets/images/foods/bun_dau_mam_tom.png',
+        'Cơm trắng'                     => 'assets/images/foods/com_trang.png',
+        'Cơm gạo lứt'                   => 'assets/images/foods/com_gao_lut.png',
+        'Khoai lang luộc'               => 'assets/images/foods/khoai_lang_luoc.png',
+        'Yến mạch cán dẹt (khô)'        => 'assets/images/foods/yen_mach_can_det.png',
+        'Bánh mì nguyên cám'            => 'assets/images/foods/banh_mi_nguyen_cam.png',
+        'Ức gà luộc / áp chảo không da' => 'assets/images/foods/uc_ga_luoc_ap_chao.png',
+        'Thịt bò thăn nạc áp chảo'      => 'assets/images/foods/thit_bo_than_nac_ap_chao.png',
+        'Cá hồi phi lê áp chảo'         => 'assets/images/foods/ca_hoi_phi_le_ap_chao.png',
+        'Trứng gà luộc (nguyên quả)'    => 'assets/images/foods/trung_ga_luoc.png',
+        'Lòng trắng trứng luộc'         => 'assets/images/foods/long_trang_trung_luoc.png',
+        'Tôm sú hấp'                    => 'assets/images/foods/tom_su_hap.png',
+        'Thịt heo nạc thăn luộc'        => 'assets/images/foods/thit_heo_nac_than_luoc.png',
+        'Đậu hũ trắng (đậu phụ)'        => 'assets/images/foods/dau_hu_trang.png',
+        'Bông cải xanh luộc'            => 'assets/images/foods/bong_cai_xanh_luoc.png',
+        'Rau muống luộc'                => 'assets/images/foods/rau_muong_luoc.png',
+        'Salad rau trộn dầu giấm'       => 'assets/images/foods/salad_rau_tron_dau_giam.png',
+        'Chuối tiêu chín'               => 'assets/images/foods/chuoi_tieu_chin.png',
+        'Táo tươi'                      => 'assets/images/foods/tao_tuoi.png',
+        'Bơ sáp'                        => 'assets/images/foods/bo_sap.png',
+        'Sữa chua Hy Lạp không đường'   => 'assets/images/foods/sua_chua_hy_lap.png',
+        'Hạt hạnh nhân rang mộc'        => 'assets/images/foods/hat_hanh_nhan_rang_moc.png',
+        'Gỏi cuốn tôm thịt (không sốt)' => 'assets/images/foods/goi_cuon_tom_thit.png',
+        'Cháo gà xé'                    => 'assets/images/foods/chao_ga_xe.png',
+    ];
+}
+
+function fg_normalize_local_asset(?string $rawUrl, array $allowedPrefixes = ['assets/images/', 'assets/uploads/']): ?string {
+    $s = trim((string)($rawUrl ?? ''));
+    if ($s === '' || preg_match('/^(https?:|data:|blob:)/i', $s)) return null;
+    $s = str_replace('\\', '/', $s);
+    $s = (string)preg_replace('#/+#', '/', $s);
+    if (preg_match('#(?:^|/)(assets/.+)$#i', $s, $m)) {
+        $s = (string)preg_replace('#^assets/#i', 'assets/', $m[1]);
+    } else {
+        $s = (string)preg_replace('#^(\.\./|\./|/)+#', '', $s);
+        if (preg_match('/^[a-z0-9_-]+\.(png|jpe?g|webp)$/i', $s)) {
+            $s = 'assets/images/foods/' . strtolower($s);
+        }
+    }
+    if (preg_match('#^assets/images/(foods|exercises|coaches)/#i', $s)) {
+        $s = strtolower($s);
+    } elseif (preg_match('#^assets/(images|uploads)/#i', $s, $pm)) {
+        $s = 'assets/' . strtolower($pm[1]) . '/' . substr($s, strlen($pm[0]));
+    }
+    if ($s === '' || str_contains($s, '..')) return null;
+    foreach ($allowedPrefixes as $prefix) {
+        if (str_starts_with($s, $prefix)) return $s;
+    }
+    return null;
+}
+
+function fg_resolve_food_image(?string $rawUrl, string $foodName = ''): string {
+    $norm = fg_normalize_local_asset($rawUrl);
+    if ($norm !== null) {
+        $abs = FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $norm);
+        if (is_file($abs)) return $norm;
+    }
+    $map = fg_food_image_map();
+    $cleanName = trim($foodName);
+    if ($cleanName !== '') {
+        $candidate = $map[$cleanName] ?? null;
+        if ($candidate === null) {
+            $lowerTarget = mb_strtolower($cleanName, 'UTF-8');
+            foreach ($map as $k => $v) {
+                $lk = mb_strtolower($k, 'UTF-8');
+                $shortK = trim((string)preg_split('/[\/\(]/u', $lk)[0]);
+                if ($lk === $lowerTarget || ($shortK !== '' && ($lowerTarget === $shortK || str_starts_with($lowerTarget, $shortK)))) {
+                    $candidate = $v;
+                    break;
+                }
+            }
+        }
+        if ($candidate !== null) {
+            $absMap = FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $candidate);
+            if (is_file($absMap)) return $candidate;
+        }
+    }
+    return FG_DEFAULT_FOOD_IMAGE;
 }

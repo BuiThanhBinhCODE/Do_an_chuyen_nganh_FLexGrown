@@ -62,8 +62,7 @@ function fg_hydrate_meal_plan(array $row, array $foodLookup): array {
             $pro  = isset($it['protein'])  ? (float)$it['protein']  : ($fDb ? round((float)$fDb['protein'] * $servings, 1) : 0.0);
             $carb = isset($it['carb'])     ? (float)$it['carb']     : ($fDb ? round((float)$fDb['carb'] * $servings, 1) : 0.0);
             $fat  = isset($it['fat'])      ? (float)$it['fat']      : ($fDb ? round((float)$fDb['fat'] * $servings, 1) : 0.0);
-            $img  = trim((string)($it['imageUrl'] ?? ($fDb['imageUrl'] ?? '')));
-            if ($img === '') $img = '../assets/images/foods/default_food.png';
+            $img  = fg_resolve_food_image((string)($it['imageUrl'] ?? ($fDb['imageUrl'] ?? '')), $name);
 
             $structured[$slot][] = [
                 'foodId' => $fid ?: null,
@@ -95,7 +94,7 @@ function fg_hydrate_meal_plan(array $row, array $foodLookup): array {
                 'protein' => round(($estSlotKcal * 0.28) / 4, 1),
                 'carb' => round(($estSlotKcal * 0.47) / 4, 1),
                 'fat' => round(($estSlotKcal * 0.25) / 9, 1),
-                'imageUrl' => '../assets/images/foods/default_food.png',
+                'imageUrl' => FG_DEFAULT_FOOD_IMAGE,
             ];
             $sKcal = $estSlotKcal;
             $sP = round(($estSlotKcal * 0.28) / 4, 1);

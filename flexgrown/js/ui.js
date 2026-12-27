@@ -272,9 +272,20 @@ const FlexUI = (() => {
       ? String(rawUrl).trim()
       : String(fallback || '').trim();
     if (!pick) return '';
-    if (/^(https?:)?\/\//i.test(pick) || pick.startsWith('data:') || pick.startsWith('blob:')) return pick;
-    let clean = pick.replace(/^(\.\.\/)+/, '').replace(/^\.\//, '');
-    if (clean.startsWith('/assets/')) clean = clean.slice(1);
+    if (/^https?:\/\//i.test(pick) || pick.startsWith('data:') || pick.startsWith('blob:')) return pick;
+    let clean = pick.replace(/\\/g, '/').replace(/\/{2,}/g, '/');
+    const assetsMatch = clean.match(/(?:^|\/)(assets\/.+)$/i);
+    if (assetsMatch) {
+      clean = assetsMatch[1].replace(/^assets\//i, 'assets/');
+    } else {
+      clean = clean.replace(/^(\.\.\/|\.\/|\/)+/, '');
+      if (/^[a-z0-9_-]+\.(png|jpe?g|webp)$/i.test(clean) && /foods\//i.test(String(fallback || ''))) {
+        clean = `assets/images/foods/${clean}`;
+      }
+    }
+    if (/^assets\/images\/(foods|exercises|coaches)\//i.test(clean)) {
+      clean = clean.toLowerCase();
+    }
     return _inPagesDir() ? `../${clean}` : clean;
   }
 
@@ -284,6 +295,14 @@ const FlexUI = (() => {
 
   function handleImgError(imgEl, iconClass = 'fa-image') {
     if (!imgEl || imgEl.dataset.fgFallbackApplied === '1') return;
+    if (iconClass === 'fa-utensils' && imgEl.dataset.fgTriedDefault !== '1') {
+      imgEl.dataset.fgTriedDefault = '1';
+      const defSrc = resolveAssetUrl('assets/images/foods/default_food.png');
+      if (defSrc && !String(imgEl.getAttribute('src') || '').endsWith('default_food.png')) {
+        imgEl.src = defSrc;
+        return;
+      }
+    }
     imgEl.dataset.fgFallbackApplied = '1';
     const box = document.createElement('span');
     box.className = `${imgEl.className} inline-flex items-center justify-center bg-slate-100 text-slate-400`;

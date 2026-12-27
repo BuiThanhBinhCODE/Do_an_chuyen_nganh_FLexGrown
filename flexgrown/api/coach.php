@@ -86,7 +86,7 @@ if ($method === 'GET' && $action === 'dashboard') {
         $f['isCustom'] = (int)($f['isCustom'] ?? 0) === 1;
         $f['createdSource'] = (string)($f['createdSource'] ?? 'admin');
         $f['approvalStatus'] = (string)($f['approvalStatus'] ?? 'approved');
-        if (empty($f['imageUrl'])) $f['imageUrl'] = '../assets/images/foods/default_food.png';
+        $f['imageUrl'] = fg_resolve_food_image((string)($f['imageUrl'] ?? ''), (string)$f['name']);
     }
     unset($f);
 
@@ -320,7 +320,7 @@ if ($method === 'POST' && $action === 'save_meal_plan') {
                 'protein' => $pro,
                 'carb' => $carb,
                 'fat' => $fat,
-                'imageUrl' => $f['imageUrl'] ?: '../assets/images/foods/default_food.png',
+                'imageUrl' => fg_resolve_food_image((string)($f['imageUrl'] ?? ''), (string)$f['name']),
             ];
             $qtyStr = ($servings == 1.0) ? $f['unit'] : ($servings . ' × ' . $f['unit']);
             $parts[] = "{$f['name']} ({$qtyStr} · " . round($kcal) . " kcal)";

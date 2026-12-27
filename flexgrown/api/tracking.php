@@ -58,7 +58,7 @@ if ($method === 'GET') {
         'carb' => round((float)$r['carb'], 1),
         'fat' => round((float)$r['fat'], 1),
         'source' => $r['source'],
-        'imageUrl' => $r['imageUrl'] ?: null,
+        'imageUrl' => fg_resolve_food_image((string)($r['imageUrl'] ?? ''), (string)$r['name']),
         'mealPlanId' => $r['mealPlanId'] !== null ? (int)$r['mealPlanId'] : null,
         'loggedTime' => $r['loggedTime'],
     ], $mStmt->fetchAll());
@@ -247,8 +247,7 @@ if ($action === 'log_meal' && $method === 'POST') {
         ? (string)$body['source'] : 'search';
 
     $rawImgUrl = trim((string)($body['imageUrl'] ?? ''));
-    $imageUrl = ($rawImgUrl !== '' && (str_starts_with($rawImgUrl, '../assets/uploads/') || str_starts_with($rawImgUrl, '../assets/images/')) && !str_contains($rawImgUrl, '..' . '/..'))
-        ? $rawImgUrl : null;
+    $imageUrl = fg_normalize_local_asset($rawImgUrl);
     $mealPlanId = !empty($body['mealPlanId']) ? (int)$body['mealPlanId'] : null;
 
     $calories = (float)($body['calories'] ?? -1);
@@ -271,8 +270,8 @@ if ($action === 'log_meal' && $method === 'POST') {
         $protein = round((float)$f['Protein_G'] * $ratio, 1);
         $carb = round((float)$f['Carb_G'] * $ratio, 1);
         $fat = round((float)$f['Fat_G'] * $ratio, 1);
-        if ($imageUrl === null && !empty($f['Url_Hinh_Anh'])) {
-            $imageUrl = (string)$f['Url_Hinh_Anh'];
+        if ($imageUrl === null) {
+            $imageUrl = fg_resolve_food_image((string)($f['Url_Hinh_Anh'] ?? ''), $name);
         }
     }
 
@@ -386,7 +385,7 @@ if ($action === 'log_water' && $method === 'POST') {
     $dt = ($date === date('Y-m-d')) ? date('Y-m-d H:i:s') : ($date . ' 12:00:00');
     $wSource = in_array((string)($body['source'] ?? 'quick'), ['quick', 'manual', 'ai_scan'], true) ? (string)$body['source'] : 'quick';
     $rawWImg = trim((string)($body['imageUrl'] ?? ''));
-    $wImg = ($rawWImg !== '' && str_starts_with($rawWImg, '../assets/uploads/water/') && !str_contains($rawWImg, '..' . '/..')) ? $rawWImg : null;
+    $wImg = fg_normalize_local_asset($rawWImg, ['assets/uploads/water/']);
 
     $pdo->prepare(
         'INSERT INTO Nhat_Ky_Nuoc_Uong (Ma_Nguoi_Dung, Ma_Loai_Nuoc, Ngay_Uong, Luong_Nuoc_Ml, Calo_Nuoc, Nguon_Ghi, Url_Anh_Nuoc)

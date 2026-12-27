@@ -1,8 +1,24 @@
-# Prevent script execution in uploaded media directory
-Options -Indexes -ExecCGI
-<FilesMatch "\.(php|php\d|phtml|phar|cgi|pl|py|sh|bat|exe|shtml|asp|aspx|jsp)$">
-    Require all denied
-</FilesMatch>
-<IfModule mod_php.c>
-    php_flag engine off
+# Uploaded media directory – disable script execution and allow media delivery (InfinityFree / Apache 2.2 & 2.4)
+<IfModule mod_rewrite.c>
+    RewriteEngine Off
 </IfModule>
+
+<FilesMatch "(?i)\.(php|php[0-9]*|phtml|phar|cgi|pl|py|sh|bat|exe|shtml|asp|aspx|jsp)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<FilesMatch "(?i)\.(jpe?g|png|webp|gif|svg|ico|pdf)$">
+    <IfModule mod_authz_core.c>
+        Require all granted
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Allow from all
+    </IfModule>
+</FilesMatch>

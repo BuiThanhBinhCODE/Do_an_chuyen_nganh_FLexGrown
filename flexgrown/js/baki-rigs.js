@@ -698,10 +698,7 @@ const BakiRigs = (() => {
     has: (mode) => Object.prototype.hasOwnProperty.call(SPECS, mode),
     modes: () => Object.keys(SPECS),
     defaultCycle: (mode) => (SPECS[mode] ? SPECS[mode].cycleMs : null),
-    render: (mode, cycleMs) => buildSvg(mode, cycleMs),
-    _debug: (mode) => prepare(mode)          // dùng khi kiểm thử: mẫu, toạ độ thế giới, sai số IK
+    render: (mode, cycleMs) => buildSvg(mode, cycleMs)
   };
   return api;
 })();
-
-if (typeof module !== 'undefined' && module.exports) module.exports = BakiRigs;

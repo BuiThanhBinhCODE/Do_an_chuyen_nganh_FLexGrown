@@ -11,48 +11,7 @@ fg_verify_csrf_origin();
 $pdo = fg_db();
 fg_ensure_account_schema($pdo);
 
-const FG_DEFAULT_FOOD_IMAGE = '../assets/images/foods/default_food.png';
-
-function fg_food_image_map(): array {
-    return [
-        'Phở bò tái nạm'                => '../assets/images/foods/pho_bo_tai_nam.png',
-        'Cơm tấm sườn nướng'            => '../assets/images/foods/com_tam_suon_nuong.png',
-        'Bún bò Huế'                    => '../assets/images/foods/bun_bo_hue.png',
-        'Bún chả Hà Nội'                => '../assets/images/foods/bun_cha_ha_noi.png',
-        'Hủ tiếu Nam Vang'              => '../assets/images/foods/hu_tieu_nam_vang.png',
-        'Bánh mì thịt nguội pate'       => '../assets/images/foods/banh_mi_thit_nguoi_pate.png',
-        'Bánh mì ốp la 2 trứng'         => '../assets/images/foods/banh_mi_op_la_2_trung.png',
-        'Cơm gà xối mỡ'                 => '../assets/images/foods/com_ga_xoi_mo.png',
-        'Cơm gà luộc xé phay'           => '../assets/images/foods/com_ga_luoc_xe_phay.png',
-        'Miến gà ta'                    => '../assets/images/foods/mien_ga_ta.png',
-        'Bún đậu mắm tôm'               => '../assets/images/foods/bun_dau_mam_tom.png',
-        'Cơm trắng'                     => '../assets/images/foods/com_trang.png',
-        'Cơm gạo lứt'                   => '../assets/images/foods/com_gao_lut.png',
-        'Khoai lang luộc'               => '../assets/images/foods/khoai_lang_luoc.png',
-        'Yến mạch cán dẹt (khô)'        => '../assets/images/foods/yen_mach_can_det.png',
-        'Bánh mì nguyên cám'            => '../assets/images/foods/banh_mi_nguyen_cam.png',
-        'Ức gà luộc / áp chảo không da' => '../assets/images/foods/uc_ga_luoc_ap_chao.png',
-        'Thịt bò thăn nạc áp chảo'      => '../assets/images/foods/thit_bo_than_nac_ap_chao.png',
-        'Cá hồi phi lê áp chảo'         => '../assets/images/foods/ca_hoi_phi_le_ap_chao.png',
-        'Trứng gà luộc (nguyên quả)'    => '../assets/images/foods/trung_ga_luoc.png',
-        'Lòng trắng trứng luộc'         => '../assets/images/foods/long_trang_trung_luoc.png',
-        'Tôm sú hấp'                    => '../assets/images/foods/tom_su_hap.png',
-        'Thịt heo nạc thăn luộc'        => '../assets/images/foods/thit_heo_nac_than_luoc.png',
-        'Đậu hũ trắng (đậu phụ)'        => '../assets/images/foods/dau_hu_trang.png',
-        'Bông cải xanh luộc'            => '../assets/images/foods/bong_cai_xanh_luoc.png',
-        'Rau muống luộc'                => '../assets/images/foods/rau_muong_luoc.png',
-        'Salad rau trộn dầu giấm'       => '../assets/images/foods/salad_rau_tron_dau_giam.png',
-        'Chuối tiêu chín'               => '../assets/images/foods/chuoi_tieu_chin.png',
-        'Táo tươi'                      => '../assets/images/foods/tao_tuoi.png',
-        'Bơ sáp'                        => '../assets/images/foods/bo_sap.png',
-        'Sữa chua Hy Lạp không đường'   => '../assets/images/foods/sua_chua_hy_lap.png',
-        'Hạt hạnh nhân rang mộc'        => '../assets/images/foods/hat_hanh_nhan_rang_moc.png',
-        'Gỏi cuốn tôm thịt (không sốt)' => '../assets/images/foods/goi_cuon_tom_thit.png',
-        'Cháo gà xé'                    => '../assets/images/foods/chao_ga_xe.png',
-    ];
-}
-
-// Tự động bổ sung cột Url_Hinh_Anh vào bảng Thuc_Pham nếu DB đã import bản cũ (không cần re-import!)
+// Tự động bổ sung & chuẩn hóa cột Url_Hinh_Anh trên Linux/Apache (sửa cả đường dẫn lệch/cũ trong DB)
 function fg_ensure_food_image_column(PDO $pdo): void {
     static $checked = false;
     if ($checked) return;
@@ -62,16 +21,18 @@ function fg_ensure_food_image_column(PDO $pdo): void {
         if (!$col) {
             $pdo->exec("ALTER TABLE `Thuc_Pham` ADD COLUMN `Url_Hinh_Anh` VARCHAR(255) DEFAULT NULL AFTER `Ghi_Chu_Coach`");
         }
-        // Fill missing image URLs for standard dishes automatically
-        $missing = (int)$pdo->query("SELECT COUNT(*) FROM `Thuc_Pham` WHERE La_Mon_Tuy_Chinh = 0 AND (Url_Hinh_Anh IS NULL OR Url_Hinh_Anh = '')")->fetchColumn();
-        if ($missing > 0) {
-            $upd = $pdo->prepare("UPDATE `Thuc_Pham` SET `Url_Hinh_Anh` = ? WHERE `Ten_Thuc_Pham` = ? AND (`Url_Hinh_Anh` IS NULL OR `Url_Hinh_Anh` = '')");
-            foreach (fg_food_image_map() as $name => $path) {
-                $upd->execute([$path, $name]);
+        $rows = $pdo->query("SELECT `Ma_Thuc_Pham`, `Ten_Thuc_Pham`, `Url_Hinh_Anh` FROM `Thuc_Pham` WHERE `La_Mon_Tuy_Chinh` = 0")->fetchAll();
+        $upd = null;
+        foreach ($rows as $r) {
+            $cur = trim((string)($r['Url_Hinh_Anh'] ?? ''));
+            $resolved = fg_resolve_food_image($cur, (string)$r['Ten_Thuc_Pham']);
+            if ($cur !== $resolved) {
+                $upd ??= $pdo->prepare("UPDATE `Thuc_Pham` SET `Url_Hinh_Anh` = ? WHERE `Ma_Thuc_Pham` = ?");
+                $upd->execute([$resolved, (int)$r['Ma_Thuc_Pham']]);
             }
         }
     } catch (Throwable $e) {
-        // Ignore if schema check fails; fallback map still applies at read time
+        // Fallback map at read time still applies
     }
 }
 
@@ -139,13 +100,9 @@ if ($method === 'GET') {
         }
     }
 
-    $imgMap = fg_food_image_map();
-    $foods = array_map(static function ($r) use ($todayCounts, $imgMap) {
+    $foods = array_map(static function ($r) use ($todayCounts) {
         $id = (int)$r['id'];
-        $img = trim((string)($r['imageUrl'] ?? ''));
-        if ($img === '') {
-            $img = $imgMap[$r['name']] ?? FG_DEFAULT_FOOD_IMAGE;
-        }
+        $img = fg_resolve_food_image((string)($r['imageUrl'] ?? ''), (string)$r['name']);
         return [
             'id' => $id,
             'groupId' => (int)$r['groupId'],
@@ -188,9 +145,8 @@ if ($method === 'GET') {
          LIMIT 3'
     );
     $topPersStmt->execute([$uid]);
-    $mapTopRow = static function (array $r) use ($imgMap): array {
-        $img = trim((string)($r['imageUrl'] ?? ''));
-        if ($img === '') $img = $imgMap[$r['name']] ?? FG_DEFAULT_FOOD_IMAGE;
+    $mapTopRow = static function (array $r): array {
+        $img = fg_resolve_food_image((string)($r['imageUrl'] ?? ''), (string)$r['name']);
         return [
             'foodId' => $r['foodId'] !== null ? (int)$r['foodId'] : null,
             'name' => (string)$r['name'],
@@ -277,11 +233,8 @@ if ($method === 'POST') {
         json_error('Tên món ăn hoặc giá trị dinh dưỡng (Calo 0–10.000, Macro 0–1.000g, Khối lượng 1–5.000g) không hợp lệ.', 422);
     }
 
-    // Validate safe relative imageUrl if supplied
-    $safeImg = FG_DEFAULT_FOOD_IMAGE;
-    if ($imageUrl !== '' && (str_starts_with($imageUrl, '../assets/images/') || str_starts_with($imageUrl, '../assets/uploads/')) && !str_contains($imageUrl, '..' . '/..')) {
-        $safeImg = $imageUrl;
-    }
+    // Validate & normalize safe relative imageUrl if supplied
+    $safeImg = fg_normalize_local_asset($imageUrl) ?? fg_resolve_food_image('', $name);
 
     // STRICT ROLE SEPARATION: Only Admin creates shared standard foods directly.
     // User/Coach creating foods (manual or AI-assisted) saves to "Món ăn của tôi" with pending_review so they can use immediately!
@@ -341,7 +294,8 @@ if ($method === 'PUT') {
     $carb = (float)($body['carb'] ?? 0);
     $fat = (float)($body['fat'] ?? 0);
     $coachNote = trim((string)($body['coachNote'] ?? ''));
-    $imageUrl = trim((string)($body['imageUrl'] ?? ''));
+    $rawImageUrl = trim((string)($body['imageUrl'] ?? ''));
+    $imageUrl = $rawImageUrl !== '' ? (fg_normalize_local_asset($rawImageUrl) ?? '') : '';
     $active = isset($body['active']) ? ($body['active'] ? 1 : 0) : 1;
 
     if ($name === '' || $calories < 0 || $calories > 10000 || $protein < 0 || $protein > 1000 || $carb < 0 || $carb > 1000 || $fat < 0 || $fat > 1000 || $standardGrams > 5000) {

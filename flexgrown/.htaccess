@@ -1,20 +1,42 @@
-# FlexGrown – Apache Security & Encoding Config (WampServer / Production)
+# FlexGrown – Apache Security & Encoding Config (Linux / InfinityFree / Local)
 AddDefaultCharset UTF-8
 Options -Indexes
 
-# Block direct HTTP access to sensitive config, reports, docs, and backup files
-<FilesMatch "^(\.env|\.env\.example|\.gitignore|TEST_ACCOUNTS_AND_COACH_CODES\.txt|HUONG_DAN_CAI_DAT_VA_CHAY_DEMO\.txt|flexgrown_code_moi\.txt|AUDIT_REPORT\.md|Bao_Cao_Tham_Dinh_FlexGrown.*\.docx|composer\.json|package\.json|package-lock\.json)$">
-    Require all denied
+# Ensure explicit image MIME types when X-Content-Type-Options: nosniff is active
+<IfModule mod_mime.c>
+    AddType image/png .png
+    AddType image/jpeg .jpg .jpeg
+    AddType image/webp .webp
+    AddType image/gif .gif
+    AddType image/svg+xml .svg
+    AddType image/x-icon .ico
+</IfModule>
+
+# Block direct HTTP access to sensitive config and local documentation files
+<FilesMatch "^(\.env|\.env\.example|\.gitignore|TEST_ACCOUNTS_AND_COACH_CODES\.txt|DOC_SYNC\.txt|CONTEXT_HANDOFF\.md|composer\.json|package\.json|package-lock\.json)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
-<FilesMatch "\.(sql|bak|log|ini|env)$">
-    Require all denied
+<FilesMatch "(?i)\.(sql|bak|log|ini|env)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
 </FilesMatch>
 
-# Block direct HTTP access to private directories (including storage/mail_outbox & .swarm!)
+# Block direct HTTP access to private directories
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    RewriteRule ^(config|database|server|storage|\.swarm|\.git|\.vs)/ - [F,L]
+    RewriteRule ^(config|database|storage|\.git|\.vs)/ - [F,L]
 </IfModule>
 
 # Security & Cache Revalidation headers
