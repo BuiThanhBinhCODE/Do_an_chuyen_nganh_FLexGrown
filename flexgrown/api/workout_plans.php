@@ -536,7 +536,7 @@ if ($method === 'POST' && $action === 'complete_session') {
     } catch (Throwable $e) {
         $pdo->rollBack();
         if ($checkinUrl) fg_delete_upload_rel_path($checkinUrl);
-        json_error('Lỗi lưu hoàn thành giáo án: ' . $e->getMessage(), 500);
+        json_error('Lỗi lưu hoàn thành giáo án.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 
     unset($_SESSION['fg_active_wk_session']);

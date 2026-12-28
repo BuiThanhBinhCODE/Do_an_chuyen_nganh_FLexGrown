@@ -220,7 +220,7 @@ function fg_call_gemini_json(array $parts, float $temperature = 0.25, int $maxOu
     if ($res['code'] < 200 || $res['code'] >= 300) {
         $apiErrMsg = (string)($data['error']['message'] ?? '');
         if (in_array($res['code'], [401, 403], true)) {
-            json_error('API Key AI trong `.env` không hợp lệ hoặc chưa kích hoạt' . ($apiErrMsg ? " ({$apiErrMsg})" : '') . '.', $res['code']);
+            json_error('API Key AI trong `.env` không hợp lệ hoặc chưa kích hoạt' . ($apiErrMsg && fg_is_local_env() ? " ({$apiErrMsg})" : '') . '.', $res['code']);
         }
         if ($res['code'] === 404) {
             json_error("Model AI `{$usedModel}` không khả dụng. Hãy đặt `GEMINI_MODEL=gemini-3-flash-preview` trong `.env`.", 404);
@@ -228,7 +228,7 @@ function fg_call_gemini_json(array $parts, float $temperature = 0.25, int $maxOu
         if ($res['code'] === 429) {
             json_error('AI đang tạm chạm giới hạn miễn phí (Free Tier). Vui lòng đợi 30–60 giây rồi thử lại.', 429);
         }
-        json_error('AI trả về lỗi HTTP ' . $res['code'] . ($apiErrMsg ? ": {$apiErrMsg}" : '.'), 502);
+        json_error('AI trả về lỗi HTTP ' . $res['code'] . ($apiErrMsg && fg_is_local_env() ? ": {$apiErrMsg}" : '.'), 502);
     }
 
     $outParts = $data['candidates'][0]['content']['parts'] ?? [];

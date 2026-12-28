@@ -284,7 +284,7 @@ if ($method === 'POST' && $action === 'delete_user') {
         'reason' => $reason,
         'deliveryMode' => $mailRes['deliveryMode'],
         'mailId' => $mailRes['mailId'],
-        'mailError' => $mailRes['error'],
+        'mailError' => fg_is_local_env() ? $mailRes['error'] : null,
         'message' => $msg,
     ]);
 }
@@ -375,7 +375,7 @@ if ($method === 'POST' && $action === 'review_coach_application') {
         json_ok(['message' => "Đã phê duyệt {$app['userName']} trở thành Coach / PT chính thức (Thanh Uy Tín khởi đầu: 90/100)!"]);
     } catch (Throwable $e) {
         $pdo->rollBack();
-        json_error('Lỗi phê duyệt hồ sơ Coach: ' . $e->getMessage(), 500);
+        json_error('Lỗi phê duyệt hồ sơ Coach.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 }
 

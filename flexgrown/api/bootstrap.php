@@ -12,7 +12,7 @@ set_exception_handler(static function (Throwable $e): void {
         http_response_code(500);
         header('Content-Type: application/json; charset=utf-8');
     }
-    $msg = 'Lỗi máy chủ PHP (' . get_class($e) . '): ' . $e->getMessage();
+    $msg = (strtolower((string)($GLOBALS['FG_ENV']['APP_ENV'] ?? 'production')) === 'local') ? ('Lỗi máy chủ PHP (' . get_class($e) . '): ' . $e->getMessage()) : 'Máy chủ đang gặp sự cố tạm thời. Vui lòng thử lại sau.';
     echo json_encode(['ok' => false, 'error' => $msg, 'code' => 'UNCAUGHT_EXCEPTION'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 });

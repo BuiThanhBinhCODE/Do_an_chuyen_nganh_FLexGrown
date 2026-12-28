@@ -213,7 +213,7 @@ $data = json_decode((string)$res['raw'], true);
 if ($res['status'] < 200 || $res['status'] >= 300) {
     $apiErrMsg = (string)($data['error']['message'] ?? '');
     if ($res['status'] === 401 || $res['status'] === 403) {
-        json_error('API Key trong `.env` không hợp lệ hoặc chưa được cấp quyền' . ($apiErrMsg ? " ({$apiErrMsg})" : '') . '. Hãy kiểm tra lại key tại https://aistudio.google.com/apikey.', $res['status']);
+        json_error('API Key trong `.env` không hợp lệ hoặc chưa được cấp quyền' . ($apiErrMsg && fg_is_local_env() ? " ({$apiErrMsg})" : '') . '. Hãy kiểm tra lại key tại https://aistudio.google.com/apikey.', $res['status']);
     }
     if ($res['status'] === 404) {
         json_error("Model AI `{$usedModel}` không khả dụng trên tài khoản này. Hãy đặt `GEMINI_MODEL=gemini-3-flash-preview` trong `.env`.", 404);
@@ -221,7 +221,7 @@ if ($res['status'] < 200 || $res['status'] >= 300) {
     if ($res['status'] === 429) {
         json_error('API AI đang chạm giới hạn miễn phí (Free Tier rate limit). Vui lòng đợi khoảng 30–60 giây rồi thử lại nhé!', 429);
     }
-    fg_ai_fallback('Dịch vụ AI tạm thời gặp lỗi (' . $res['status'] . '): ' . ($apiErrMsg ?: 'Vui lòng thử lại sau.'), 'UPSTREAM_ERROR');
+    fg_ai_fallback('Dịch vụ AI tạm thời gặp lỗi (' . $res['status'] . '): ' . (fg_is_local_env() && $apiErrMsg ? $apiErrMsg : 'Vui lòng thử lại sau.'), 'UPSTREAM_ERROR');
 }
 
 $parts = $data['candidates'][0]['content']['parts'] ?? [];

@@ -532,7 +532,7 @@ if ($action === 'log_workout_session' && $method === 'POST') {
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
-        json_error('Lỗi lưu buổi tập: ' . $e->getMessage(), 500);
+        json_error('Lỗi lưu buổi tập.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 
     $summary = fg_recalc_daily_summary($pdo, $uid, $date);

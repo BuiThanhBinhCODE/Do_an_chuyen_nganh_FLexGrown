@@ -120,7 +120,7 @@ if ($action === 'register' && $method === 'POST') {
             'message' => 'Đăng ký tài khoản thành công! Chào mừng bạn đến với FlexGrown.',
         ], 201);
     } catch (Throwable $e) {
-        json_error('Lỗi tạo tài khoản: ' . $e->getMessage(), 500);
+        json_error('Lỗi tạo tài khoản. Vui lòng thử lại sau.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 }
 
@@ -484,7 +484,7 @@ if ($action === 'forgot_password_reset' && $method === 'POST') {
         }
     } catch (Throwable $e) {
         $pdo->rollBack();
-        json_error('Không thể cập nhật mật khẩu lúc này: ' . $e->getMessage(), 500);
+        json_error('Không thể cập nhật mật khẩu lúc này.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 
     json_ok(['message' => 'Đổi mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới ngay bây giờ.']);

@@ -259,7 +259,7 @@ if ($method === 'POST' && $action === 'enroll') {
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
-        json_error('Lỗi áp dụng thực đơn: ' . $e->getMessage(), 500);
+        json_error('Lỗi áp dụng thực đơn.' . (fg_is_local_env() ? ' ' . $e->getMessage() : ''), 500);
     }
 
     fg_log_activity($pdo, $user, 'tracking', 'enroll_meal_plan', "Áp dụng thực đơn Coach: {$plan['Ten_Thuc_Don']}");
