@@ -9,9 +9,90 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=20261228c">
   <style>
+    /* Full-Bleed Night Hero + Translucent Top Navbar + Smooth 0.5s Fade-In */
+    .fg-home-nav.navbar-transparent .fg-home-nav-shell {
+      background: rgba(2, 6, 23, 0.35);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .fg-hero-overlay-desktop {
+      background: linear-gradient(
+        to left,
+        rgba(5, 18, 38, 0.92) 0%,
+        rgba(5, 18, 38, 0.85) 28%,
+        rgba(5, 18, 38, 0.55) 52%,
+        rgba(5, 18, 38, 0.16) 70%,
+        rgba(5, 18, 38, 0) 84%
+      );
+    }
+    .fg-hero-overlay-mobile {
+      background: linear-gradient(
+        to top,
+        rgba(5, 18, 38, 0.94) 0%,
+        rgba(5, 18, 38, 0.80) 50%,
+        rgba(5, 18, 38, 0.42) 80%,
+        rgba(5, 18, 38, 0.24) 100%
+      );
+    }
+    @media (max-width: 767.98px) {
+      .fg-hero-bg {
+        object-position: 25% center;
+      }
+    }
+    @keyframes fgHeroFadeIn {
+      0% {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .fg-hero-fade {
+      animation: fgHeroFadeIn 0.5s ease-out 1 both;
+    }
+    @keyframes fgHeroWaveFlow {
+      0% {
+        transform: translateX(0);
+      }
+      100% {
+        transform: translateX(-50%);
+      }
+    }
+    @keyframes fgHeroWaveFlowReverse {
+      0% {
+        transform: translateX(-50%);
+      }
+      100% {
+        transform: translateX(0);
+      }
+    }
+    .fg-wave-track {
+      width: 200%;
+      will-change: transform;
+    }
+    .fg-wave-slow {
+      animation: fgHeroWaveFlow 14s linear infinite;
+    }
+    .fg-wave-mid {
+      animation: fgHeroWaveFlowReverse 11s linear infinite;
+    }
+    .fg-wave-fast {
+      animation: fgHeroWaveFlow 8.5s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fg-hero-fade {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+    }
     /* Critical anti-FOUC Origin-Aware guard for top-navbar dropdown panels */
     .fg-dd-panel {
       display: block !important;
@@ -44,7 +125,7 @@
 
   <!-- ==================== TẦNG 1A: TOP NAVBAR SẠCH (<= 5 MỤC) ==================== -->
   <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 fg-home-nav navbar-transparent">
-    <div class="fg-home-nav-shell">
+    <div class="fg-home-nav-shell bg-slate-950/35 backdrop-blur-md">
       <div class="fg-home-nav-inner max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 py-2">
         <!-- Logo -->
         <a href="index.html"
@@ -147,204 +228,105 @@
     </div>
   </nav>
 
-  <!-- ==================== TẦNG 1B: HERO 2 CỘT MỀM MẠI PHONG CÁCH WAVING ==================== -->
-  <section class="hero-section flex items-center relative">
-    <div class="fg-hero-orb w-96 h-96 bg-emerald-300/25 -top-24 right-10"></div>
-    <div class="fg-hero-orb w-[28rem] h-[28rem] bg-teal-300/20 -bottom-28 left-4" style="animation-delay: 2.5s"></div>
+  <!-- ==================== TẦNG 1B: FULL-BLEED HERO BANNER VĐV ==================== -->
+  <section class="relative w-full overflow-hidden bg-[#051226] min-h-[560px] md:min-h-[620px] lg:min-h-[82vh] lg:max-h-[860px] flex items-end md:items-center">
+    <!-- Full-Bleed Athlete Background (Athlete clearly anchored on left half) -->
+    <img src="assets/bg1.png" alt="Vận động viên xuất phát – Bắt đầu hành trình cùng FlexGrown"
+      onerror="this.style.display='none'"
+      class="fg-hero-bg absolute inset-0 w-full h-full object-cover object-left pointer-events-none select-none">
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-24 sm:pt-28 sm:pb-32 lg:pt-32 lg:pb-36 w-full relative z-10">
-      <div class="grid lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-        <!-- Left Copy & Actions -->
-        <div class="lg:col-span-6 space-y-6 text-white animate-fade-in-up min-w-0">
-          <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur border border-white/20 rounded-full px-3.5 py-1.5 text-xs font-semibold">
-            <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse shrink-0"></span>
-            <span>Dinh dưỡng Việt &amp; Tập luyện thông minh</span>
-          </div>
+    <!-- Smooth Gradient Fade Overlays (Desktop: Right -> Left night blue; Mobile 375px: Bottom -> Top readable fade) -->
+    <div class="fg-hero-overlay-desktop hidden md:block absolute inset-0 pointer-events-none select-none" aria-hidden="true"></div>
+    <div class="fg-hero-overlay-mobile md:hidden absolute inset-0 pointer-events-none select-none" aria-hidden="true"></div>
 
-          <h1 class="text-[2.1rem] sm:text-5xl xl:text-[3.4rem] font-extrabold leading-[1.1] tracking-tight">
-            Kiểm soát <span class="text-emerald-300">Calo.</span><br>
-            Tập đúng <span class="text-amber-300">kỹ thuật.</span><br>
-            Đạt mục tiêu bền bỉ.
-          </h1>
-
-          <p class="text-sm sm:text-base lg:text-lg text-emerald-100/90 max-w-lg leading-relaxed">
-            Ghi nhận món ăn Việt nhanh bằng AI Camera, theo dõi Calo nạp – đốt mỗi ngày và tập đúng form với mô phỏng 2D trực quan.
-          </p>
-
-          <!-- Primary CTAs -->
-          <div class="flex flex-col sm:flex-row gap-3" id="hero-cta-group">
-            <a href="pages/register.html"
-              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
-              <i class="fas fa-rocket text-emerald-600"></i> Bắt đầu miễn phí
-            </a>
-            <a href="#live-food-demo"
-              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
-              <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
-            </a>
-          </div>
-          <script>
-            /* Instant 0ms synchronous auth CTA swap via localStorage fg_logged_in (verified in background by syncSession) */
-            (function () {
-              try {
-                if (localStorage.getItem('fg_logged_in') !== '1') return;
-                var hint = {};
-                try { hint = JSON.parse(localStorage.getItem('fg_user_hint') || '{}') || {}; } catch (e) {}
-                var role = hint.role || localStorage.getItem('fg_sidebar_theme') || 'user';
-                var dest = role === 'admin' ? 'pages/admin.html' : (role === 'coach' ? 'pages/coach.html' : 'pages/tracking.html');
-                var lbl = role === 'admin' ? 'Bảng quản trị Admin' : (role === 'coach' ? 'Coach Studio' : 'Nhật ký Tracking');
-                var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
-                var heroCta = document.getElementById('hero-cta-group');
-                if (heroCta) {
-                  heroCta.innerHTML =
-                    '<a href="' + dest + '" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">' +
-                      '<i class="fas fa-gauge-high text-emerald-600"></i> Mở ' + lbl +
-                    '</a>' +
-                    '<a href="#live-food-demo" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">' +
-                      '<i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử nhanh' +
-                    '</a>';
-                }
-                var navAuth = document.getElementById('nav-auth');
-                if (navAuth) {
-                  var safeName = esc(hint.name || 'Tài khoản');
-                  navAuth.innerHTML =
-                    '<div class="flex items-center gap-2.5">' +
-                      (hint.name ? '<a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[240px] xl:max-w-[320px] truncate whitespace-nowrap">' + safeName + '</a>' : '') +
-                      '<a href="' + dest + '" class="nav-cta-pill btn-primary text-sm min-h-[40px] px-4 whitespace-nowrap transition-all"><i class="fas fa-gauge-high"></i> Mở ' + lbl + '</a>' +
-                    '</div>';
-                }
-              } catch (e) {}
-            })();
-          </script>
-
-          <!-- 3 Compact Highlights -->
-          <div class="grid grid-cols-3 gap-4 max-w-md pt-5 border-t border-white/15">
-            <div class="min-w-0">
-              <div class="text-xl sm:text-2xl font-extrabold text-white">34+</div>
-              <div class="text-emerald-200/90 text-xs mt-0.5">Món Việt</div>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xl sm:text-2xl font-extrabold text-amber-300">18</div>
-              <div class="text-emerald-200/90 text-xs mt-0.5">Bài tập 2D</div>
-            </div>
-            <div class="min-w-0">
-              <div class="text-xl sm:text-2xl font-extrabold text-emerald-300">AI 24/7</div>
-              <div class="text-emerald-200/90 text-xs mt-0.5">Trợ lý riêng</div>
-            </div>
-          </div>
+    <!-- Right-Aligned Content on Desktop, Clean Bottom-Readable Stack on Mobile -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-28 pb-14 sm:pt-32 sm:pb-16 md:py-28 lg:py-32 w-full relative z-10">
+      <div class="fg-hero-fade md:ml-auto md:w-1/2 lg:pl-6 xl:pl-10 space-y-5 sm:space-y-6 text-white min-w-0">
+        <div class="inline-flex items-center gap-2 bg-white/10 backdrop-blur-sm border border-white/15 rounded-full px-3.5 py-1.5 text-xs font-semibold text-slate-100 max-w-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span class="truncate">Dinh dưỡng Việt &amp; Tập luyện thông minh</span>
         </div>
 
-        <!-- Right Single Focused Interactive Goal Card -->
-        <div class="lg:col-span-6 animate-fade-in-up delay-200 min-w-0">
-          <div data-fg-tilt class="rounded-[2rem] p-5 sm:p-7 bg-white/[0.09] backdrop-blur-xl border border-white/25 shadow-[0_24px_60px_-15px_rgba(2,44,34,0.55)] text-white space-y-5">
-            <!-- Header + 3 Goal Switchers -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div>
-                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Mục tiêu mẫu trong ngày</div>
-                <h2 class="text-base sm:text-lg font-extrabold mt-0.5">Theo dõi Calo &amp; Macro</h2>
-              </div>
-              <div id="hero-goal-track" data-fg-glider class="grid grid-cols-3 bg-black/25 p-1 rounded-xl gap-1 shrink-0" role="tablist" aria-label="Chọn mục tiêu xem trước">
-                <button type="button" data-hero-goal="cut" onclick="setHeroGoal('cut')" role="tab" aria-selected="true"
-                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition bg-white text-emerald-900 shadow">
-                  Giảm mỡ
-                </button>
-                <button type="button" data-hero-goal="maintain" onclick="setHeroGoal('maintain')" role="tab" aria-selected="false"
-                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
-                  Duy trì
-                </button>
-                <button type="button" data-hero-goal="bulk" onclick="setHeroGoal('bulk')" role="tab" aria-selected="false"
-                  class="hero-goal-btn min-h-[38px] px-2.5 rounded-lg text-xs font-bold transition text-emerald-100 hover:bg-white/10">
-                  Tăng cơ
-                </button>
-              </div>
-            </div>
+        <img src="assets/slogan.png" alt="Bắt đầu hành trình ngay"
+          class="block w-full max-w-[320px] sm:max-w-md lg:max-w-lg h-auto object-contain object-left mr-auto select-none drop-shadow-[0_10px_24px_rgba(0,0,0,0.48)]">
 
-            <!-- Large Calorie Ring + Readable Macro Bars -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
-              <!-- Ring -->
-              <div class="sm:col-span-5 flex flex-col items-center justify-center bg-black/20 rounded-2xl p-4 sm:p-5 border border-white/10">
-                <div class="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center">
-                  <svg class="w-full h-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
-                    <circle cx="60" cy="60" r="50" stroke="rgba(255,255,255,0.16)" stroke-width="9" fill="none"></circle>
-                    <circle id="hero-ring-arc" class="fg-ring-progress" cx="60" cy="60" r="50"
-                      stroke="#34d399" stroke-width="9" stroke-linecap="round" fill="none"
-                      stroke-dasharray="314.16" stroke-dashoffset="62.8"></circle>
-                  </svg>
-                  <div class="absolute inset-0 flex flex-col items-center justify-center text-center px-2">
-                    <span id="hero-ring-kcal" class="text-3xl font-extrabold leading-none">1.480</span>
-                    <span id="hero-ring-target" class="text-xs text-emerald-200 mt-1.5">/ 1.850 kcal</span>
-                  </div>
-                </div>
-                <span id="hero-ring-badge" class="mt-3 px-3 py-1 rounded-full bg-emerald-400/20 text-emerald-100 text-xs font-semibold text-center">
-                  Thâm hụt −490 kcal
-                </span>
-              </div>
+        <p class="text-sm sm:text-base lg:text-lg text-slate-200/95 max-w-md lg:max-w-lg leading-relaxed">
+          Ghi nhận món ăn Việt nhanh bằng AI Camera, theo dõi Calo nạp – đốt mỗi ngày và tập đúng form với mô phỏng 2D trực quan.
+        </p>
 
-              <!-- 3 Macro Bars -->
-              <div class="sm:col-span-7 bg-black/20 rounded-2xl p-4 sm:p-5 border border-white/10 space-y-3.5">
-                <div class="flex items-center justify-between gap-2 text-xs sm:text-sm font-bold">
-                  <span class="text-emerald-200">Tỉ lệ dinh dưỡng</span>
-                  <span id="hero-macro-ratio" class="text-xs font-bold text-amber-300">P35 · C35 · F30</span>
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
-                    <span class="text-emerald-50">Protein (Đạm)</span>
-                    <strong id="hero-p-val">132 / 162g</strong>
-                  </div>
-                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
-                    <div id="hero-p-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-500" style="width:81%"></div>
-                  </div>
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
-                    <span class="text-emerald-50">Carb (Tinh bột)</span>
-                    <strong id="hero-c-val">128 / 162g</strong>
-                  </div>
-                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
-                    <div id="hero-c-bar" class="h-full bg-sky-300 rounded-full transition-all duration-500" style="width:79%"></div>
-                  </div>
-                </div>
-                <div>
-                  <div class="flex justify-between text-xs sm:text-sm mb-1.5">
-                    <span class="text-emerald-50">Fat (Chất béo)</span>
-                    <strong id="hero-f-val">44 / 62g</strong>
-                  </div>
-                  <div class="h-2.5 rounded-full bg-white/15 overflow-hidden">
-                    <div id="hero-f-bar" class="h-full bg-rose-300 rounded-full transition-all duration-500" style="width:71%"></div>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <!-- Primary CTAs -->
+        <div class="flex flex-col sm:flex-row sm:flex-wrap lg:flex-nowrap gap-3" id="hero-cta-group">
+          <a href="pages/register.html"
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] transition hover:-translate-y-0.5">
+            <i class="fas fa-rocket"></i> Bắt đầu miễn phí
+          </a>
+          <a href="#live-food-demo"
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur-sm transition">
+            <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
+          </a>
+        </div>
+        <script>
+          /* Instant 0ms synchronous auth CTA swap via localStorage fg_logged_in (verified in background by syncSession) */
+          (function () {
+            try {
+              if (localStorage.getItem('fg_logged_in') !== '1') return;
+              var hint = {};
+              try { hint = JSON.parse(localStorage.getItem('fg_user_hint') || '{}') || {}; } catch (e) {}
+              var role = hint.role || localStorage.getItem('fg_sidebar_theme') || 'user';
+              var dest = role === 'admin' ? 'pages/admin.html' : (role === 'coach' ? 'pages/coach.html' : 'pages/tracking.html');
+              var lbl = role === 'admin' ? 'Bảng quản trị Admin' : (role === 'coach' ? 'Coach Studio' : 'Nhật ký Tracking');
+              var esc = function (s) { return String(s || '').replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+              var heroCta = document.getElementById('hero-cta-group');
+              if (heroCta) {
+                heroCta.innerHTML =
+                  '<a href="' + dest + '" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] transition hover:-translate-y-0.5">' +
+                    '<i class="fas fa-gauge-high"></i> Mở ' + lbl +
+                  '</a>' +
+                  '<a href="#live-food-demo" class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur-sm transition">' +
+                    '<i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử nhanh' +
+                  '</a>';
+              }
+              var navAuth = document.getElementById('nav-auth');
+              if (navAuth) {
+                var safeName = esc(hint.name || 'Tài khoản');
+                navAuth.innerHTML =
+                  '<div class="flex items-center gap-2.5">' +
+                    (hint.name ? '<a href="pages/account.html" class="nav-auth-name text-sm font-semibold text-white hover:text-emerald-300 max-w-[240px] xl:max-w-[320px] truncate whitespace-nowrap">' + safeName + '</a>' : '') +
+                    '<a href="' + dest + '" class="nav-cta-pill btn-primary text-sm min-h-[40px] px-4 whitespace-nowrap transition-all"><i class="fas fa-gauge-high"></i> Mở ' + lbl + '</a>' +
+                  '</div>';
+              }
+            } catch (e) {}
+          })();
+        </script>
 
-            <!-- Compact 1-Line Footer -->
-            <div class="pt-3 border-t border-white/15 flex items-center justify-between gap-3 text-xs">
-              <span class="text-emerald-100/80 truncate">Tự động cập nhật theo mục tiêu cá nhân</span>
-              <a href="pages/tracking.html" data-lock-feature="Nhật ký Tracking"
-                class="font-extrabold text-amber-300 hover:text-amber-200 whitespace-nowrap shrink-0">
-                Mở Tracking <i class="fas fa-arrow-right ml-1"></i>
-              </a>
-            </div>
+        <!-- 3 Compact Highlights -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 max-w-sm lg:max-w-md pt-4 sm:pt-5 border-t border-white/15">
+          <div class="min-w-0">
+            <div class="text-lg sm:text-2xl font-extrabold text-white">34+</div>
+            <div class="text-slate-300/90 text-xs mt-0.5">Món Việt</div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-lg sm:text-2xl font-extrabold text-amber-300">18</div>
+            <div class="text-slate-300/90 text-xs mt-0.5">Bài tập 2D</div>
+          </div>
+          <div class="min-w-0">
+            <div class="text-lg sm:text-2xl font-extrabold text-emerald-400">AI 24/7</div>
+            <div class="text-slate-300/90 text-xs mt-0.5">Trợ lý riêng</div>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Multi-Layer Continuous Rippling Hero Waves -->
-    <div class="fg-wave-divider" aria-hidden="true">
-      <svg class="fg-wave-track fg-wave-speed-slow" viewBox="0 0 2880 120" preserveAspectRatio="none">
-        <path fill="rgba(167, 243, 208, 0.24)"
-          d="M0,54 C240,106 480,106 720,54 C960,2 1200,2 1440,54 C1680,106 1920,106 2160,54 C2400,2 2640,2 2880,54 L2880,120 L0,120 Z"></path>
+    <!-- Animated Multi-Layer White Wave Divider -->
+    <div class="absolute bottom-0 left-0 w-full h-10 md:h-16 overflow-hidden leading-none pointer-events-none select-none z-[5]" aria-hidden="true">
+      <svg class="fg-wave-track fg-wave-slow absolute inset-y-0 left-0 h-full block" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="rgba(255,255,255,0.25)" d="M0,32 C130,32 230,86 360,86 C490,86 590,24 720,24 C850,24 950,80 1080,80 C1210,80 1310,32 1440,32 C1570,32 1670,86 1800,86 C1930,86 2030,24 2160,24 C2290,24 2390,80 2520,80 C2650,80 2750,32 2880,32 L2880,120 L0,120 Z"></path>
       </svg>
-      <svg class="fg-wave-track fg-wave-speed-mid" viewBox="0 0 2880 120" preserveAspectRatio="none">
-        <path fill="rgba(255, 255, 255, 0.28)"
-          d="M0,62 C120,18 240,18 360,62 C480,106 600,106 720,62 C840,18 960,18 1080,62 C1200,106 1320,106 1440,62 C1560,18 1680,18 1800,62 C1920,106 2040,106 2160,62 C2280,18 2400,18 2520,62 C2640,106 2760,106 2880,62 L2880,120 L0,120 Z"></path>
+      <svg class="fg-wave-track fg-wave-mid absolute inset-y-0 left-0 h-full block" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="rgba(255,255,255,0.45)" d="M0,88 C130,88 230,36 360,36 C490,36 590,94 720,94 C850,94 950,52 1080,52 C1210,52 1310,88 1440,88 C1570,88 1670,36 1800,36 C1930,36 2030,94 2160,94 C2290,94 2390,52 2520,52 C2650,52 2750,88 2880,88 L2880,120 L0,120 Z"></path>
       </svg>
-      <svg class="fg-wave-track fg-wave-speed-fast" viewBox="0 0 2880 120" preserveAspectRatio="none">
-        <path fill="rgba(255, 255, 255, 0.45)"
-          d="M0,70 C80,36 160,36 240,70 C320,104 400,104 480,70 C560,36 640,36 720,70 C800,104 880,104 960,70 C1040,36 1120,36 1200,70 C1280,104 1360,104 1440,70 C1520,36 1600,36 1680,70 C1760,104 1840,104 1920,70 C2000,36 2080,36 2160,70 C2240,104 2320,104 2400,70 C2480,36 2560,36 2640,70 C2720,104 2800,104 2880,70 L2880,120 L0,120 Z"></path>
-      </svg>
-      <svg class="fg-wave-track fg-wave-speed-front" viewBox="0 0 2880 120" preserveAspectRatio="none">
-        <path fill="#ffffff"
-          d="M0,78 C120,44 240,44 360,78 C480,112 600,112 720,78 C840,44 960,44 1080,78 C1200,112 1320,112 1440,78 C1560,44 1680,44 1800,78 C1920,112 2040,112 2160,78 C2280,44 2400,44 2520,78 C2640,112 2760,112 2880,78 L2880,120 L0,120 Z"></path>
+      <svg class="fg-wave-track fg-wave-fast absolute inset-y-0 left-0 h-full block" viewBox="0 0 2880 120" preserveAspectRatio="none">
+        <path fill="#ffffff" d="M0,72 C130,72 230,104 360,104 C490,104 590,54 720,54 C850,54 950,96 1080,96 C1210,96 1310,72 1440,72 C1570,72 1670,104 1800,104 C1930,104 2030,54 2160,54 C2290,54 2390,96 2520,96 C2650,96 2750,72 2880,72 L2880,120 L0,120 Z"></path>
       </svg>
     </div>
   </section>
@@ -888,10 +870,11 @@
     };
 
     function setHeroGoal(key) {
+      const arc = document.getElementById('hero-ring-arc');
+      if (!arc) return;
       const p = HERO_PRESETS[key] || HERO_PRESETS.cut;
       const pct = Math.min(1, p.kcal / p.target);
       const circ = 314.16;
-      const arc = document.getElementById('hero-ring-arc');
       arc.style.strokeDashoffset = (circ * (1 - pct)).toFixed(1);
       arc.setAttribute('stroke', p.ringColor);
 
@@ -1194,11 +1177,11 @@
 
         document.getElementById('hero-cta-group').innerHTML = `
           <a href="${dest}"
-            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
-            <i class="fas fa-gauge-high text-emerald-600"></i> Mở ${lbl}
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] transition hover:-translate-y-0.5">
+            <i class="fas fa-gauge-high"></i> Mở ${lbl}
           </a>
           <a href="#live-food-demo"
-            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
+            class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur-sm transition">
             <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử nhanh
           </a>`;
 
@@ -1232,11 +1215,11 @@
         if (heroCta) {
           heroCta.innerHTML = `
             <a href="pages/register.html"
-              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-xl transition hover:-translate-y-0.5">
-              <i class="fas fa-rocket text-emerald-600"></i> Bắt đầu miễn phí
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-sm sm:text-base px-6 rounded-2xl shadow-[0_12px_28px_-6px_rgba(16,185,129,0.55)] transition hover:-translate-y-0.5">
+              <i class="fas fa-rocket"></i> Bắt đầu miễn phí
             </a>
             <a href="#live-food-demo"
-              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur transition">
+              class="w-full sm:w-auto min-h-[48px] inline-flex items-center justify-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-bold text-sm sm:text-base px-5 rounded-2xl backdrop-blur-sm transition">
               <i class="fas fa-wand-magic-sparkles text-amber-300"></i> Dùng thử ngay
             </a>`;
         }

@@ -159,24 +159,26 @@
       <div class="grid lg:grid-cols-12 gap-6">
         <!-- Muscle Recovery (Lyfta #15/#29) -->
         <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center justify-between mb-3">
             <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
               <i class="fas fa-heart-pulse text-emerald-500"></i> Phục hồi cơ bắp
             </h2>
             <span class="text-[11px] font-semibold text-slate-400">Chu kỳ 48 giờ</span>
           </div>
+          <div id="muscle-recovery-map" class="mb-4"></div>
           <div id="muscle-recovery-list" class="space-y-2.5"></div>
         </div>
 
         <!-- Personal Records 1RM (Lyfta #1/#23) -->
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
-          <div class="flex items-center justify-between mb-4">
-            <h2 class="font-extrabold text-slate-900 flex items-center gap-2">
-              <i class="fas fa-medal text-amber-500"></i> Kỷ lục cá nhân (Ước tính 1RM)
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="font-extrabold text-slate-900 flex items-center gap-2 min-w-0">
+              <i class="fas fa-medal text-amber-500 shrink-0"></i>
+              <span class="truncate">Kỷ lục cá nhân (Ước tính 1RM)</span>
             </h2>
-            <a href="workouts.html" class="text-xs font-bold text-emerald-600 hover:underline">+ Tập thêm bài</a>
+            <a href="workouts.html" class="text-xs font-bold text-emerald-600 hover:underline whitespace-nowrap shrink-0">+ Tập thêm bài</a>
           </div>
-          <div id="pr-list" class="space-y-2.5"></div>
+          <div id="pr-list" class="divide-y divide-slate-100"></div>
         </div>
       </div>
 
@@ -780,6 +782,7 @@
   <canvas id="acc-img-canvas" class="hidden"></canvas>
 
   <script src="../js/api.js?v=20261225f"></script>
+  <script src="../js/data.js?v=20261228b"></script>
   <script src="../js/muscle-map.js?v=20261225f"></script>
   <script src="../js/body-measurements-svg.js?v=20261225f"></script>
   <script src="../js/auth.js?v=20261225f"></script>
@@ -994,40 +997,165 @@
 
     function renderMuscleRecovery() {
       const list = accData.muscleRecovery || [];
+      const mapBox = document.getElementById('muscle-recovery-map');
+
+      if (mapBox && typeof FlexMuscleMap !== 'undefined' && typeof FlexMuscleMap.render === 'function') {
+        const recByGid = {};
+        list.forEach(m => {
+          const gid = FlexMuscleMap.resolveGroupId ? FlexMuscleMap.resolveGroupId(m.name || m.id) : 0;
+          if (gid >= 1 && gid <= 11) recByGid[gid] = m;
+        });
+
+        const tmp = document.createElement('div');
+        tmp.innerHTML = FlexMuscleMap.render([], [], { compact: true });
+        const svg = tmp.querySelector('svg');
+        if (svg) {
+          const uid = 'fgr' + Math.random().toString(36).slice(2, 7);
+          const svgNS = 'http://www.w3.org/2000/svg';
+          const defs = svg.querySelector('defs') || svg.insertBefore(document.createElementNS(svgNS, 'defs'), svg.firstChild);
+          const addGrad = (id, c1, c2, c3) => {
+            const g = document.createElementNS(svgNS, 'linearGradient');
+            g.setAttribute('id', id);
+            g.setAttribute('x1', '0%'); g.setAttribute('y1', '0%');
+            g.setAttribute('x2', '0%'); g.setAttribute('y2', '100%');
+            [['0%', c1], ['55%', c2], ['100%', c3]].forEach(([off, col]) => {
+              const st = document.createElementNS(svgNS, 'stop');
+              st.setAttribute('offset', off);
+              st.setAttribute('stop-color', col);
+              g.appendChild(st);
+            });
+            defs.appendChild(g);
+          };
+          addGrad(`${uid}-hi`, '#34d399', '#10b981', '#059669');
+          addGrad(`${uid}-mid`, '#fcd34d', '#f59e0b', '#d97706');
+          addGrad(`${uid}-low`, '#fb923c', '#ef4444', '#dc2626');
+
+          const labelToGid = {};
+          Object.entries(FlexMuscleMap.MUSCLE_LABELS || {}).forEach(([k, v]) => {
+            labelToGid[String(v).trim()] = Number(k);
+          });
+
+          svg.querySelectorAll('path').forEach(p => {
+            const tEl = p.querySelector('title');
+            if (!tEl) return;
+            const gid = labelToGid[tEl.textContent.trim()];
+            if (!gid || gid > 10) return;
+            const rec = recByGid[gid];
+            const rawPct = rec && Number.isFinite(Number(rec.recoveryPct)) ? Number(rec.recoveryPct) : 100;
+            const pct = Math.max(0, Math.min(100, rawPct));
+            const gradId = pct >= 80 ? `${uid}-hi` : (pct >= 40 ? `${uid}-mid` : `${uid}-low`);
+            p.setAttribute('fill', `url(#${gradId})`);
+            p.setAttribute('stroke', '#ffffff');
+            p.setAttribute('stroke-width', '1.3');
+            tEl.textContent = `${rec?.name || FlexMuscleMap.MUSCLE_LABELS[gid]}: ${pct}%${rec?.status ? ' · ' + rec.status : ''}`;
+          });
+
+          svg.setAttribute('class', 'w-full max-w-[196px] sm:max-w-[216px] h-auto mx-auto block select-none');
+          mapBox.innerHTML = `
+            <div class="rounded-xl bg-slate-50/80 px-3 pt-2.5 pb-2">
+              <div id="rec-svg-slot"></div>
+              <div class="grid grid-cols-2 text-center mt-1 text-[10px] font-bold text-slate-500 max-w-[196px] sm:max-w-[216px] mx-auto">
+                <span>Mặt trước</span>
+                <span>Mặt sau</span>
+              </div>
+              <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 mt-2 pt-1.5 border-t border-slate-200/60 text-[10px] font-semibold text-slate-600">
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>&ge;80% Khỏe</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>40–79% Đang hồi</span>
+                <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>&lt;40% Cần nghỉ</span>
+              </div>
+            </div>`;
+          mapBox.querySelector('#rec-svg-slot')?.replaceWith(svg);
+        }
+      }
+
       document.getElementById('muscle-recovery-list').innerHTML = list.map(m => {
-        const col = m.recoveryPct >= 90 ? 'bg-emerald-500' : m.recoveryPct >= 60 ? 'bg-amber-400' : 'bg-rose-500';
-        const txtCol = m.recoveryPct >= 90 ? 'text-emerald-700' : m.recoveryPct >= 60 ? 'text-amber-700' : 'text-rose-700';
+        const rawPct = Number.isFinite(Number(m.recoveryPct)) ? Number(m.recoveryPct) : 100;
+        const pct = Math.max(0, Math.min(100, rawPct));
+        const col = pct >= 80 ? 'bg-emerald-500' : pct >= 40 ? 'bg-amber-400' : 'bg-rose-500';
+        const txtCol = pct >= 80 ? 'text-emerald-700' : pct >= 40 ? 'text-amber-700' : 'text-rose-700';
         return `
           <div>
-            <div class="flex justify-between text-xs mb-1">
-              <span class="font-bold text-slate-800">${esc(m.name)}</span>
-              <span class="font-bold ${txtCol}">${m.recoveryPct}% · ${esc(m.status)}</span>
+            <div class="flex justify-between items-baseline gap-2 text-xs mb-1">
+              <span class="font-bold text-slate-800 truncate">${esc(m.name)}</span>
+              <span class="font-bold ${txtCol} shrink-0">${pct}% · ${esc(m.status)}</span>
             </div>
             <div class="h-2 rounded-full bg-slate-100 overflow-hidden">
-              <div class="h-full ${col} rounded-full transition-all" style="width:${m.recoveryPct}%"></div>
+              <div class="h-full ${col} rounded-full transition-all" style="width:${pct}%"></div>
             </div>
           </div>`;
       }).join('');
+    }
+
+    function normWorkoutKey(str) {
+      return String(str || '')
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/gi, 'd')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    }
+
+    function resolvePrThumbUrl(pr) {
+      if (!pr) return '';
+      let rawPath = '';
+      const catalog = (typeof FlexData !== 'undefined' && Array.isArray(FlexData.WORKOUTS)) ? FlexData.WORKOUTS : [];
+      if (catalog.length) {
+        const target = normWorkoutKey(pr.name);
+        const targetCode = String(pr.code || pr.workoutCode || pr.id || '').toLowerCase().trim();
+        let hit = catalog.find(w =>
+          (targetCode && String(w.id || '').toLowerCase() === targetCode) ||
+          (target && normWorkoutKey(w.name) === target)
+        );
+        if (!hit && target) {
+          hit = catalog.find(w => {
+            const parts = String(w.name || '')
+              .split(/[()–—]/)
+              .map(normWorkoutKey)
+              .filter(s => s.length >= 4 && s !== 'yoga');
+            return parts.some(seg => seg === target || target.includes(seg) || (target.length >= 5 && seg.includes(target)));
+          });
+        }
+        if (hit && hit.thumbnail) rawPath = hit.thumbnail;
+      }
+      if (!rawPath && pr.thumbnail) rawPath = String(pr.thumbnail).trim();
+      return rawPath ? FlexUI.resolveAssetUrl(rawPath) : '';
+    }
+
+    function shortMuscleBadgeText(muscleGroup) {
+      const clean = String(muscleGroup || '').replace(/\s*\([^)]*\)\s*/g, '').trim();
+      return clean || 'Nhóm cơ';
     }
 
     function renderPRs() {
       const list = accData.personalRecords || [];
       const box = document.getElementById('pr-list');
       if (!list.length) {
-        box.innerHTML = '<div class="text-center py-8 text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Chưa có bản ghi buổi tập nào. Hãy ghi buổi tập ở Thư viện Bài tập để hệ thống tự tính Kỷ lục 1RM!</div>';
+        box.innerHTML = '<div class="text-center py-8 text-xs text-slate-400">Chưa có bản ghi buổi tập nào. Hãy ghi buổi tập ở Thư viện Bài tập để hệ thống tự tính Kỷ lục 1RM!</div>';
         return;
       }
-      box.innerHTML = list.map(pr => `
-        <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <div class="min-w-0">
-            <div class="font-bold text-sm text-slate-900 truncate">${esc(pr.name)}</div>
-            <div class="text-[11px] text-slate-500">${esc(pr.muscleGroup)} · Tập ${pr.timesLogged} lần · Gần nhất ${esc(FlexUI.formatDateVN(pr.lastDate))}</div>
-          </div>
-          <div class="text-right shrink-0">
-            <div class="text-sm font-extrabold text-emerald-700">${Number(pr.maxWeightKg) > 0 ? `${pr.est1RM} kg (1RM)` : `${pr.maxReps} reps`}</div>
-            <div class="text-[11px] text-slate-400">${Number(pr.maxWeightKg) > 0 ? `Tạ max: ${pr.maxWeightKg} kg` : 'Bodyweight'}</div>
-          </div>
-        </div>`).join('');
+      box.innerHTML = list.map(pr => {
+        const thumbUrl = resolvePrThumbUrl(pr);
+        const shortMuscle = shortMuscleBadgeText(pr.muscleGroup);
+        const hasWeight = Number(pr.maxWeightKg) > 0;
+        const badgeHtml = `<span class="${thumbUrl ? 'hidden ' : ''}w-11 h-11 rounded-lg bg-emerald-50 text-emerald-700 px-1 text-[10px] font-bold leading-tight inline-flex items-center justify-center text-center shrink-0" title="${esc(pr.muscleGroup || shortMuscle)}">${esc(shortMuscle)}</span>`;
+        const mediaHtml = thumbUrl
+          ? `<img src="${esc(thumbUrl)}" alt="${esc(pr.name)}" loading="lazy" class="w-11 h-11 rounded-lg object-cover shrink-0 bg-slate-100" onerror="if(this.nextElementSibling)this.nextElementSibling.classList.remove('hidden');this.remove();">${badgeHtml}`
+          : badgeHtml;
+        return `
+          <div class="flex items-center justify-between gap-2.5 sm:gap-3 py-2.5 first:pt-0 last:pb-0">
+            <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+              ${mediaHtml}
+              <div class="min-w-0 flex-1">
+                <div class="font-bold text-xs sm:text-sm text-slate-900 truncate">${esc(pr.name)}</div>
+                <div class="text-[11px] text-slate-500 truncate">${esc(shortMuscle)} · Tập ${pr.timesLogged} lần · ${esc(FlexUI.formatDateVN(pr.lastDate))}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xs sm:text-sm font-extrabold text-emerald-700 whitespace-nowrap">${hasWeight ? `${pr.est1RM} kg (1RM)` : `${pr.maxReps} reps`}</div>
+              <div class="text-[11px] text-slate-400 whitespace-nowrap">${hasWeight ? `Tạ max: ${pr.maxWeightKg} kg` : 'Bodyweight'}</div>
+            </div>
+          </div>`;
+      }).join('');
     }
 
     function renderAchievements() {
