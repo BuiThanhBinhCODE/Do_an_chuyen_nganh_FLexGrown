@@ -1722,6 +1722,132 @@
       }
     }
 
+    let _anatMeasureCache = null;
+    function getAnatomicalBaseRegions() {
+      if (_anatMeasureCache) return _anatMeasureCache;
+      if (typeof FlexMuscleMap === 'undefined' || typeof FlexMuscleMap.render !== 'function') return null;
+      const labelToGid = {};
+      Object.entries(FlexMuscleMap.MUSCLE_LABELS || {}).forEach(([k, v]) => {
+        labelToGid[String(v).trim()] = Number(k);
+      });
+      const tmp = document.createElement('div');
+      tmp.innerHTML = FlexMuscleMap.render([], [], { compact: true });
+      const svg = tmp.querySelector('svg');
+      if (!svg) return null;
+
+      const front = [];
+      const back = [];
+      let absLinesD = '';
+
+      svg.querySelectorAll('path').forEach(p => {
+        const d = p.getAttribute('d') || '';
+        if (!d) return;
+        const fillAttr = (p.getAttribute('fill') || '').trim().toLowerCase();
+        if (fillAttr === 'none') {
+          absLinesD = d;
+          return;
+        }
+        const m = d.match(/^M\s*([0-9.]+)/i);
+        const startX = m ? parseFloat(m[1]) : 0;
+        const tEl = p.querySelector('title');
+        const gid = tEl ? (labelToGid[tEl.textContent.trim()] || 0) : 0;
+        const origStroke = (p.getAttribute('stroke') || '').trim().toLowerCase();
+        const isDetail = origStroke === '#94a3b8';
+        const item = { d, gid, isDetail };
+        if (startX < 228) front.push(item);
+        else back.push(item);
+      });
+
+      _anatMeasureCache = { front, back, absLinesD };
+      return _anatMeasureCache;
+    }
+
+    const ANAT_MEASURE_ZONES = {
+      waist:    { side: 'front', gid: 6, viewBox: '53.5 88 124 116', line: { x1: 78,  y1: 144,   x2: 153, y2: 144   }, label: 'Minh họa vùng đo vòng eo' },
+      chest:    { side: 'front', gid: 1, viewBox: '51 48 128 112',   line: { x1: 70,  y1: 95,    x2: 160, y2: 95    }, label: 'Minh họa vùng đo vòng ngực' },
+      shoulder: { side: 'front', gid: 3, viewBox: '43 42 145 114',   line: { x1: 56,  y1: 86,    x2: 175, y2: 86    }, label: 'Minh họa vùng đo vòng vai' },
+      arm:      { side: 'front', gid: 4, viewBox: '108 66 94 88',    line: { x1: 150, y1: 119.6, x2: 182, y2: 108.6 }, label: 'Minh họa vùng đo bắp tay' },
+      hip:      { side: 'back',  gid: 9, viewBox: '278 128 124 114', line: { x1: 298, y1: 182,   x2: 382, y2: 182   }, label: 'Minh họa vùng đo vòng hông' },
+      thigh:    { side: 'front', gid: 7, viewBox: '53 154 124 124',  line: { x1: 113, y1: 210,   x2: 159, y2: 210   }, label: 'Minh họa vùng đo vòng đùi' },
+      height:   { side: 'front', gid: 0, viewBox: '12 2 236 368',    isHeight: true,                                   label: 'Minh họa đo chiều cao toàn thân' }
+    };
+
+    function renderAnatomicalMeasureZone(zone) {
+      const cfg = ANAT_MEASURE_ZONES[zone];
+      const base = cfg ? getAnatomicalBaseRegions() : null;
+      if (!cfg || !base) {
+        return typeof FlexBodyMeasureSVG !== 'undefined' ? FlexBodyMeasureSVG.renderZone(zone) : '';
+      }
+
+      const [, , vw, vh] = cfg.viewBox.split(/\s+/).map(Number);
+      const s = Math.round((Math.max(vw, vh) / 120) * 100) / 100;
+      const bodySw = Math.min(1.35, Math.max(0.85, Math.round(1.1 * s * 100) / 100));
+      const detailSw = Math.min(1.15, Math.max(0.75, Math.round(0.95 * s * 100) / 100));
+      const gradId = `fgAmHl_${zone}`;
+
+      const regions = cfg.side === 'back' ? base.back : base.front;
+      const pathsHtml = regions.map(r => {
+        if (cfg.gid > 0 && r.gid === cfg.gid) {
+          return `<path d="${r.d}" fill="url(#${gradId})" stroke="#fb7185" stroke-width="${bodySw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        if (r.isDetail) {
+          return `<path d="${r.d}" fill="#e6edf4" stroke="#94a3b8" stroke-opacity="0.65" stroke-width="${detailSw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        }
+        const fill = r.gid > 0 ? '#d5dfea' : '#dfe7f0';
+        return `<path d="${r.d}" fill="${fill}" stroke="#ffffff" stroke-width="${bodySw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }).join('');
+
+      const absHtml = (cfg.side === 'front' && base.absLinesD)
+        ? `<path d="${base.absLinesD}" fill="none" stroke="${cfg.gid === 6 ? 'rgba(190,24,93,0.34)' : 'rgba(100,116,139,0.35)'}" stroke-width="${detailSw}" stroke-linecap="round"/>`
+        : '';
+
+      let overlayHtml = '';
+      if (cfg.isHeight) {
+        const rx = 226, yTop = 11.6, yBot = 360.5;
+        const ticks = [46, 81, 116, 151, 186, 221, 256, 291, 326].map((ty, i) => {
+          const len = i % 2 === 0 ? 10 : 6;
+          return `<line x1="${rx - len}" y1="${ty}" x2="${rx}" y2="${ty}"/>`;
+        }).join('');
+        overlayHtml = `
+          <g fill="none" stroke-linecap="round">
+            <line x1="116" y1="${yTop}" x2="${rx}" y2="${yTop}" stroke="#059669" stroke-width="3.6" stroke-dasharray="9 6"/>
+            <line x1="154" y1="${yBot}" x2="${rx}" y2="${yBot}" stroke="#059669" stroke-width="3.6" stroke-dasharray="9 6"/>
+            <line x1="${rx}" y1="${yTop}" x2="${rx}" y2="${yBot}" stroke="#059669" stroke-width="4.4"/>
+            <line x1="${rx - 8}" y1="${yTop}" x2="${rx + 8}" y2="${yTop}" stroke="#059669" stroke-width="4.4"/>
+            <line x1="${rx - 8}" y1="${yBot}" x2="${rx + 8}" y2="${yBot}" stroke="#059669" stroke-width="4.4"/>
+            <g stroke="#10b981" stroke-width="3.2">${ticks}</g>
+          </g>`;
+      } else if (cfg.line) {
+        const { x1, y1, x2, y2 } = cfg.line;
+        const haloSw = (3.2 * s).toFixed(2);
+        const lineSw = (1.85 * s).toFixed(2);
+        const dashA = (4.2 * s).toFixed(2);
+        const dashB = (2.7 * s).toFixed(2);
+        const dotR = (2.3 * s).toFixed(2);
+        const dotSw = (0.95 * s).toFixed(2);
+        overlayHtml = `
+          <g pointer-events="none">
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-opacity="0.9" stroke-width="${haloSw}" stroke-linecap="round"/>
+            <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e11d48" stroke-width="${lineSw}" stroke-dasharray="${dashA} ${dashB}" stroke-linecap="round"/>
+            <circle cx="${x1}" cy="${y1}" r="${dotR}" fill="#e11d48" stroke="#ffffff" stroke-width="${dotSw}"/>
+            <circle cx="${x2}" cy="${y2}" r="${dotR}" fill="#e11d48" stroke="#ffffff" stroke-width="${dotSw}"/>
+          </g>`;
+      }
+
+      return `
+        <svg viewBox="${cfg.viewBox}" class="w-full h-full block select-none" role="img" aria-label="${esc(cfg.label)}">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fecdd3"/>
+              <stop offset="100%" stop-color="#fda4af"/>
+            </linearGradient>
+          </defs>
+          ${pathsHtml}
+          ${absHtml}
+          ${overlayHtml}
+        </svg>`;
+    }
+
     function renderInteractiveBodyMeasurements() {
       const list = accData?.measurements || [];
       const bio = accData?.bio;
@@ -1754,28 +1880,34 @@
       const grid = document.getElementById('interactive-measurements-grid');
       if (grid) {
         grid.innerHTML = items.map(it => {
-          const svg = typeof FlexBodyMeasureSVG !== 'undefined' ? FlexBodyMeasureSVG.renderZone(it.zone) : '';
+          const isAnatZone = Object.prototype.hasOwnProperty.call(ANAT_MEASURE_ZONES, it.zone);
+          const svg = isAnatZone
+            ? renderAnatomicalMeasureZone(it.zone)
+            : (typeof FlexBodyMeasureSVG !== 'undefined' ? FlexBodyMeasureSVG.renderZone(it.zone) : '');
+          const mediaBoxCls = isAnatZone
+            ? 'w-[88px] h-[92px] sm:w-24 sm:h-24 rounded-2xl bg-white border border-slate-200/80 p-1.5 flex items-center justify-center shrink-0 overflow-hidden'
+            : 'rounded-2xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-center shrink-0';
           const recHtml = it.recents.length
             ? it.recents.map(r => `<span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${esc(FlexUI.formatDateVN(r.date).slice(0, 5))}: <strong>${r[it.key]}</strong></span>`).join('')
             : '<span class="text-[11px] text-slate-400 italic">Chưa có lịch sử đo</span>';
           return `
-            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-4 flex flex-col justify-between gap-3 hover:border-red-200 transition">
-              <div class="flex items-center gap-3.5">
-                <div class="rounded-2xl bg-slate-50 border border-slate-100 p-2 flex items-center justify-center shrink-0">
+            <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-3.5 sm:p-4 flex flex-col justify-between gap-3 hover:border-red-200 transition min-w-0">
+              <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                <div class="${mediaBoxCls}">
                   ${svg}
                 </div>
                 <div class="min-w-0 flex-1 space-y-1.5">
-                  <div class="text-xs font-extrabold uppercase tracking-wide text-slate-500">${esc(it.title)}</div>
-                  <div class="text-2xl font-black ${it.zone === 'calories' ? 'text-amber-600' : 'text-slate-900'}">
+                  <div class="text-xs font-extrabold uppercase tracking-wide text-slate-500 truncate">${esc(it.title)}</div>
+                  <div class="text-xl sm:text-2xl font-black ${it.zone === 'calories' ? 'text-amber-600' : 'text-slate-900'} leading-tight">
                     ${it.latest ? `${FlexUI.formatNumber(it.latest.value)} <span class="text-xs font-bold text-slate-400">${it.unit}</span>` : `<span class="text-slate-300 text-lg">Chưa đo</span>`}
                   </div>
                   <div class="flex flex-wrap gap-1">${recHtml}</div>
                 </div>
               </div>
-              <form onsubmit="submitSingleBodyMetric(event, '${it.key}', ${it.isCalorieTarget ? 'true' : 'false'})" class="flex items-center gap-2 pt-2 border-t border-slate-100">
+              <form onsubmit="submitSingleBodyMetric(event, '${it.key}', ${it.isCalorieTarget ? 'true' : 'false'})" class="flex items-center gap-2 pt-2 border-t border-slate-100 min-w-0">
                 <input type="number" step="${it.isCalorieTarget ? '10' : '0.1'}" min="${it.isCalorieTarget ? '1000' : '1'}" max="${it.isCalorieTarget ? '6000' : '300'}"
-                  placeholder="Nhập ${esc(it.title.toLowerCase())} (${it.unit})" class="form-input text-xs py-2 flex-1" required>
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0 transition">
+                  placeholder="Nhập ${esc(it.title.toLowerCase())} (${it.unit})" class="form-input text-xs py-2 flex-1 min-w-0" required>
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-emerald-600 text-white text-xs font-extrabold shrink-0 transition whitespace-nowrap">
                   <i class="fas fa-plus mr-1"></i>Lưu
                 </button>
               </form>
