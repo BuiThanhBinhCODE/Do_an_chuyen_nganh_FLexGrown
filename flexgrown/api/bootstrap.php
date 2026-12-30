@@ -1418,3 +1418,114 @@ function fg_resolve_food_image(?string $rawUrl, string $foodName = ''): string {
     }
     return FG_DEFAULT_FOOD_IMAGE;
 }
+
+const FG_DEFAULT_EXERCISE_IMAGE = 'assets/images/exercises/bench-press.jpg';
+
+function fg_exercise_image_map(): array {
+    return [
+        'bt001' => 'assets/images/exercises/bench-press.jpg',
+        'bt002' => 'assets/images/exercises/squat.jpg',
+        'bt003' => 'assets/images/exercises/deadlift.jpg',
+        'bt004' => 'assets/images/exercises/overhead-press.jpg',
+        'bt005' => 'assets/images/exercises/pull-up.jpg',
+        'bt006' => 'assets/images/exercises/bicep-curl.jpg',
+        'bt007' => 'assets/images/exercises/tricep-dip.jpg',
+        'bt008' => 'assets/images/exercises/plank.jpg',
+        'bt009' => 'assets/images/exercises/lunge.jpg',
+        'bt010' => 'assets/images/exercises/burpee.jpg',
+        'bt011' => 'assets/images/exercises/calf-raise.jpg',
+        'bt012' => 'assets/images/exercises/hamstring-curl.jpg',
+        'bt013' => 'assets/images/exercises/yoga-sun-salutation.jpg',
+        'bt014' => 'assets/images/exercises/lat-pulldown.jpg',
+        'bt015' => 'assets/images/exercises/treadmill.jpg',
+        'bt016' => 'assets/images/exercises/high-knees.jpg',
+        'bt017' => 'assets/images/exercises/reverse-crunch.jpg',
+        'bt018' => 'assets/images/exercises/flutter-kicks.jpg',
+    ];
+}
+
+function fg_resolve_exercise_image(?string $rawUrl, string $exerciseName = '', ?string $code = null, string $muscleGroup = ''): string {
+    $cleanRaw = trim((string)($rawUrl ?? ''));
+    if ($cleanRaw !== '' && !preg_match('/^(https?:|data:|blob:)/i', $cleanRaw)) {
+        $noQuery = explode('?', $cleanRaw, 2)[0];
+        $baseOnly = strtolower(basename(str_replace('\\', '/', $noQuery)));
+        if (preg_match('/^[a-z0-9_-]+\.(jpe?g|png|webp)$/i', $baseOnly) && !str_contains($noQuery, '/')) {
+            $tryEx = 'assets/images/exercises/' . $baseOnly;
+            $absEx = FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $tryEx);
+            if (is_file($absEx)) return $tryEx;
+        }
+        $norm = fg_normalize_local_asset($noQuery);
+        if ($norm !== null) {
+            $abs = FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $norm);
+            if (is_file($abs)) return $norm;
+        }
+    }
+
+    $codeMap = fg_exercise_image_map();
+    $cleanCode = strtolower(trim((string)($code ?? '')));
+    if ($cleanCode !== '' && isset($codeMap[$cleanCode])) {
+        $cand = $codeMap[$cleanCode];
+        if (is_file(FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cand))) {
+            return $cand;
+        }
+    }
+
+    $lowerName = mb_strtolower(trim($exerciseName), 'UTF-8');
+    if ($lowerName !== '') {
+        $kwRules = [
+            [['reverse crunch', 'gập người ngược', 'chân giơ lên'], 'assets/images/exercises/reverse-crunch.jpg'],
+            [['flutter kick', 'flutter', 'đá rung'], 'assets/images/exercises/flutter-kicks.jpg'],
+            [['high knees', 'bước cao', 'nâng cao đùi', 'nâng cao đầu gối'], 'assets/images/exercises/high-knees.jpg'],
+            [['treadmill', 'chạy bộ'], 'assets/images/exercises/treadmill.jpg'],
+            [['lat pulldown', 'pulldown', 'kéo cáp'], 'assets/images/exercises/lat-pulldown.jpg'],
+            [['yoga', 'sun salutation', 'chào mặt trời', 'cat-cow', 'con mèo', 'cobra', 'downward', 'child', 'tree pose', 'bridge'], 'assets/images/exercises/yoga-sun-salutation.jpg'],
+            [['hamstring', 'leg curl', 'co chân sau'], 'assets/images/exercises/hamstring-curl.jpg'],
+            [['calf raise', 'bắp chân'], 'assets/images/exercises/calf-raise.jpg'],
+            [['burpee', 'nhảy sao'], 'assets/images/exercises/burpee.jpg'],
+            [['lunge', 'chùng chân'], 'assets/images/exercises/lunge.jpg'],
+            [['plank', 'chống đẩy giữ'], 'assets/images/exercises/plank.jpg'],
+            [['tricep', 'dip', 'song song', 'tay sau'], 'assets/images/exercises/tricep-dip.jpg'],
+            [['bicep', 'curl', 'cuốn tay', 'tay trước'], 'assets/images/exercises/bicep-curl.jpg'],
+            [['pull-up', 'pull up', 'pullup', 'kéo xà', 'hít xà'], 'assets/images/exercises/pull-up.jpg'],
+            [['overhead press', 'shoulder press', 'đẩy vai'], 'assets/images/exercises/overhead-press.jpg'],
+            [['deadlift', 'nâng tạ đòn'], 'assets/images/exercises/deadlift.jpg'],
+            [['squat', 'gánh tạ'], 'assets/images/exercises/squat.jpg'],
+            [['bench press', 'push-up', 'push up', 'hít đất', 'đẩy ngực'], 'assets/images/exercises/bench-press.jpg'],
+        ];
+        foreach ($kwRules as [$keywords, $cand]) {
+            foreach ($keywords as $kw) {
+                if (str_contains($lowerName, $kw)) {
+                    if (is_file(FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cand))) {
+                        return $cand;
+                    }
+                }
+            }
+        }
+    }
+
+    $lowerMuscle = mb_strtolower(trim($muscleGroup), 'UTF-8');
+    if ($lowerMuscle !== '') {
+        $muscleFallback = [
+            'ngực' => 'assets/images/exercises/bench-press.jpg',
+            'lưng' => 'assets/images/exercises/lat-pulldown.jpg',
+            'vai' => 'assets/images/exercises/overhead-press.jpg',
+            'tay trước' => 'assets/images/exercises/bicep-curl.jpg',
+            'tay sau' => 'assets/images/exercises/tricep-dip.jpg',
+            'bụng' => 'assets/images/exercises/plank.jpg',
+            'chân trước' => 'assets/images/exercises/squat.jpg',
+            'chân sau' => 'assets/images/exercises/hamstring-curl.jpg',
+            'mông' => 'assets/images/exercises/lunge.jpg',
+            'bắp chân' => 'assets/images/exercises/calf-raise.jpg',
+            'toàn thân' => 'assets/images/exercises/burpee.jpg',
+        ];
+        foreach ($muscleFallback as $mk => $cand) {
+            if (str_contains($lowerMuscle, $mk)) {
+                if (is_file(FG_ROOT . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $cand))) {
+                    return $cand;
+                }
+            }
+        }
+    }
+
+    return FG_DEFAULT_EXERCISE_IMAGE;
+}

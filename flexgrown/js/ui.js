@@ -302,8 +302,12 @@ const FlexUI = (() => {
       clean = assetsMatch[1].replace(/^assets\//i, 'assets/');
     } else {
       clean = clean.replace(/^(\.\.\/|\.\/|\/)+/, '');
-      if (/^[a-z0-9_-]+\.(png|jpe?g|webp)$/i.test(clean) && /foods\//i.test(String(fallback || ''))) {
-        clean = `assets/images/foods/${clean}`;
+      if (/^[a-z0-9_-]+\.(png|jpe?g|webp)$/i.test(clean)) {
+        if (/foods\//i.test(String(fallback || ''))) {
+          clean = `assets/images/foods/${clean}`;
+        } else if (/exercises\//i.test(String(fallback || ''))) {
+          clean = `assets/images/exercises/${clean}`;
+        }
       }
     }
     if (/^assets\/images\/(foods|exercises|coaches)\//i.test(clean)) {
@@ -322,6 +326,15 @@ const FlexUI = (() => {
       imgEl.dataset.fgTriedDefault = '1';
       const defSrc = resolveAssetUrl('assets/images/foods/default_food.png');
       if (defSrc && !String(imgEl.getAttribute('src') || '').endsWith('default_food.png')) {
+        imgEl.src = defSrc;
+        return;
+      }
+    }
+    if (iconClass === 'fa-dumbbell' && imgEl.dataset.fgTriedDefault !== '1') {
+      imgEl.dataset.fgTriedDefault = '1';
+      const defSrc = resolveAssetUrl('assets/images/exercises/bench-press.jpg');
+      if (defSrc && !String(imgEl.getAttribute('src') || '').includes('bench-press.jpg')) {
+        imgEl.style.display = '';
         imgEl.src = defSrc;
         return;
       }
@@ -1023,8 +1036,9 @@ const FlexUI = (() => {
       const on = b.getAttribute('data-cp-cat') === filterCat;
       b.className = on
         ? 'fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-xs whitespace-nowrap'
-        : 'fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-indigo-50 whitespace-nowrap';
+        : 'fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100/75 text-slate-600 hover:bg-indigo-50 whitespace-nowrap';
     });
+    syncTabGlider('fg-cp-cat-track');
 
     if (!list.length) {
       box.innerHTML = '<div class="col-span-full py-10 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-dashed border-slate-200">Coach chưa đăng tải ảnh ở danh mục này.</div>';
@@ -1152,12 +1166,12 @@ const FlexUI = (() => {
                 <h4 class="font-extrabold text-sm sm:text-base text-slate-900"><i class="fas fa-photo-film text-indigo-600 mr-1.5"></i>Minh chứng &amp; Hồ sơ năng lực trực quan</h4>
                 <span class="text-[11px] text-slate-400">Bấm vào ảnh để phóng to rõ nét</span>
               </div>
-              <div class="flex gap-1.5 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1">
+              <div id="fg-cp-cat-track" data-fg-glider class="flex gap-1.5 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1">
                 <button type="button" data-cp-cat="all" onclick="FlexUI._filterCoachProfileMedia('all')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-indigo-600 text-white whitespace-nowrap">Tất cả (${st.totalPhotos || 0})</button>
-                <button type="button" data-cp-cat="physique_recent" onclick="FlexUI._filterCoachProfileMedia('physique_recent')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">💪 Physique 1 tuần (${cc.physique_recent || 0})</button>
-                <button type="button" data-cp-cat="certificate" onclick="FlexUI._filterCoachProfileMedia('certificate')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🏅 Chứng chỉ &amp; Bằng cấp (${cc.certificate || 0})</button>
-                <button type="button" data-cp-cat="training_journey" onclick="FlexUI._filterCoachProfileMedia('training_journey')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🔥 Hành trình tập (${cc.training_journey || 0})</button>
-                <button type="button" data-cp-cat="coaching_1on1" onclick="FlexUI._filterCoachProfileMedia('coaching_1on1')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 whitespace-nowrap">🤝 Kèm 1-1 học viên (${cc.coaching_1on1 || 0})</button>
+                <button type="button" data-cp-cat="physique_recent" onclick="FlexUI._filterCoachProfileMedia('physique_recent')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100/75 text-slate-600 whitespace-nowrap">💪 Physique 1 tuần (${cc.physique_recent || 0})</button>
+                <button type="button" data-cp-cat="certificate" onclick="FlexUI._filterCoachProfileMedia('certificate')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100/75 text-slate-600 whitespace-nowrap">🏅 Chứng chỉ &amp; Bằng cấp (${cc.certificate || 0})</button>
+                <button type="button" data-cp-cat="training_journey" onclick="FlexUI._filterCoachProfileMedia('training_journey')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100/75 text-slate-600 whitespace-nowrap">🔥 Hành trình tập (${cc.training_journey || 0})</button>
+                <button type="button" data-cp-cat="coaching_1on1" onclick="FlexUI._filterCoachProfileMedia('coaching_1on1')" class="fg-cp-cat-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100/75 text-slate-600 whitespace-nowrap">🤝 Kèm 1-1 học viên (${cc.coaching_1on1 || 0})</button>
               </div>
             </div>
 
@@ -1168,6 +1182,7 @@ const FlexUI = (() => {
 
     _renderCoachProfileMediaCards('all');
     initScrollFade(wrap);
+    initTabGliders(wrap);
   }
 
   async function openCoachDirectoryModal() {
@@ -1664,6 +1679,7 @@ const FlexUI = (() => {
       || el.classList.contains('fg-tab-active')
       || el.classList.contains('bg-emerald-600')
       || el.classList.contains('bg-indigo-600')
+      || el.classList.contains('bg-slate-900')
       || el.classList.contains('border-emerald-500')
       || el.classList.contains('border-purple-500')
       || el.classList.contains('border-indigo-500')
@@ -1672,7 +1688,7 @@ const FlexUI = (() => {
     return { items, active };
   }
 
-  function syncTabGlider(trackOrId) {
+  function syncTabGlider(trackOrId, { instant = false } = {}) {
     const track = typeof trackOrId === 'string' ? document.getElementById(trackOrId) : trackOrId;
     if (!track || !track.isConnected) return;
     let pill = track.querySelector(':scope > .fg-tab-glider-pill');
@@ -1680,9 +1696,10 @@ const FlexUI = (() => {
       pill = document.createElement('span');
       pill.className = 'fg-tab-glider-pill';
       pill.setAttribute('aria-hidden', 'true');
-      track.prepend(pill);
+      track.appendChild(pill);
     }
 
+    const wasReady = track.classList.contains('is-glider-ready');
     const { items, active } = _findActiveTabInTrack(track);
     items.forEach(el => el.classList.remove('fg-glider-active-item'));
     if (!active || active.offsetWidth === 0) {
@@ -1698,6 +1715,13 @@ const FlexUI = (() => {
     const bc = cs.borderTopColor;
     const bs = cs.boxShadow;
 
+    const snapNow = instant || !wasReady;
+    if (snapNow) {
+      pill.style.transition = 'none';
+    } else {
+      track._fgGlideUntil = Date.now() + 340;
+    }
+
     pill.style.width = `${active.offsetWidth}px`;
     pill.style.height = `${active.offsetHeight}px`;
     pill.style.transform = `translate3d(${active.offsetLeft}px, ${active.offsetTop}px, 0)`;
@@ -1708,11 +1732,20 @@ const FlexUI = (() => {
 
     active.classList.add('fg-glider-active-item');
     track.classList.add('fg-glider-track', 'is-glider-ready');
+
+    if (snapNow) {
+      void pill.offsetWidth;
+      pill.style.transition = '';
+    }
   }
 
   function initTabGliders(root = document) {
     const scope = root && typeof root.querySelectorAll === 'function' ? root : document;
-    scope.querySelectorAll('[data-fg-glider]').forEach(track => {
+    const tracks = scope.matches && scope.matches('[data-fg-glider]')
+      ? [scope, ...scope.querySelectorAll('[data-fg-glider]')]
+      : [...scope.querySelectorAll('[data-fg-glider]')];
+
+    tracks.forEach(track => {
       track.classList.add('fg-glider-track');
       if (track.dataset.fgGliderBound !== '1') {
         track.dataset.fgGliderBound = '1';
@@ -1722,12 +1755,34 @@ const FlexUI = (() => {
           }
         });
         if (typeof ResizeObserver !== 'undefined') {
-          const ro = new ResizeObserver(() => requestAnimationFrame(() => syncTabGlider(track)));
+          const ro = new ResizeObserver(() => {
+            const animating = Date.now() < (track._fgGlideUntil || 0);
+            requestAnimationFrame(() => syncTabGlider(track, { instant: !animating }));
+          });
           ro.observe(track);
         }
       }
       requestAnimationFrame(() => syncTabGlider(track));
     });
+
+    if (!window._fgGliderResizeBound) {
+      window._fgGliderResizeBound = true;
+      let resizeRaf = null;
+      const syncAllOnResize = () => {
+        if (resizeRaf) cancelAnimationFrame(resizeRaf);
+        resizeRaf = requestAnimationFrame(() => {
+          resizeRaf = null;
+          document.querySelectorAll('[data-fg-glider]').forEach(tr => {
+            tr._fgGlideUntil = 0;
+            syncTabGlider(tr, { instant: true });
+          });
+        });
+      };
+      window.addEventListener('resize', syncAllOnResize, { passive: true });
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncAllOnResize).catch(() => {});
+      }
+    }
   }
 
   function initSearchExpand(root = document) {

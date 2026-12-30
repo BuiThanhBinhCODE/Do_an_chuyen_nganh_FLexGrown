@@ -247,7 +247,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 6.0, difficulty: 'Trung bình',
       equipment: 'Ghế tạ, Thanh đòn, Đĩa tạ',
-      thumbnail: '../assets/images/exercises/bench-press.jpg',
+      thumbnail: 'assets/images/exercises/bench-press.jpg',
       description: 'Bài tập cơ bản phát triển cơ ngực, cơ vai trước và cơ tam đầu.',
       instructions: [
         'Nằm ngửa trên ghế tạ, chân đặt vững trên sàn.',
@@ -270,7 +270,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 6.5, difficulty: 'Khó',
       equipment: 'Rack Squat, Thanh đòn, Đĩa tạ',
-      thumbnail: '../assets/images/exercises/squat.jpg',
+      thumbnail: 'assets/images/exercises/squat.jpg',
       description: 'Bài tập compound chính cho chân, phát triển quads, glutes và core.',
       instructions: [
         'Đặt thanh đòn lên trapezius (cơ vai-gáy), nắm thanh đòn rộng hơn vai.',
@@ -293,7 +293,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35'],
       mets: 6.0, difficulty: 'Khó',
       equipment: 'Thanh đòn, Đĩa tạ',
-      thumbnail: '../assets/images/exercises/deadlift.jpg',
+      thumbnail: 'assets/images/exercises/deadlift.jpg',
       description: 'Bài tập toàn thân phát triển lưng dưới, mông, gân kheo và grip.',
       instructions: [
         'Đứng trước thanh đòn, chân rộng bằng hông, mu bàn chân sát thanh.',
@@ -316,7 +316,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 5.0, difficulty: 'Trung bình',
       equipment: 'Thanh đòn hoặc Tạ đôi',
-      thumbnail: '../assets/images/exercises/overhead-press.jpg',
+      thumbnail: 'assets/images/exercises/overhead-press.jpg',
       description: 'Phát triển cơ vai (deltoid) và tay sau. Tăng sức mạnh ép trên đầu.',
       instructions: [
         'Đứng thẳng, nắm thanh đòn ngang vai.',
@@ -339,7 +339,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35'],
       mets: 8.0, difficulty: 'Khó',
       equipment: 'Xà đơn',
-      thumbnail: '../assets/images/exercises/pull-up.jpg',
+      thumbnail: 'assets/images/exercises/pull-up.jpg',
       description: 'Bài tập bodyweight tuyệt vời phát triển cơ lưng rộng (lats) và biceps.',
       instructions: [
         'Nắm xà rộng hơn vai, lòng bàn tay úp ra ngoài.',
@@ -362,7 +362,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.5, difficulty: 'Dễ',
       equipment: 'Tạ đôi hoặc Thanh EZ',
-      thumbnail: '../assets/images/exercises/bicep-curl.jpg',
+      thumbnail: 'assets/images/exercises/bicep-curl.jpg',
       description: 'Bài tập cô lập cho cơ bắp tay trước, dễ thực hiện phù hợp mọi cấp độ.',
       instructions: [
         'Đứng thẳng, hai tay cầm tạ buông tự nhiên.',
@@ -385,7 +385,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35'],
       mets: 5.0, difficulty: 'Trung bình',
       equipment: 'Ghế / Xà kép',
-      thumbnail: '../assets/images/exercises/tricep-dip.jpg',
+      thumbnail: 'assets/images/exercises/tricep-dip.jpg',
       description: 'Phát triển cơ tay sau (triceps) và phần dưới ngực.',
       instructions: [
         'Nắm hai thanh xà kép, nâng người lên, tay duỗi thẳng.',
@@ -408,7 +408,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.8, difficulty: 'Dễ',
       equipment: 'Thảm tập',
-      thumbnail: '../assets/images/exercises/plank.jpg',
+      thumbnail: 'assets/images/exercises/plank.jpg',
       description: 'Bài tập isometric tăng sức mạnh core, cải thiện tư thế.',
       instructions: [
         'Nằm sấp, chống hai cẳng tay xuống sàn, khuỷu tay dưới vai.',
@@ -431,7 +431,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 5.0, difficulty: 'Trung bình',
       equipment: 'Tạ đôi (không bắt buộc)',
-      thumbnail: '../assets/images/exercises/lunge.jpg',
+      thumbnail: 'assets/images/exercises/lunge.jpg',
       description: 'Bài tập đơn chân phát triển mông, đùi trước và cải thiện thăng bằng.',
       instructions: [
         'Đứng thẳng, bước một chân về phía trước.',
@@ -454,7 +454,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35'],
       mets: 8.0, difficulty: 'Khó',
       equipment: 'Không cần',
-      thumbnail: '../assets/images/exercises/burpee.jpg',
+      thumbnail: 'assets/images/exercises/burpee.jpg',
       description: 'Bài tập HIIT hiệu quả nhất để đốt cháy mỡ thừa và tăng thể lực.',
       instructions: [
         'Đứng thẳng, hạ người xuống tư thế squat, hai tay chạm sàn.',
@@ -477,7 +477,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.5, difficulty: 'Dễ',
       equipment: 'Bậc thang hoặc Máy calf raise',
-      thumbnail: '../assets/images/exercises/calf-raise.jpg',
+      thumbnail: 'assets/images/exercises/calf-raise.jpg',
       description: 'Bài tập cô lập cho cơ bắp chân (gastrocnemius & soleus).',
       instructions: [
         'Đứng trên mép bậc thang, gót chân thòng xuống.',
@@ -500,7 +500,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 4.0, difficulty: 'Dễ',
       equipment: 'Máy Leg Curl',
-      thumbnail: '../assets/images/exercises/hamstring-curl.jpg',
+      thumbnail: 'assets/images/exercises/hamstring-curl.jpg',
       description: 'Phát triển cơ gân kheo, cải thiện sự cân bằng chân trước-sau.',
       instructions: [
         'Nằm sấp trên máy leg curl, mắt cá chân dưới đệm.',
@@ -523,7 +523,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.0, difficulty: 'Dễ',
       equipment: 'Thảm Yoga',
-      thumbnail: '../assets/images/exercises/yoga-sun-salutation.jpg',
+      thumbnail: 'assets/images/exercises/yoga-sun-salutation.jpg',
       description: 'Chuỗi 12 tư thế Yoga cơ bản giúp kéo giãn, tăng linh hoạt toàn thân.',
       instructions: [
         'Bắt đầu ở tư thế Mountain Pose (đứng thẳng, hai tay chắp trước ngực).',
@@ -546,7 +546,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 5.0, difficulty: 'Trung bình',
       equipment: 'Máy kéo cáp',
-      thumbnail: '../assets/images/exercises/lat-pulldown.jpg',
+      thumbnail: 'assets/images/exercises/lat-pulldown.jpg',
       description: 'Phát triển cơ lưng rộng. Phù hợp cho người chưa kéo xà được.',
       instructions: [
         'Ngồi trên máy, đùi kẹp dưới đệm, nắm thanh kéo rộng hơn vai.',
@@ -569,7 +569,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 7.0, difficulty: 'Trung bình',
       equipment: 'Máy chạy bộ',
-      thumbnail: '../assets/images/exercises/treadmill.jpg',
+      thumbnail: 'assets/images/exercises/treadmill.jpg',
       description: 'Bài tập cardio phổ biến giúp đốt cháy mỡ và tăng sức bền tim mạch.',
       instructions: [
         'Khởi động với tốc độ chậm 3-5 km/h trong 3–5 phút.',
@@ -592,7 +592,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 8.0, difficulty: 'Trung bình',
       equipment: 'Không cần dụng cụ',
-      thumbnail: '../assets/images/exercises/high-knees.jpg',
+      thumbnail: 'assets/images/exercises/high-knees.jpg',
       description: 'Dậm chân tại chỗ, nâng cao gối lần lượt – bài cardio cường độ cao làm nóng cơ thể và đốt calo.',
       instructions: [
         'Đứng thẳng, hai chân rộng bằng hông, siết nhẹ core.',
@@ -615,7 +615,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.8, difficulty: 'Trung bình',
       equipment: 'Thảm tập',
-      thumbnail: '../assets/images/exercises/reverse-crunch.jpg',
+      thumbnail: 'assets/images/exercises/reverse-crunch.jpg',
       description: 'Cuộn hông và đưa chân lên cao để tập trung vào cơ bụng dưới.',
       instructions: [
         'Nằm ngửa, hai tay ép sàn cạnh người, gối gập 90°, đùi vuông góc sàn.',
@@ -638,7 +638,7 @@ const FlexData = (() => {
       ageGroups: ['16-25', '26-35', '36-50'],
       mets: 3.8, difficulty: 'Trung bình',
       equipment: 'Thảm tập',
-      thumbnail: '../assets/images/exercises/flutter-kicks.jpg',
+      thumbnail: 'assets/images/exercises/flutter-kicks.jpg',
       description: 'Nằm ngửa, giữ chân trên không và đá luân phiên biên độ nhỏ để siết cơ bụng dưới.',
       instructions: [
         'Nằm ngửa, tay đặt dưới mông hoặc dọc thân, ép lưng dưới xuống sàn.',

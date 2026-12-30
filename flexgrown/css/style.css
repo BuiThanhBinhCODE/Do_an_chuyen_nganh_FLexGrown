@@ -2111,12 +2111,12 @@ body.fg-sb-animating .fg-sidebar,
   pointer-events: none;
   opacity: 0;
   will-change: transform, width, height;
-  transition: transform .26s cubic-bezier(0.22, 1, 0.36, 1),
-              width .26s cubic-bezier(0.22, 1, 0.36, 1),
-              height .26s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color .2s ease,
-              border-color .2s ease,
-              opacity .15s ease;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              height 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              background-color 0.22s ease,
+              border-color 0.22s ease,
+              opacity 0.15s ease;
 }
 .fg-glider-track.is-glider-ready > .fg-tab-glider-pill {
   opacity: 1;
@@ -2209,7 +2209,7 @@ body.fg-sb-animating .fg-sidebar,
 /* Contrast guard: pill nen trang + chu xanh dam cho nhom nut muc tieu Hero; tat transition nen de pill khong bat mau trung gian (mo) */
 .fg-glider-track > button,
 .fg-glider-track > a {
-  transition-property: color, opacity, transform, box-shadow;
+  transition-property: color, opacity, transform;
 }
 #hero-goal-track > .fg-tab-glider-pill {
   background-color: #ffffff !important;
@@ -2221,3 +2221,67 @@ body.fg-sb-animating .fg-sidebar,
 #hero-goal-track > .hero-goal-btn[aria-selected="false"] {
   color: #ecfdf5 !important;
 }#hero-goal-track > .hero-goal-btn { transition: none !important; }
+
+/* Muscle Group Horizontal Filter Scroller + Circular Left/Right Arrow Buttons */
+.fg-muscle-scroll-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+.fg-muscle-pills-track {
+  --fade-l: 0px;
+  --fade-r: 0px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.fg-muscle-pills-track.has-left {
+  --fade-l: 40px;
+}
+.fg-muscle-pills-track.has-right {
+  --fade-r: 40px;
+}
+.fg-muscle-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid rgba(226, 232, 240, 0.95);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12), 0 1px 3px rgba(15, 23, 42, 0.08);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.18s ease, visibility 0.18s ease, transform 0.18s ease, background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+.fg-muscle-arrow:hover {
+  background: #ecfdf5;
+  color: #059669;
+  border-color: #6ee7b7;
+}
+.fg-muscle-arrow:active {
+  transform: translateY(-50%) scale(0.94);
+}
+.fg-muscle-arrow-left {
+  left: 0.125rem;
+}
+.fg-muscle-arrow-right {
+  right: 0.125rem;
+}
+.fg-muscle-arrow.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.88);
+}

@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261228b">
+  <link rel="stylesheet" href="../css/style.css?v=20261230b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen">
@@ -71,19 +71,19 @@
     </div>
 
     <!-- 3-MODE CLEAN NAVIGATION TABS (Merged AI Camera + Image Upload into 1 unified Macro AI tab) -->
-    <div id="nutri-mode-track" data-fg-glider class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 mb-6">
+    <div id="nutri-mode-track" data-fg-glider class="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs mb-6">
       <button type="button" data-mode="search" onclick="switchNutriMode('search')"
-        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-extrabold text-xs sm:text-sm text-center leading-tight shadow-sm transition">
+        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 font-extrabold text-xs sm:text-sm text-center leading-tight shadow-sm transition">
         <i class="fas fa-magnifying-glass text-sm sm:text-base shrink-0"></i>
         <span>1. Tìm kiếm &amp; AI Tạo món</span>
       </button>
       <button type="button" data-mode="ai_vision" onclick="switchNutriMode('ai_vision')"
-        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm text-center leading-tight hover:border-purple-300 transition">
+        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 border-transparent text-slate-600 font-bold text-xs sm:text-sm text-center leading-tight hover:text-purple-700 transition">
         <i class="fas fa-camera text-sm sm:text-base shrink-0"></i>
         <span>2. Chụp hình phân tích Macro (AI)</span>
       </button>
       <button type="button" data-mode="plans" onclick="switchNutriMode('plans')"
-        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm text-center leading-tight hover:border-indigo-300 transition relative">
+        class="nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 border-transparent text-slate-600 font-bold text-xs sm:text-sm text-center leading-tight hover:text-indigo-700 transition relative">
         <i class="fas fa-clipboard-check text-sm sm:text-base shrink-0"></i>
         <span>3. Thực đơn Coach (≥80%)</span>
         <span id="enrolled-plan-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white absolute top-2.5 right-2.5"></span>
@@ -444,8 +444,8 @@
 
   <script src="../js/api.js?v=20261228b"></script>
   <script src="../js/auth.js?v=20261228b"></script>
-  <script src="../js/ui.js?v=20261228b"></script>
-  <script src="../js/assistant.js?v=20261228c"></script>
+  <script src="../js/ui.js?v=20261230b"></script>
+  <script src="../js/assistant.js?v=20261230b"></script>
   <script>
     let currentUser = null;
     let activeTrackDate = '';
@@ -592,7 +592,7 @@
       document.querySelectorAll('.nutri-mode-btn').forEach(btn => {
         const m = btn.getAttribute('data-mode');
         const active = m === normalized;
-        btn.className = `nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm text-center leading-tight transition relative ${active ? styles[m] + ' shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
+        btn.className = `nutri-mode-btn min-h-[48px] flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm text-center leading-tight transition relative ${active ? styles[m] + ' shadow-sm' : 'border-transparent text-slate-600 hover:text-slate-900'}`;
       });
       FlexUI.syncTabGlider('nutri-mode-track');
     }
@@ -702,7 +702,7 @@
       const items = [{ id: 0, name: 'Tất cả nhóm' }, { id: -1, name: '⭐ Món của tôi' }, ...foodGroups];
       box.innerHTML = items.map(g => `
         <button type="button" onclick="selectFoodGroup(${g.id})"
-          class="min-h-[2.25rem] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${activeGroupId === g.id ? 'bg-emerald-600 text-white active' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+          class="min-h-[2.25rem] px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${activeGroupId === g.id ? 'bg-emerald-600 text-white active' : 'bg-slate-100/75 text-slate-600 hover:bg-slate-200/80'}">
           ${esc(g.name)}
         </button>`).join('');
       FlexUI.syncTabGlider('food-group-pills');

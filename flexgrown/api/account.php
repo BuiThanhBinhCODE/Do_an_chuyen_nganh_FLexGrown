@@ -317,7 +317,15 @@ if ($method === 'GET' && $action === 'overview') {
          ORDER BY (MAX(ct.Muc_Ta_Kg) > 0) DESC, est1RM DESC, maxReps DESC LIMIT 12'
     );
     $prStmt->execute([$uid]);
-    $personalRecords = $prStmt->fetchAll();
+    $personalRecords = array_map(static function (array $r): array {
+        $r['thumbnail'] = fg_resolve_exercise_image(
+            (string)($r['thumbnail'] ?? ''),
+            (string)($r['name'] ?? ''),
+            null,
+            (string)($r['muscleGroup'] ?? '')
+        );
+        return $r;
+    }, $prStmt->fetchAll());
 
     // Muscle recovery (all 11 muscle groups – no LIMIT 8 cutting off Glutes, Calves, Full Body!)
     $mgAll = $pdo->query('SELECT Ma_Nhom_Co AS id, Ten_Nhom_Co AS name FROM Nhom_Co ORDER BY Ma_Nhom_Co ASC')->fetchAll();
@@ -544,7 +552,15 @@ if ($method === 'GET' && $action === 'day_history') {
          ORDER BY nk.Ma_Buoi_Tap ASC, ct.Ma_CT_Tap ASC'
     );
     $wStmt->execute([$uid, $date]);
-    $workouts = $wStmt->fetchAll();
+    $workouts = array_map(static function (array $r): array {
+        $r['thumbnail'] = fg_resolve_exercise_image(
+            (string)($r['thumbnail'] ?? ''),
+            (string)($r['workoutName'] ?? ''),
+            null,
+            (string)($r['muscleGroup'] ?? '')
+        );
+        return $r;
+    }, $wStmt->fetchAll());
     $trainedMuscleIds = array_values(array_unique(array_map(static fn($r) => (int)$r['muscleGroupId'], $workouts)));
 
     // Recent active dates (so user can jump directly to days with logs)

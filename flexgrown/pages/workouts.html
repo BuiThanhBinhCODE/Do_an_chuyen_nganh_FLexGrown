@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261228b">
+  <link rel="stylesheet" href="../css/style.css?v=20261230b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 <body class="fg-has-sidebar font-sans antialiased bg-slate-50 min-h-screen pb-24 md:pb-10">
@@ -50,14 +50,14 @@
     </div>
 
     <!-- 2 CLEAN TOP TABS -->
-    <div id="wk-top-tabs" data-fg-glider class="grid grid-cols-2 gap-2.5 sm:gap-3 mb-6">
+    <div id="wk-top-tabs" data-fg-glider class="grid grid-cols-2 gap-1.5 p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs mb-6">
       <button type="button" data-wk-tab="library" onclick="switchWorkoutTab('library')"
-        class="wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-xs sm:text-sm shadow-sm transition">
+        class="wk-main-tab flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-900 font-extrabold text-xs sm:text-sm shadow-sm transition">
         <i class="fas fa-dumbbell text-base"></i>
         <span>1. Thư viện Bài tập &amp; Buổi tập hôm nay</span>
       </button>
       <button type="button" data-wk-tab="coach" onclick="switchWorkoutTab('coach')"
-        class="wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs sm:text-sm hover:border-indigo-300 transition relative">
+        class="wk-main-tab flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 border-transparent text-slate-600 font-bold text-xs sm:text-sm hover:text-indigo-700 transition relative">
         <i class="fas fa-stopwatch text-base"></i>
         <span>2. Giáo án từ Coach</span>
         <span id="active-timer-dot" class="hidden w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse ring-2 ring-white absolute top-2.5 right-2.5"></span>
@@ -89,7 +89,17 @@
               <i class="fas fa-rotate-left mr-1"></i>Đặt lại bộ lọc
             </button>
           </div>
-          <div id="muscle-pills" data-fg-glider class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1"></div>
+          <div id="muscle-pills-wrap" class="fg-muscle-scroll-wrap">
+            <button type="button" id="muscle-scroll-left" onclick="scrollMusclePills(-260)" aria-label="Cuộn danh sách nhóm cơ sang trái"
+              class="fg-muscle-arrow fg-muscle-arrow-left is-hidden">
+              <i class="fas fa-chevron-left text-xs"></i>
+            </button>
+            <div id="muscle-pills" data-fg-glider class="fg-muscle-pills-track flex gap-2 overflow-x-auto fg-no-scrollbar py-1 px-0.5 w-full"></div>
+            <button type="button" id="muscle-scroll-right" onclick="scrollMusclePills(260)" aria-label="Cuộn danh sách nhóm cơ sang phải"
+              class="fg-muscle-arrow fg-muscle-arrow-right is-hidden">
+              <i class="fas fa-chevron-right text-xs"></i>
+            </button>
+          </div>
           <!-- Beginner-Friendly Selected Muscle Visual Guide -->
           <div id="selected-muscle-guide" class="hidden mt-3 rounded-2xl bg-slate-50 border border-emerald-200/80 p-3.5 sm:p-4"></div>
         </div>
@@ -207,14 +217,14 @@
   <canvas id="wk-compress-canvas" class="hidden"></canvas>
 
   <script src="../js/api.js?v=20261228b"></script>
-  <script src="../js/data.js?v=20261228b"></script>
+  <script src="../js/data.js?v=20261230c"></script>
   <script src="../js/muscle-map.js?v=20261228b"></script>
   <script src="../js/baki-rigs.js?v=20261228b"></script>
   <script src="../js/auth.js?v=20261228b"></script>
   <script src="../js/biometrics.js?v=20261228b"></script>
   <script src="../js/workout.js?v=20261228b"></script>
-  <script src="../js/ui.js?v=20261228b"></script>
-  <script src="../js/assistant.js?v=20261228c"></script>
+  <script src="../js/ui.js?v=20261230c"></script>
+  <script src="../js/assistant.js?v=20261230b"></script>
   <script>
     let currentUser = null;
     let currentUserBio = null;
@@ -241,6 +251,38 @@
     let bakiActiveMotion = null;
 
     const escapeHtml = FlexUI.escapeHtml;
+    const DEFAULT_EXERCISE_THUMB = 'assets/images/exercises/bench-press.jpg';
+    const EXERCISE_IMG_VER = '20261230';
+
+    function _normExKey(str) {
+      return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase().trim();
+    }
+
+    function resolveExerciseThumb(rawUrl, exerciseName = '') {
+      let pick = String(rawUrl || '').trim();
+      if ((!pick || /^https?:\/\//i.test(pick)) && exerciseName && typeof FlexData !== 'undefined' && Array.isArray(FlexData.WORKOUTS)) {
+        const key = _normExKey(exerciseName);
+        const hit = FlexData.WORKOUTS.find(x => {
+          const nk = _normExKey(x.name);
+          return nk === key || nk.includes(key) || (key.length >= 5 && key.includes(nk));
+        });
+        if (hit && hit.thumbnail) pick = hit.thumbnail;
+      }
+      let url = FlexUI.resolveAssetUrl(pick, DEFAULT_EXERCISE_THUMB) || FlexUI.resolveAssetUrl(DEFAULT_EXERCISE_THUMB);
+      if (/assets\/images\/exercises\/[^?]+$/i.test(url)) {
+        url += '?v=' + EXERCISE_IMG_VER;
+      }
+      return url;
+    }
+
+    function handleExerciseImgError(imgEl) {
+      if (!imgEl || imgEl.dataset.fgExFallback === '1') return;
+      imgEl.dataset.fgExFallback = '1';
+      imgEl.onerror = null;
+      imgEl.style.display = '';
+      imgEl.src = FlexUI.resolveAssetUrl(DEFAULT_EXERCISE_THUMB) + '?v=' + EXERCISE_IMG_VER;
+    }
+
     const GOAL_BADGES = {
       GiamCan: { label: 'Giảm mỡ', cls: 'bg-amber-100 text-amber-800' },
       DuyTri:  { label: 'Duy trì', cls: 'bg-blue-100 text-blue-700' },
@@ -332,9 +374,15 @@
         const activeCls = tab === 'coach'
           ? 'border-indigo-500 bg-indigo-50 text-indigo-900 shadow-sm'
           : 'border-emerald-500 bg-emerald-50 text-emerald-900 shadow-sm';
-        btn.className = `wk-main-tab flex items-center justify-center gap-2 p-3.5 rounded-2xl border-2 font-extrabold text-xs sm:text-sm transition relative ${active ? activeCls : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`;
+        btn.className = `wk-main-tab flex items-center justify-center gap-2 p-3 sm:p-3.5 rounded-xl border-2 font-extrabold text-xs sm:text-sm transition relative ${active ? activeCls : 'border-transparent text-slate-600 hover:text-slate-900'}`;
       });
       FlexUI.syncTabGlider('wk-top-tabs');
+      if (tab === 'library') {
+        requestAnimationFrame(() => {
+          syncMuscleScrollArrows();
+          FlexUI.syncTabGlider('muscle-pills', { instant: true });
+        });
+      }
     }
 
     async function refreshWorkoutsFromServer() {
@@ -382,16 +430,49 @@
         </div>`;
     }
 
+    function scrollMusclePills(delta) {
+      const box = document.getElementById('muscle-pills');
+      if (!box) return;
+      box.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
+    function syncMuscleScrollArrows() {
+      const box = document.getElementById('muscle-pills');
+      const leftBtn = document.getElementById('muscle-scroll-left');
+      const rightBtn = document.getElementById('muscle-scroll-right');
+      if (!box || !leftBtn || !rightBtn) return;
+      const maxScroll = Math.max(0, box.scrollWidth - box.clientWidth);
+      const canLeft = maxScroll > 3 && box.scrollLeft > 3;
+      const canRight = maxScroll > 3 && box.scrollLeft < maxScroll - 3;
+      leftBtn.classList.toggle('is-hidden', !canLeft);
+      leftBtn.setAttribute('aria-hidden', canLeft ? 'false' : 'true');
+      leftBtn.tabIndex = canLeft ? 0 : -1;
+      rightBtn.classList.toggle('is-hidden', !canRight);
+      rightBtn.setAttribute('aria-hidden', canRight ? 'false' : 'true');
+      rightBtn.tabIndex = canRight ? 0 : -1;
+      box.classList.toggle('has-left', canLeft);
+      box.classList.toggle('has-right', canRight);
+    }
+
     function populateFilters() {
       const pillsBox = document.getElementById('muscle-pills');
       pillsBox.innerHTML = ['all', ...FlexData.MUSCLE_GROUPS].map(g => {
         const isAll = g === 'all';
         return `
         <button type="button" data-muscle-pill="${escapeHtml(g)}" onclick="selectMusclePill('${escapeHtml(g)}')"
-          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition ${isAll ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
+          class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition ${isAll ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100/75 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700'}">
           ${isAll ? '<i class="fas fa-person-rays text-sm"></i><span>Tất cả nhóm cơ</span>' : `${renderMuscleLogo(g, { sizeClass: 'w-7 h-7' })}<span>${escapeHtml(g)}</span>`}
         </button>`;
       }).join('');
+
+      if (pillsBox.dataset.fgMuscleScrollBound !== '1') {
+        pillsBox.dataset.fgMuscleScrollBound = '1';
+        pillsBox.addEventListener('scroll', syncMuscleScrollArrows, { passive: true });
+        window.addEventListener('resize', syncMuscleScrollArrows, { passive: true });
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(() => requestAnimationFrame(syncMuscleScrollArrows)).observe(pillsBox);
+        }
+      }
 
       const goalSelect = document.getElementById('f-goal');
       FlexData.WORKOUT_GOALS.forEach(g => {
@@ -403,22 +484,29 @@
         ageSelect.innerHTML += `<option value="${escapeHtml(g.key)}">${escapeHtml(g.label)}</option>`;
       });
       FlexUI.syncTabGlider('muscle-pills');
+      requestAnimationFrame(syncMuscleScrollArrows);
     }
 
     function selectMusclePill(val) {
       activeMuscle = val;
+      let activeBtn = null;
       document.querySelectorAll('[data-muscle-pill]').forEach(btn => {
         const g = btn.getAttribute('data-muscle-pill');
         const active = g === activeMuscle;
+        if (active) activeBtn = btn;
         const isAll = g === 'all';
         btn.className = active
-          ? 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap transition bg-emerald-600 text-white shadow-sm'
-          : 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-semibold whitespace-nowrap transition bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700';
+          ? 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-bold whitespace-nowrap shrink-0 transition bg-emerald-600 text-white shadow-sm'
+          : 'inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl text-xs font-semibold whitespace-nowrap shrink-0 transition bg-slate-100/75 text-slate-700 hover:bg-emerald-50 hover:text-emerald-700';
         btn.innerHTML = isAll
           ? '<i class="fas fa-person-rays text-sm"></i><span>Tất cả nhóm cơ</span>'
           : `${renderMuscleLogo(g, { sizeClass: 'w-7 h-7', onDark: active })}<span>${escapeHtml(g)}</span>`;
       });
       FlexUI.syncTabGlider('muscle-pills');
+      if (activeBtn) {
+        activeBtn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      requestAnimationFrame(syncMuscleScrollArrows);
       updateSelectedMuscleGuide();
       renderWorkouts();
     }
@@ -452,7 +540,7 @@
           <div class="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-slate-50 border border-slate-200/70 hover:border-purple-300 transition">
             <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="openDetail('${f.workoutId}')">
               <div class="relative shrink-0">
-                <img src="${escapeHtml(FlexUI.resolveAssetUrl(f.thumbnail, 'assets/images/exercises/bench-press.jpg'))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                <img src="${escapeHtml(resolveExerciseThumb(f.thumbnail, f.name))}" onerror="handleExerciseImgError(this)"
                   class="w-12 h-12 rounded-xl object-cover border border-slate-200" alt="${escapeHtml(f.name)}">
                 <span class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-full ${medals[idx] || 'bg-slate-600 text-white'} text-[10px] font-black flex items-center justify-center shadow">#${idx + 1}</span>
               </div>
@@ -505,7 +593,7 @@
           <div class="workout-card bg-white shadow-sm border ${inCart ? 'border-emerald-400 ring-2 ring-emerald-100' : (loggedCount > 0 ? 'border-emerald-200' : 'border-slate-200/80')} flex flex-col justify-between" onclick="openDetail('${escapeHtml(w.id)}')">
             <div>
               <div class="card-img bg-slate-200">
-                ${w.thumbnail ? `<img src="${escapeHtml(FlexUI.resolveAssetUrl(w.thumbnail))}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-full object-cover">` : ''}
+                <img src="${escapeHtml(resolveExerciseThumb(w.thumbnail, w.name))}" alt="${escapeHtml(w.name)}" onerror="handleExerciseImgError(this)" class="w-full h-full object-cover">
                 <div class="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
                   <span class="badge ${difficultyBadge(w.difficulty)}">${escapeHtml(w.difficulty || 'Trung bình')}</span>
                   ${loggedCount > 0 ? `<span class="badge bg-emerald-600 text-white shadow"><i class="fas fa-check-circle mr-1"></i>Hôm nay: ${loggedCount} lần</span>` : ''}
@@ -633,7 +721,7 @@
             <div class="flex items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-emerald-200/80 shadow-xs">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0">${idx + 1}</span>
-                <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
+                <img src="${escapeHtml(resolveExerciseThumb(it.thumbnail, it.name))}" onerror="handleExerciseImgError(this)"
                   class="w-10 h-10 rounded-xl object-cover shrink-0 border border-slate-100" alt="${escapeHtml(it.name)}">
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(it.name)}</div>
@@ -764,8 +852,8 @@
                 <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-3">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                      <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail, 'assets/images/exercises/bench-press.jpg'))}" onerror="FlexUI.handleImgError(this, 'fa-dumbbell')"
-                        class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="">
+                      <img src="${escapeHtml(resolveExerciseThumb(it.thumbnail, it.name))}" onerror="handleExerciseImgError(this)"
+                        class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="${escapeHtml(it.name)}">
                       <div class="min-w-0 flex-1">
                         <div class="font-extrabold text-sm text-slate-900 truncate">${escapeHtml(it.name)}</div>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5">
@@ -978,7 +1066,7 @@
                   <label class="flex items-center gap-3 cursor-pointer min-w-0">
                     <input type="checkbox" ${it.done ? 'checked' : ''} onchange="activePlanActualItems[${idx}].done = this.checked; renderActiveTimerBox();"
                       class="w-5 h-5 rounded accent-emerald-600 shrink-0">
-                    <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="">
+                    <img src="${escapeHtml(resolveExerciseThumb(it.thumbnail, it.name))}" onerror="handleExerciseImgError(this)" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-slate-200" alt="${escapeHtml(it.name)}">
                     <div class="min-w-0">
                       <div class="font-extrabold text-sm ${it.done ? 'line-through text-emerald-800' : 'text-slate-900'} truncate">${escapeHtml(it.name)}</div>
                       <div class="text-xs text-slate-500">${escapeHtml(it.muscleGroup)} · ${it.sets} set × ${it.reps} rep ${it.weightKg > 0 ? `· ${it.weightKg} kg` : '· Bodyweight'} · ${it.durationMin}p</div>
@@ -1103,7 +1191,7 @@
               <div class="space-y-2">
                 ${(p.items || []).map(it => `
                   <div class="flex items-center gap-2.5 bg-slate-50 rounded-xl p-2 border border-slate-100">
-                    <img src="${escapeHtml(FlexUI.resolveAssetUrl(it.thumbnail))}" onerror="this.style.display='none'" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" alt="">
+                    <img src="${escapeHtml(resolveExerciseThumb(it.thumbnail, it.name))}" onerror="handleExerciseImgError(this)" class="w-10 h-10 rounded-lg object-cover shrink-0 border border-slate-200" alt="${escapeHtml(it.name)}">
                     ${renderMuscleLogo(it.muscleGroup, { sizeClass: 'w-7 h-7' })}
                     <div class="min-w-0 flex-1">
                       <div class="text-xs font-bold text-slate-900 truncate">${escapeHtml(it.name)}</div>
@@ -1311,8 +1399,9 @@
       bakiSpeed = speed;
       document.querySelectorAll('[data-baki-speed]').forEach(btn => {
         const active = parseFloat(btn.getAttribute('data-baki-speed')) === speed;
-        btn.className = active ? 'min-h-[2.25rem] px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white' : 'min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600';
+        btn.className = active ? 'min-h-[2rem] px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs' : 'min-h-[2rem] px-2.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900';
       });
+      FlexUI.syncTabGlider('baki-speed-track');
       applyBakiMotionState();
       startBakiPhaseLoop(phases);
     }
@@ -1342,7 +1431,7 @@
 
       document.getElementById('modal-body').innerHTML = `
         <div class="relative h-52 bg-slate-200 rounded-t-xl overflow-hidden modal-bleed -mt-[var(--fg-modal-pad)] mb-5">
-          ${w.thumbnail ? `<img src="${escapeHtml(FlexUI.resolveAssetUrl(w.thumbnail))}" alt="${escapeHtml(w.name)}" onerror="this.style.display='none'" class="w-full h-52 object-cover">` : ''}
+          <img src="${escapeHtml(resolveExerciseThumb(w.thumbnail, w.name))}" alt="${escapeHtml(w.name)}" onerror="handleExerciseImgError(this)" class="w-full h-52 object-cover">
           <button type="button" aria-label="Đóng" onclick="closeModal()" class="absolute top-3 right-3 w-9 h-9 bg-black/60 text-white rounded-full flex items-center justify-center hover:bg-black/80">
             <i class="fas fa-times"></i>
           </button>
@@ -1365,9 +1454,11 @@
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
                 <button type="button" id="baki-play-btn" onclick="toggleBakiMotion()" class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Tạm dừng</button>
-                <button type="button" data-baki-speed="0.5" onclick='setBakiSpeed(0.5, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">0.5x</button>
-                <button type="button" data-baki-speed="1" onclick='setBakiSpeed(1, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-bold bg-emerald-600 text-white">1x</button>
-                <button type="button" data-baki-speed="1.5" onclick='setBakiSpeed(1.5, ${phasesJson})' class="min-h-[2.25rem] px-3 rounded-lg text-xs font-semibold bg-gray-100 text-gray-600">1.5x</button>
+                <div id="baki-speed-track" data-fg-glider class="inline-flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                  <button type="button" data-baki-speed="0.5" onclick='setBakiSpeed(0.5, ${phasesJson})' class="min-h-[2rem] px-2.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900">0.5x</button>
+                  <button type="button" data-baki-speed="1" onclick='setBakiSpeed(1, ${phasesJson})' class="min-h-[2rem] px-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-xs">1x</button>
+                  <button type="button" data-baki-speed="1.5" onclick='setBakiSpeed(1.5, ${phasesJson})' class="min-h-[2rem] px-2.5 rounded-lg text-xs font-semibold text-gray-600 hover:text-gray-900">1.5x</button>
+                </div>
               </div>
             </div>
             <div class="grid sm:grid-cols-12 gap-4 items-center">
@@ -1400,6 +1491,7 @@
         </div>`;
 
       document.getElementById('workout-modal').classList.remove('hidden');
+      FlexUI.initTabGliders(document.getElementById('modal-body'));
       applyBakiMotionState();
       startBakiPhaseLoop(motion.phases);
     }

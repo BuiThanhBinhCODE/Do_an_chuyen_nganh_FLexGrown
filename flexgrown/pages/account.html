@@ -9,7 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/style.css?v=20261225f">
+  <link rel="stylesheet" href="../css/style.css?v=20261230b">
   <script>(function(){try{if(localStorage.getItem('fg_sidebar_collapsed')==='1')document.documentElement.classList.add('fg-sidebar-collapsed');var t=localStorage.getItem('fg_sidebar_theme');if(t)document.documentElement.classList.add('fg-theme-'+t);}catch(e){}})();</script>
 </head>
 
@@ -76,33 +76,33 @@
     </section>
 
     <!-- ==================== 4 CORE NAVIGATION TABS + ACCOUNT SHORTCUTS ==================== -->
-    <div class="flex gap-2 overflow-x-auto fg-no-scrollbar fg-scroll-fade pb-1">
+    <div id="acc-top-tabs" data-fg-glider class="flex gap-1 overflow-x-auto fg-no-scrollbar fg-scroll-fade p-1.5 bg-white border border-slate-200/80 rounded-2xl shadow-xs">
       <button type="button" data-acc-tab="overview" onclick="switchAccountTab('overview')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm">
         <i class="fas fa-chart-pie mr-1.5"></i>Tổng quan
       </button>
       <button type="button" data-acc-tab="workouts" onclick="switchAccountTab('workouts')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-dumbbell mr-1.5"></i>Bài tập &amp; Sơ đồ
       </button>
       <button type="button" data-acc-tab="history" onclick="switchAccountTab('history')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-clock-rotate-left mr-1.5"></i>Lịch sử
       </button>
       <button type="button" data-acc-tab="measurements" onclick="switchAccountTab('measurements')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-ruler-combined mr-1.5"></i>Số đo
       </button>
       <button type="button" data-acc-tab="photos" onclick="switchAccountTab('photos')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-images mr-1.5"></i>Ảnh tiến độ
       </button>
       <button type="button" data-acc-tab="profile" onclick="switchAccountTab('profile')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-id-card mr-1.5"></i>Hồ sơ &amp; Avatar
       </button>
       <button type="button" data-acc-tab="settings" onclick="switchAccountTab('settings')"
-        class="acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300">
+        class="acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
         <i class="fas fa-gear mr-1.5"></i>Cài đặt
       </button>
     </div>
@@ -141,10 +141,10 @@
                 </h2>
                 <p id="chart-total-label" class="text-xs text-slate-500 mt-0.5">--</p>
               </div>
-              <div class="flex bg-slate-100 p-1 rounded-xl gap-1.5">
+              <div id="acc-chart-mode-tabs" data-fg-glider class="flex bg-slate-100 p-1 rounded-xl gap-1">
                 <button type="button" data-chart-mode="volumeKg" onclick="switchChartMode('volumeKg')" class="chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm">Khối lượng</button>
-                <button type="button" data-chart-mode="minutes" onclick="switchChartMode('minutes')" class="chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500">Thời lượng</button>
-                <button type="button" data-chart-mode="sessions" onclick="switchChartMode('sessions')" class="chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500">Buổi tập</button>
+                <button type="button" data-chart-mode="minutes" onclick="switchChartMode('minutes')" class="chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800">Thời lượng</button>
+                <button type="button" data-chart-mode="sessions" onclick="switchChartMode('sessions')" class="chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800">Buổi tập</button>
               </div>
             </div>
             <div id="weekly-progress-bars" class="grid grid-cols-7 gap-2 items-end h-44 pt-4"></div>
@@ -234,26 +234,26 @@
     <section id="pane-history" class="hidden space-y-6">
       <!-- 4 Sub-Page Switcher -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-2.5 flex flex-wrap gap-2 items-center justify-between">
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-hist-sub="daily" onclick="switchHistorySubTab('daily')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white">
+        <div id="acc-hist-sub-tabs" data-fg-glider class="flex gap-1 overflow-x-auto fg-no-scrollbar fg-scroll-fade bg-slate-100 p-1 rounded-xl max-w-full">
+          <button type="button" data-hist-sub="daily" onclick="switchHistorySubTab('daily')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-slate-900 text-white shadow-xs">
             <i class="fas fa-calendar-day mr-1"></i>1. Lịch sử theo ngày
           </button>
-          <button type="button" data-hist-sub="sessions" onclick="switchHistorySubTab('sessions')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <button type="button" data-hist-sub="sessions" onclick="switchHistorySubTab('sessions')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">
             <i class="fas fa-layer-group mr-1"></i>2. Biểu đồ Số buổi tập
           </button>
-          <button type="button" data-hist-sub="volume" onclick="switchHistorySubTab('volume')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <button type="button" data-hist-sub="volume" onclick="switchHistorySubTab('volume')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">
             <i class="fas fa-weight-hanging mr-1"></i>3. Biểu đồ Khối lượng tạ
           </button>
-          <button type="button" data-hist-sub="duration" onclick="switchHistorySubTab('duration')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <button type="button" data-hist-sub="duration" onclick="switchHistorySubTab('duration')" class="hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">
             <i class="fas fa-stopwatch mr-1"></i>4. Biểu đồ Thời lượng
           </button>
         </div>
 
         <!-- Period selector (shown for chart tabs 2/3/4) -->
-        <div id="hist-period-wrap" class="hidden flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
-          <button type="button" data-hist-days="7" onclick="setHistoryChartDays(7)" class="hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600">7 ngày</button>
+        <div id="hist-period-wrap" data-fg-glider class="hidden flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+          <button type="button" data-hist-days="7" onclick="setHistoryChartDays(7)" class="hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900">7 ngày</button>
           <button type="button" data-hist-days="14" onclick="setHistoryChartDays(14)" class="hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-xs">14 ngày</button>
-          <button type="button" data-hist-days="30" onclick="setHistoryChartDays(30)" class="hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600">30 ngày</button>
+          <button type="button" data-hist-days="30" onclick="setHistoryChartDays(30)" class="hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900">30 ngày</button>
         </div>
       </div>
 
@@ -340,14 +340,14 @@
     <section id="pane-measurements" class="hidden space-y-6">
       <!-- 3 Sub-Tabs inside Số đo -->
       <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-2.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap gap-1.5">
-          <button type="button" data-meas-sub="weight-overview" onclick="switchMeasSubTab('weight-overview')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white">
+        <div id="acc-meas-sub-tabs" data-fg-glider class="flex gap-1 overflow-x-auto fg-no-scrollbar fg-scroll-fade bg-slate-100 p-1 rounded-xl max-w-full">
+          <button type="button" data-meas-sub="weight-overview" onclick="switchMeasSubTab('weight-overview')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-600 text-white shadow-xs">
             <i class="fas fa-weight-scale mr-1"></i>1. Tổng quan Cân nặng
           </button>
-          <button type="button" data-meas-sub="weight-chart" onclick="switchMeasSubTab('weight-chart')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <button type="button" data-meas-sub="weight-chart" onclick="switchMeasSubTab('weight-chart')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">
             <i class="fas fa-chart-line mr-1"></i>2. Biểu đồ Cân nặng (3d – Toàn bộ)
           </button>
-          <button type="button" data-meas-sub="body-diagram" onclick="switchMeasSubTab('body-diagram')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200">
+          <button type="button" data-meas-sub="body-diagram" onclick="switchMeasSubTab('body-diagram')" class="meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">
             <i class="fas fa-child-reaching mr-1"></i>3. Sơ đồ Số đo Cơ thể
           </button>
         </div>
@@ -434,13 +434,13 @@
             <p id="wc-delta-summary" class="text-xs text-slate-500 mt-0.5">Theo dõi xu hướng tăng/giảm cân nặng theo từng mốc thời gian.</p>
           </div>
           <!-- Exact 6 Required Time Filters -->
-          <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
-            <button type="button" data-wrange="3" onclick="setWeightChartRange('3')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">3 ngày</button>
-            <button type="button" data-wrange="7" onclick="setWeightChartRange('7')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">7 ngày</button>
-            <button type="button" data-wrange="14" onclick="setWeightChartRange('14')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">14 ngày</button>
-            <button type="button" data-wrange="30" onclick="setWeightChartRange('30')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs">30 ngày</button>
-            <button type="button" data-wrange="90" onclick="setWeightChartRange('90')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">90 ngày</button>
-            <button type="button" data-wrange="all" onclick="setWeightChartRange('all')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600">Toàn bộ thời gian</button>
+          <div id="acc-wrange-tabs" data-fg-glider class="flex gap-1 overflow-x-auto fg-no-scrollbar fg-scroll-fade bg-slate-100 p-1.5 rounded-2xl max-w-full">
+            <button type="button" data-wrange="3" onclick="setWeightChartRange('3')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">3 ngày</button>
+            <button type="button" data-wrange="7" onclick="setWeightChartRange('7')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">7 ngày</button>
+            <button type="button" data-wrange="14" onclick="setWeightChartRange('14')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">14 ngày</button>
+            <button type="button" data-wrange="30" onclick="setWeightChartRange('30')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-600 text-white shadow-xs">30 ngày</button>
+            <button type="button" data-wrange="90" onclick="setWeightChartRange('90')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">90 ngày</button>
+            <button type="button" data-wrange="all" onclick="setWeightChartRange('all')" class="wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900">Toàn bộ thời gian</button>
           </div>
         </div>
         <div id="weight-svg-chart-wrap" class="w-full min-w-0 overflow-x-auto overscroll-x-contain fg-scroll-fade fg-table-scroll"></div>
@@ -786,8 +786,8 @@
   <script src="../js/muscle-map.js?v=20261225f"></script>
   <script src="../js/body-measurements-svg.js?v=20261225f"></script>
   <script src="../js/auth.js?v=20261225f"></script>
-  <script src="../js/ui.js?v=20261228b"></script>
-  <script src="../js/assistant.js?v=20261228c"></script>
+  <script src="../js/ui.js?v=20261230b"></script>
+  <script src="../js/assistant.js?v=20261230b"></script>
   <script>
     const esc = FlexUI.escapeHtml;
     let accData = null;
@@ -840,8 +840,13 @@
       document.querySelectorAll('.acc-tab').forEach(btn => {
         const active = btn.getAttribute('data-acc-tab') === tab;
         btn.className = active
-          ? 'acc-tab px-4 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm'
-          : 'acc-tab px-4 py-2.5 rounded-xl text-sm font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:border-emerald-300';
+          ? 'acc-tab px-4 py-2 rounded-xl text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm'
+          : 'acc-tab px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700';
+      });
+      FlexUI.syncTabGlider('acc-top-tabs');
+      requestAnimationFrame(() => {
+        const pane = document.getElementById('pane-' + tab);
+        if (pane) FlexUI.initTabGliders(pane);
       });
     }
 
@@ -969,8 +974,9 @@
         const active = b.getAttribute('data-chart-mode') === mode;
         b.className = active
           ? 'chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white text-emerald-700 shadow-sm'
-          : 'chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500';
+          : 'chart-mode-btn min-h-[2.25rem] sm:min-h-[2rem] px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-500 hover:text-slate-800';
       });
+      FlexUI.syncTabGlider('acc-chart-mode-tabs');
       renderWeeklyChart();
     }
 
@@ -1320,11 +1326,15 @@
       document.querySelectorAll('.hist-sub-btn').forEach(btn => {
         const on = btn.getAttribute('data-hist-sub') === sub;
         btn.className = on
-          ? 'hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-900 text-white shadow-xs'
-          : 'hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+          ? 'hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-slate-900 text-white shadow-xs'
+          : 'hist-sub-btn min-h-[2.25rem] px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900';
       });
+      FlexUI.syncTabGlider('acc-hist-sub-tabs');
       document.getElementById('hist-period-wrap')?.classList.toggle('hidden', sub === 'daily');
-      if (sub !== 'daily') renderHistoryChartsUI();
+      if (sub !== 'daily') {
+        requestAnimationFrame(() => FlexUI.syncTabGlider('hist-period-wrap'));
+        renderHistoryChartsUI();
+      }
     }
 
     function setHistoryChartDays(days) {
@@ -1333,8 +1343,9 @@
         const on = Number(btn.getAttribute('data-hist-days')) === days;
         btn.className = on
           ? 'hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-extrabold bg-white text-slate-900 shadow-xs'
-          : 'hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600';
+          : 'hist-days-btn min-h-[2rem] px-3 py-1 rounded-lg text-[11px] font-bold text-slate-600 hover:text-slate-900';
       });
+      FlexUI.syncTabGlider('hist-period-wrap');
       loadHistoryCharts();
     }
 
@@ -1553,10 +1564,14 @@
       document.querySelectorAll('.meas-sub-btn').forEach(btn => {
         const on = btn.getAttribute('data-meas-sub') === sub;
         btn.className = on
-          ? 'meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs'
-          : 'meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200';
+          ? 'meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-600 text-white shadow-xs'
+          : 'meas-sub-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900';
       });
-      if (sub === 'weight-chart') renderWeightHistoryChart();
+      FlexUI.syncTabGlider('acc-meas-sub-tabs');
+      if (sub === 'weight-chart') {
+        renderWeightHistoryChart();
+        requestAnimationFrame(() => FlexUI.syncTabGlider('acc-wrange-tabs'));
+      }
     }
 
     function renderMeasurementsModule() {
@@ -1623,9 +1638,10 @@
       document.querySelectorAll('.wrange-btn').forEach(btn => {
         const on = btn.getAttribute('data-wrange') === activeWeightRange;
         btn.className = on
-          ? 'wrange-btn px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white shadow-xs'
-          : 'wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-white';
+          ? 'wrange-btn px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap bg-emerald-600 text-white shadow-xs'
+          : 'wrange-btn px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap text-slate-600 hover:text-slate-900';
       });
+      FlexUI.syncTabGlider('acc-wrange-tabs');
       renderWeightHistoryChart();
     }
 

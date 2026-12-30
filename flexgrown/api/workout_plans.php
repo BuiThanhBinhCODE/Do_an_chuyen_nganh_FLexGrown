@@ -187,7 +187,12 @@ if ($method === 'GET') {
                 'workoutId' => $wid,
                 'name' => $ex['name'],
                 'muscleGroup' => $ex['muscleGroup'],
-                'thumbnail' => $ex['thumbnail'] ?: '../assets/images/exercises/bench-press.jpg',
+                'thumbnail' => fg_resolve_exercise_image(
+                    (string)($ex['thumbnail'] ?? ''),
+                    (string)($ex['name'] ?? ''),
+                    null,
+                    (string)($ex['muscleGroup'] ?? '')
+                ),
                 'mets' => (float)$ex['mets'],
                 'isBodyweight' => (int)$ex['isBodyweight'] === 1,
                 'sets' => $sets,

@@ -94,12 +94,29 @@
     return ctx;
   }
 
+  function renderFlexAiLogoSvg(sizeClass = 'w-8 h-8') {
+    return `
+      <svg viewBox="0 0 40 40" preserveAspectRatio="xMidYMid meet" aria-hidden="true"
+        class="fg-ai-logo-svg ${sizeClass} block shrink-0 select-none">
+        <path d="M7.2 21.8C6.4 17 9.6 13.4 14.6 13.8C15.1 18.4 12.2 22 7.2 21.8Z" fill="#a7f3d0" fill-opacity="0.92"/>
+        <path d="M11.2 30.2C7.4 23.4 10.2 11.4 22.4 7.8C23.2 18.2 18.8 26.6 11.2 30.2Z" fill="#ffffff"/>
+        <path d="M11.8 29.6C14.6 23.6 17.6 17.8 20.8 12.2" fill="none" stroke="#059669" stroke-width="2.05" stroke-linecap="round"/>
+        <path d="M9.6 31.2C12 29.4 14.8 28.5 17.8 28.6" fill="none" stroke="#6ee7b7" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M27.6 7.4L17.6 20.6H23.4L19.4 33.2L31.4 18.4H25.2L27.6 7.4Z" fill="#bef264" stroke="#065f46" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M26.5 10.2L19.6 19.4H23.8L25.1 17.2L26.5 10.2Z" fill="#fde047"/>
+        <path d="M33 6.6L33.85 9.35L36.6 10.2L33.85 11.05L33 13.8L32.15 11.05L29.4 10.2L32.15 9.35Z" fill="#ffffff"/>
+        <circle cx="34.8" cy="15.8" r="1.15" fill="#fde047"/>
+      </svg>`.trim();
+  }
+
   function injectChatStyles() {
     if (document.getElementById('fg-chat-style')) return;
     const st = document.createElement('style');
     st.id = 'fg-chat-style';
     st.textContent = `
       #fg-chat-toggle { position: fixed; right: 16px; bottom: 80px; z-index: 60; width: 56px; height: 56px; border-radius: 9999px; border: 0; cursor: pointer; color: #fff; background: linear-gradient(135deg,#059669,#14b8a6); box-shadow: 0 10px 25px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; }
+      #fg-chat-toggle .fg-ai-logo-svg { width: 32px; height: 32px; }
+      #fg-chat-panel .fg-ai-logo-svg { width: 24px; height: 24px; }
       @media (min-width: 768px) { #fg-chat-toggle { bottom: 20px; right: 20px; } }
       #fg-chat-panel { position: fixed; z-index: 70; right: 8px; left: 8px; top: 64px; bottom: 80px; background: #fff; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,.25); border: 1px solid #e5e7eb; flex-direction: column; overflow: hidden; }
       @media (min-width: 640px) { #fg-chat-panel { left: auto; top: auto; right: 20px; bottom: 96px; width: 384px; height: 480px; max-height: 70vh; } }
@@ -122,15 +139,15 @@
     root.innerHTML = `
       <button id="fg-chat-toggle" type="button" aria-label="Mở trợ lý AI FlexGrown"
         class="fixed bottom-20 md:bottom-5 right-4 sm:right-5 z-[60] w-14 h-14 rounded-full bg-gradient-to-br from-emerald-600 to-teal-500 hover:brightness-105 text-white shadow-xl flex items-center justify-center transition-transform hover:scale-105">
-        <i class="fas fa-robot text-2xl"></i>
+        ${renderFlexAiLogoSvg('w-8 h-8')}
       </button>
 
       <div id="fg-chat-panel"
         class="hidden fixed inset-x-2 top-16 bottom-20 sm:inset-x-auto sm:top-auto sm:bottom-24 sm:right-5 z-[70] sm:w-96 sm:h-[480px] sm:max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
         <div class="bg-gradient-to-r from-emerald-600 to-teal-500 text-white px-4 py-3 flex items-center justify-between shrink-0">
           <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center">
-              <i class="fas fa-robot"></i>
+            <div class="w-9 h-9 rounded-full bg-white/15 ring-1 ring-white/30 flex items-center justify-center shrink-0">
+              ${renderFlexAiLogoSvg('w-6 h-6')}
             </div>
             <div>
               <div class="font-bold text-sm leading-tight">Trợ lý AI FlexGrown</div>
@@ -215,7 +232,7 @@
     panel.style.display = isOpen ? 'flex' : 'none';
     toggleBtn.innerHTML = isOpen
       ? '<i class="fas fa-chevron-down text-xl"></i>'
-      : '<i class="fas fa-robot text-2xl"></i>';
+      : renderFlexAiLogoSvg('w-8 h-8');
     if (isOpen) {
       if (document.getElementById('fg-sidebar')?.classList.contains('fg-tablet-expanded')) {
         document.getElementById('fg-sb-backdrop')?.click();

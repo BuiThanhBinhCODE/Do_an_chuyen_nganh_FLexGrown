@@ -11,6 +11,38 @@ fg_verify_csrf_origin();
 $pdo = fg_db();
 fg_ensure_account_schema($pdo);
 
+// Tự động chuẩn hóa cột Url_Hinh_Anh của Bai_Tap trên Linux/Apache (sửa link ngoài lỗi, sai đường dẫn hoặc sai hoa/thường)
+function fg_ensure_exercise_images(PDO $pdo): void {
+    static $checked = false;
+    if ($checked) return;
+    $checked = true;
+    try {
+        $rows = $pdo->query(
+            'SELECT b.Ma_Bai_Tap, b.Ma_Code_BT, b.Ten_Bai_Tap, b.Url_Hinh_Anh, nc.Ten_Nhom_Co
+             FROM Bai_Tap b
+             LEFT JOIN Nhom_Co nc ON nc.Ma_Nhom_Co = b.Ma_Nhom_Co'
+        )->fetchAll();
+        $upd = null;
+        foreach ($rows as $r) {
+            $cur = trim((string)($r['Url_Hinh_Anh'] ?? ''));
+            $resolved = fg_resolve_exercise_image(
+                $cur,
+                (string)($r['Ten_Bai_Tap'] ?? ''),
+                (string)($r['Ma_Code_BT'] ?? ''),
+                (string)($r['Ten_Nhom_Co'] ?? '')
+            );
+            if ($cur !== $resolved) {
+                $upd ??= $pdo->prepare('UPDATE `Bai_Tap` SET `Url_Hinh_Anh` = ? WHERE `Ma_Bai_Tap` = ?');
+                $upd->execute([$resolved, (int)$r['Ma_Bai_Tap']]);
+            }
+        }
+    } catch (Throwable $e) {
+        // Read-time fg_resolve_exercise_image fallback still applies
+    }
+}
+
+fg_ensure_exercise_images($pdo);
+
 if ($method === 'GET') {
     $includeInactive = (($_GET['all'] ?? '') === '1');
     $user = fg_require_auth($pdo);
@@ -83,7 +115,12 @@ if ($method === 'GET') {
             'description' => $r['description'] ?? '',
             'instructions' => $instructions,
             'tips' => $r['tips'] ?? '',
-            'thumbnail' => $r['thumbnail'] ?: '../assets/images/exercises/bench-press.jpg',
+            'thumbnail' => fg_resolve_exercise_image(
+                (string)($r['thumbnail'] ?? ''),
+                (string)($r['name'] ?? ''),
+                (string)($r['code'] ?? ''),
+                (string)($r['muscleGroup'] ?? '')
+            ),
             'motionKey' => $r['motionKey'] ?: null,
             'bakiReview' => is_array($bakiReview) ? $bakiReview : null,
             'active' => (int)$r['active'] === 1,
@@ -117,7 +154,12 @@ if ($method === 'GET') {
             'workoutId' => (int)$r['workoutId'],
             'name' => (string)$r['name'],
             'muscleGroup' => (string)$r['muscleGroup'],
-            'thumbnail' => $r['thumbnail'] ?: '../assets/images/exercises/bench-press.jpg',
+            'thumbnail' => fg_resolve_exercise_image(
+                (string)($r['thumbnail'] ?? ''),
+                (string)($r['name'] ?? ''),
+                null,
+                (string)($r['muscleGroup'] ?? '')
+            ),
             'mets' => (float)$r['mets'],
             'isBodyweight' => (int)$r['isBodyweight'] === 1,
             'sessionCount' => (int)$r['sessionCount'],
@@ -156,7 +198,7 @@ if ($method === 'POST') {
         $instructions = array_values(array_filter(array_map('trim', explode("\n", $instructions))));
     }
     $tips = trim((string)($body['tips'] ?? ''));
-    $thumbnail = trim((string)($body['thumbnail'] ?? '../assets/images/exercises/bench-press.jpg'));
+    $thumbnail = fg_resolve_exercise_image(trim((string)($body['thumbnail'] ?? '')), $name);
     $motionKey = trim((string)($body['motionKey'] ?? '')) ?: null;
 
     if ($name === '' || $muscleGroupId <= 0 || $mets <= 0) {
@@ -256,7 +298,8 @@ if ($method === 'PUT') {
         $instructions = array_values(array_filter(array_map('trim', explode("\n", $instructions))));
     }
     $tips = trim((string)($body['tips'] ?? ''));
-    $thumbnail = $isCoachOnly ? '' : trim((string)($body['thumbnail'] ?? ''));
+    $rawThumbInput = $isCoachOnly ? '' : trim((string)($body['thumbnail'] ?? ''));
+    $thumbnail = $rawThumbInput !== '' ? fg_resolve_exercise_image($rawThumbInput, $name) : '';
     $active = $isCoachOnly ? (int)$existing['Trang_Thai'] : (isset($body['active']) ? ($body['active'] ? 1 : 0) : 1);
 
     $stmt = $pdo->prepare(
