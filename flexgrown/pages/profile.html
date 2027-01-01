@@ -15,40 +15,40 @@
 
   <div id="app-navbar"></div>
 
-  <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 md:pb-8">
+  <main class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-24 md:pb-10">
     <!-- Page Header -->
     <div class="mb-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-      <div>
+      <div class="min-w-0">
         <h1 class="text-2xl lg:text-3xl font-extrabold text-gray-900 flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
+          <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
             <i class="fas fa-heart-pulse"></i>
           </div>
-          Sinh trắc học &amp; Mục tiêu Sức khỏe
+          <span>Sinh trắc học &amp; Mục tiêu Sức khỏe</span>
         </h1>
-        <p class="text-gray-500 text-sm mt-1">Gọn nhẹ trong 1 màn hình duy nhất: tính BMI / BMR (3 công thức) / TDEE / Calo &amp; Macro theo thời gian thực — chỉ lưu vào CSDL khi bạn bấm Lưu ở dưới cùng.</p>
+        <p class="text-gray-500 text-sm mt-1">Cập nhật chỉ số cơ thể để theo dõi BMI, mức tiêu hao năng lượng và lộ trình dinh dưỡng phù hợp với bạn.</p>
       </div>
-      <a href="tracking.html" class="btn-primary text-sm self-start sm:self-auto">
+      <a href="tracking.html" class="btn-primary text-sm self-start sm:self-auto shrink-0">
         <i class="fas fa-calendar-check"></i> Mở Nhật ký Tracking
       </a>
     </div>
 
     <!-- Clean 2-Tab Switcher (Gộp từ 4 tab cũ — không trùng lặp nhập liệu, không lệch công thức) -->
-    <div id="bio-top-tabs" data-fg-glider class="inline-flex gap-2 overflow-x-auto fg-no-scrollbar p-1 bg-slate-100 rounded-2xl mb-6 max-w-full">
+    <div id="bio-top-tabs" data-fg-glider class="grid grid-cols-2 sm:inline-flex w-full sm:w-auto gap-1.5 sm:gap-2 p-1 bg-slate-100 rounded-2xl mb-6 max-w-full">
       <button type="button" data-bio-tab="main" onclick="switchBioTab('main')"
-        class="bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm">
-        <i class="fas fa-id-card-clip mr-1.5"></i>Hồ sơ Cơ thể &amp; Mục tiêu Calo/Macro
+        class="bio-tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap bg-emerald-600 text-white shadow-sm">
+        <i class="fas fa-id-card-clip mr-1.5"></i><span class="sm:hidden">Hồ sơ &amp; Mục tiêu</span><span class="hidden sm:inline">Hồ sơ Cơ thể &amp; Mục tiêu Calo/Macro</span>
       </button>
       <button type="button" data-bio-tab="bodyfat" onclick="switchBioTab('bodyfat')"
-        class="bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700">
-        <i class="fas fa-percent mr-1.5"></i>Đo % Mỡ cơ thể (Hải quân Mỹ / Deurenberg)
+        class="bio-tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center whitespace-nowrap text-slate-600 hover:text-emerald-700">
+        <i class="fas fa-percent mr-1.5"></i><span class="sm:hidden">Đo % Mỡ cơ thể</span><span class="hidden sm:inline">Đo % Mỡ cơ thể (Hải quân Mỹ / Deurenberg)</span>
       </button>
     </div>
 
     <!-- ==================== TAB 1: HỒ SƠ CƠ THỂ & MỤC TIÊU CALO/MACRO (SINGLE SOURCE OF TRUTH) ==================== -->
-    <section id="bio-tab-main">
-      <div class="grid lg:grid-cols-12 gap-6">
+    <section id="bio-tab-main" class="w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start w-full">
         <!-- LEFT COLUMN: Unified Input Forms (5 cols) -->
-        <div class="lg:col-span-5 space-y-5">
+        <div class="lg:col-span-5 min-w-0 space-y-5">
           <!-- 1. Biometrics Card -->
           <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-6">
             <h2 class="text-base sm:text-lg font-extrabold text-gray-900 mb-4 flex items-center gap-2">
@@ -100,46 +100,7 @@
                 </select>
               </div>
 
-              <!-- Merged BMR Formula Selector (3 Scientific Formulas + 5-level TDEE Table) -->
-              <details id="bmr-formula-details" class="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
-                <summary class="text-xs font-bold text-slate-600 hover:text-emerald-700 cursor-pointer flex items-center justify-between select-none">
-                  <span><i class="fas fa-fire text-amber-500 mr-1.5"></i>Công thức BMR &amp; Bảng TDEE 5 mức</span>
-                  <i class="fas fa-chevron-down text-[10px]"></i>
-                </summary>
-                <div class="pt-3 mt-2.5 border-t border-slate-200 space-y-3">
-                  <div class="grid sm:grid-cols-12 gap-2.5 items-end">
-                    <div class="sm:col-span-8">
-                      <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn công thức tính BMR</label>
-                      <select id="bio-bmr-formula" onchange="onDraftInputChange()" class="form-input text-xs font-semibold bg-white">
-                        <option value="mifflin" selected>Mifflin-St Jeor (khuyến nghị)</option>
-                        <option value="harris">Revised Harris-Benedict (1984)</option>
-                        <option value="katch">Katch-McArdle (cần % mỡ cơ thể)</option>
-                      </select>
-                    </div>
-                    <div id="bio-bf-wrap" class="hidden sm:col-span-4">
-                      <label class="block text-[11px] font-bold text-indigo-700 mb-1">% Mỡ cơ thể</label>
-                      <input type="number" id="bio-bodyfat" value="18" step="0.1" min="3" max="60" oninput="onDraftInputChange()" class="form-input text-xs font-bold bg-white">
-                    </div>
-                  </div>
-                  <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
-                    <table class="w-full text-[11px] text-left">
-                      <thead class="bg-slate-100 text-slate-500">
-                        <tr>
-                          <th class="px-2.5 py-1.5 font-extrabold">Mức vận động</th>
-                          <th class="px-2.5 py-1.5 font-extrabold text-right">TDEE (kcal)</th>
-                        </tr>
-                      </thead>
-                      <tbody id="tdee-5level-tbody" class="divide-y divide-slate-100"></tbody>
-                    </table>
-                  </div>
-                </div>
-              </details>
-
               <div id="bio-errors" class="hidden bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-600 font-medium"></div>
-
-              <button type="submit" class="btn-primary w-full py-2.5 rounded-xl text-sm justify-center">
-                <i class="fas fa-calculator"></i> Tính thử chỉ số (chưa lưu)
-              </button>
             </form>
           </div>
 
@@ -241,235 +202,169 @@
           </div>
         </div>
 
-        <!-- RIGHT COLUMN: Live Results & Synced Target Preview (7 cols) -->
-        <div class="lg:col-span-7 space-y-5">
+        <!-- RIGHT COLUMN: 3 Clean Visual SVG Blocks (7 cols) -->
+        <div class="lg:col-span-7 min-w-0 space-y-5">
           <div id="bio-placeholder" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-10 sm:p-12 text-center">
             <div class="w-16 h-16 rounded-full bg-emerald-100 flex items-center justify-center mx-auto mb-3">
               <i class="fas fa-calculator text-emerald-500 text-2xl"></i>
             </div>
             <h3 class="text-lg font-bold text-gray-900 mb-1">Chưa có chỉ số sinh trắc học</h3>
-            <p class="text-gray-500 text-sm max-w-md mx-auto">Nhập Tuổi, Chiều cao và Cân nặng để hệ thống tự tính BMI, TDEE và phác đồ Calo/Macro chuẩn cho riêng bạn.</p>
+            <p class="text-gray-500 text-sm max-w-md mx-auto">Nhập Tuổi, Chiều cao và Cân nặng để hệ thống hiển thị đồng hồ BMI, tháp năng lượng và lộ trình dinh dưỡng của bạn.</p>
             <button type="button" onclick="document.getElementById('bio-age')?.focus()" class="mt-4 btn-primary text-xs px-5 py-2.5 rounded-xl">
               <i class="fas fa-pen"></i> Nhập thông số cơ thể ngay
             </button>
           </div>
 
           <div id="bio-result-cards" class="hidden space-y-5">
-            <!-- BMI Card with Heartbeat & True Linear Ruler -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-              <div class="bg-gradient-to-r from-emerald-600 to-teal-500 px-6 py-4 flex items-center justify-between text-white">
-                <h3 class="font-bold text-base flex items-center gap-2"><i class="fas fa-weight-scale"></i> Chỉ số BMI (Chuẩn WHO Châu Á)</h3>
-                <span id="res-updated" class="text-xs opacity-90"></span>
+            <!-- KHỐI 1: Đồng hồ BMI (SVG Semi-Circle Gauge) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-extrabold text-sm sm:text-base text-slate-900 flex items-center gap-2">
+                    <i class="fas fa-gauge-high text-emerald-500"></i> Chỉ số BMI
+                  </h3>
+                  <span id="res-bmi-label" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border">--</span>
+                </div>
+                <span id="res-updated" class="text-[11px] font-medium text-slate-400"></span>
               </div>
-              <div class="p-6">
-                <div class="flex items-center justify-between gap-4 mb-5">
-                  <div>
-                    <div class="flex items-baseline gap-2.5">
-                      <div id="res-bmi" class="text-4xl sm:text-5xl font-extrabold text-gray-900 tracking-tight">--</div>
-                      <span class="text-xs font-semibold text-gray-400">kg/m²</span>
-                    </div>
-                    <div class="mt-2 flex flex-wrap items-center gap-2">
-                      <span id="res-bmi-label" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border">--</span>
-                      <span id="bmi-zone-hint" class="text-xs font-medium text-gray-500"></span>
-                    </div>
+
+              <div id="bmi-gauge-svg-wrap" class="w-full max-w-[300px] mx-auto"></div>
+
+              <p id="bmi-ideal-line" class="mt-2 text-center text-xs sm:text-sm font-semibold text-slate-600">
+                Cân nặng lý tưởng: -- – -- kg
+              </p>
+            </div>
+
+            <!-- KHỐI 2: Mô hình Năng lượng & Bình nước 2D (SVG) -->
+            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-stretch">
+                <!-- Trái: Biểu đồ cột bước nhảy BMR -> TDEE -> Mục tiêu Calo/ngày -->
+                <div class="sm:col-span-7 min-w-0 flex flex-col justify-between">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                    <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-1.5">
+                      <i class="fas fa-bolt text-amber-500"></i> Mô hình Năng lượng
+                    </h3>
+                    <span id="energy-delta-pill" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border bg-slate-50 text-slate-600 border-slate-200">--</span>
                   </div>
-                  <div class="flex flex-col items-center shrink-0">
-                    <div id="bmi-heart-ring" class="stat-ring transition-all duration-300" style="background:#ecfdf5; --ring-color:rgba(16,185,129,0.32);">
-                      <i id="bmi-heart-icon" class="fas fa-heart-pulse fg-heartbeat-icon text-3xl" style="color:#10b981; --hb-speed:1.5s;"></i>
-                    </div>
-                    <span id="bmi-heart-status" class="mt-1.5 text-[11px] font-extrabold text-emerald-600">--</span>
-                  </div>
+                  <div id="energy-step-svg-wrap" class="w-full"></div>
                 </div>
 
-                <!-- True-Scale Linear BMI Ruler (14.0 -> 34.0) -->
-                <div class="mt-2 pt-8 pb-1">
-                  <div class="relative">
-                    <div id="bmi-pointer-wrap" class="bmi-pointer-wrap absolute -top-9 z-20 -translate-x-1/2 flex flex-col items-center pointer-events-none" style="left:45%;">
-                      <div id="bmi-pointer-bubble" class="px-2.5 py-0.5 rounded-lg text-xs font-extrabold text-white shadow-md whitespace-nowrap" style="background:#10b981;">--</div>
-                      <div id="bmi-pointer-caret" class="w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent" style="border-top-color:#10b981;"></div>
-                    </div>
-
-                    <div class="relative flex h-4 rounded-full overflow-hidden shadow-inner bg-gray-100 ring-1 ring-black/5">
-                      <div data-bmi-seg="0" class="h-full transition-opacity duration-300 border-r border-white/80" style="width:22.5%; background:linear-gradient(90deg,#60a5fa,#3b82f6);"></div>
-                      <div data-bmi-seg="1" class="h-full transition-opacity duration-300 border-r border-white/80" style="width:22.5%; background:linear-gradient(90deg,#34d399,#10b981);"></div>
-                      <div data-bmi-seg="2" class="h-full transition-opacity duration-300 border-r border-white/80" style="width:10%; background:linear-gradient(90deg,#fbbf24,#f59e0b);"></div>
-                      <div data-bmi-seg="3" class="h-full transition-opacity duration-300 border-r border-white/80" style="width:25%; background:linear-gradient(90deg,#fb923c,#f97316);"></div>
-                      <div data-bmi-seg="4" class="h-full transition-opacity duration-300" style="width:20%; background:linear-gradient(90deg,#f87171,#dc2626);"></div>
-                    </div>
-
-                    <div id="bmi-pointer" class="bmi-pointer-wrap absolute top-1/2 -translate-x-1/2 -translate-y-1/2 z-10 pointer-events-none flex items-center justify-center" style="left:45%;">
-                      <span id="bmi-pointer-dot" class="w-5 h-5 rounded-full bg-white border-[3.5px] shadow-md block" style="border-color:#10b981;"></span>
+                <!-- Phải: Bình nước 2D SVG + Số ml / số ly -->
+                <div class="sm:col-span-5 min-w-0">
+                  <div class="h-full rounded-2xl bg-gradient-to-b from-cyan-50/80 to-sky-50/40 border border-cyan-100 p-3.5 sm:p-4 flex flex-row sm:flex-col items-center justify-center gap-4 sm:gap-2">
+                    <div id="water-bottle-svg-wrap" class="w-16 sm:w-20 shrink-0"></div>
+                    <div class="text-left sm:text-center min-w-0">
+                      <div class="text-[11px] font-extrabold uppercase tracking-wider text-cyan-700">Nhu cầu nước</div>
+                      <div id="res-water" class="text-xl sm:text-2xl font-black text-slate-900 leading-tight mt-0.5">-- ml</div>
+                      <div id="res-water-cups" class="inline-flex items-center gap-1 mt-1 px-2.5 py-0.5 rounded-full bg-cyan-100/90 text-cyan-800 text-xs font-extrabold">~-- ly</div>
                     </div>
                   </div>
-
-                  <div class="relative h-6 mt-1.5 text-[11px] font-bold text-slate-500 select-none">
-                    <span class="absolute left-0 flex flex-col items-start"><span class="w-px h-1.5 bg-slate-300 mb-0.5"></span>14</span>
-                    <span class="absolute -translate-x-1/2 flex flex-col items-center" style="left:22.5%;"><span class="w-0.5 h-2 bg-slate-400 mb-0.5"></span>18.5</span>
-                    <span class="absolute -translate-x-1/2 flex flex-col items-center" style="left:45%;"><span class="w-0.5 h-2 bg-slate-400 mb-0.5"></span>23.0</span>
-                    <span class="absolute -translate-x-1/2 flex flex-col items-center" style="left:55%;"><span class="w-0.5 h-2 bg-slate-400 mb-0.5"></span>25.0</span>
-                    <span class="absolute -translate-x-1/2 flex flex-col items-center" style="left:80%;"><span class="w-0.5 h-2 bg-slate-400 mb-0.5"></span>30.0</span>
-                    <span class="absolute right-0 flex flex-col items-end"><span class="w-px h-1.5 bg-slate-300 mb-0.5"></span>34+</span>
-                  </div>
-
-                  <div class="grid grid-cols-2 sm:grid-cols-5 gap-1.5 mt-3 text-[11px]">
-                    <div data-bmi-leg="0" class="rounded-lg px-2 py-1.5 border border-slate-100 bg-slate-50/70 text-center transition">
-                      <div class="flex items-center justify-center gap-1 font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-blue-500 shrink-0"></span>Thiếu cân</div>
-                      <div class="text-[10px] text-slate-400">&lt; 18.5</div>
-                    </div>
-                    <div data-bmi-leg="1" class="rounded-lg px-2 py-1.5 border border-slate-100 bg-slate-50/70 text-center transition">
-                      <div class="flex items-center justify-center gap-1 font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>Bình thường</div>
-                      <div class="text-[10px] text-slate-400">18.5 – 22.9</div>
-                    </div>
-                    <div data-bmi-leg="2" class="rounded-lg px-2 py-1.5 border border-slate-100 bg-slate-50/70 text-center transition">
-                      <div class="flex items-center justify-center gap-1 font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-amber-500 shrink-0"></span>Thừa cân</div>
-                      <div class="text-[10px] text-slate-400">23.0 – 24.9</div>
-                    </div>
-                    <div data-bmi-leg="3" class="rounded-lg px-2 py-1.5 border border-slate-100 bg-slate-50/70 text-center transition">
-                      <div class="flex items-center justify-center gap-1 font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-orange-500 shrink-0"></span>Béo phì I</div>
-                      <div class="text-[10px] text-slate-400">25.0 – 29.9</div>
-                    </div>
-                    <div data-bmi-leg="4" class="col-span-2 sm:col-span-1 rounded-lg px-2 py-1.5 border border-slate-100 bg-slate-50/70 text-center transition">
-                      <div class="flex items-center justify-center gap-1 font-bold text-slate-700"><span class="w-2 h-2 rounded-full bg-red-600 shrink-0"></span>Béo phì II+</div>
-                      <div class="text-[10px] text-slate-400">&ge; 30.0</div>
-                    </div>
-                  </div>
-
-                  <div id="bmi-advice-box" class="mt-3 rounded-xl px-3.5 py-2.5 text-xs border flex items-start gap-2.5 bg-slate-50 border-slate-200 text-slate-700"></div>
                 </div>
               </div>
             </div>
 
-            <!-- BMR / TDEE / Water Grid with Visual Bars -->
-            <div class="grid sm:grid-cols-3 gap-4">
-              <div class="bg-white rounded-2xl shadow-sm border border-blue-100 p-4 sm:p-5">
-                <div class="flex items-center justify-between gap-1 mb-1">
-                  <div id="res-bmr-label" class="text-xs text-blue-600 font-bold truncate"><i class="fas fa-fire mr-1"></i>BMR (Mifflin-St Jeor)</div>
-                  <span id="res-bmr-pct" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-600">--%</span>
-                </div>
-                <div id="res-bmr" class="text-2xl font-extrabold text-gray-900">--</div>
-                <div class="mt-2.5 h-2 rounded-full bg-blue-50 overflow-hidden">
-                  <div id="res-bmr-bar" class="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500 transition-all duration-500" style="width:65%"></div>
-                </div>
-                <div class="text-[11px] text-gray-500 mt-1.5">Nền trao đổi chất khi nghỉ ngơi</div>
-              </div>
-              <div class="bg-white rounded-2xl shadow-sm border border-amber-100 p-4 sm:p-5">
-                <div class="flex items-center justify-between gap-1 mb-1">
-                  <div class="text-xs text-amber-600 font-bold"><i class="fas fa-bolt mr-1"></i>TDEE (Tổng tiêu hao)</div>
-                  <span id="res-tdee-active" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-50 text-amber-700">+-- kcal</span>
-                </div>
-                <div id="res-tdee" class="text-2xl font-extrabold text-gray-900">--</div>
-                <div class="mt-2.5 h-2 rounded-full bg-amber-50 overflow-hidden flex">
-                  <div id="res-tdee-base-seg" class="h-full bg-blue-400 transition-all duration-500" style="width:65%" title="BMR nghỉ ngơi"></div>
-                  <div id="res-tdee-act-seg" class="h-full bg-amber-500 transition-all duration-500" style="width:35%" title="Calo vận động"></div>
-                </div>
-                <div id="res-pal-info" class="text-[11px] text-gray-500 mt-1.5">BMR × PAL (xanh: nghỉ · vàng: vận động)</div>
-              </div>
-              <div class="bg-white rounded-2xl shadow-sm border border-cyan-100 p-4 sm:p-5">
-                <div class="flex items-center justify-between gap-1 mb-1">
-                  <div class="text-xs text-cyan-600 font-bold"><i class="fas fa-glass-water mr-1"></i>Nhu cầu nước</div>
-                  <span id="res-water-cups" class="text-[10px] font-extrabold px-1.5 py-0.5 rounded-md bg-cyan-50 text-cyan-700">~-- ly</span>
-                </div>
-                <div id="res-water" class="text-2xl font-extrabold text-gray-900">--</div>
-                <div id="res-water-drops" class="mt-2.5 flex items-center gap-1"></div>
-                <div class="text-[11px] text-gray-500 mt-1.5">Khuyến nghị mỗi ly ~250 ml</div>
-              </div>
-            </div>
-
-            <!-- Active Goal, Roadmap Diagram & Macro Donut Card (Light Theme 2D Visuals) -->
-            <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-emerald-200/80 space-y-5">
-              <div class="flex flex-wrap items-start justify-between gap-3 pb-3.5 border-b border-slate-100">
-                <div>
+            <!-- KHỐI 3: Phác đồ Cân nặng & Vòng Donut Macro gọn nhẹ -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-200/80 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
                     <span class="inline-flex items-center gap-1.5 text-xs text-emerald-700 font-extrabold uppercase tracking-wider">
-                      <i class="fas fa-route text-emerald-500"></i> Phác đồ Mục tiêu &amp; Sơ đồ Macro
+                      <i class="fas fa-route text-emerald-500"></i> Phác đồ Cân nặng &amp; Macro
                     </span>
-                    <span id="gs-draft-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">Bản xem trước (chưa lưu)</span>
+                    <span id="gs-draft-badge" class="hidden px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 text-[10px] font-extrabold">Chưa lưu</span>
                   </div>
-                  <h3 id="gs-title" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Chưa thiết lập mục tiêu</h3>
+                  <h3 id="gs-title" class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Chưa thiết lập mục tiêu</h3>
                 </div>
-                <div class="bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200 rounded-2xl px-4 py-2.5 text-right">
-                  <div class="text-[11px] font-bold text-emerald-700">Hạn mức Calo nạp / ngày</div>
-                  <div id="gs-calo" class="text-2xl sm:text-3xl font-black text-emerald-700">-- kcal</div>
-                </div>
+                <span id="gs-roadmap-eta" class="text-[11px] font-bold text-emerald-700 bg-emerald-50/80 px-2.5 py-1 rounded-full border border-emerald-200">--</span>
               </div>
 
-              <!-- 1. Visual Weight & Calorie Trajectory Roadmap (2D Light Diagram) -->
-              <div class="rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/30 border border-slate-200/80 p-4">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                  <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
-                    <i class="fas fa-diagram-project text-emerald-600"></i> Phác đồ dự kiến lộ trình cân nặng
-                  </span>
-                  <span id="gs-roadmap-eta" class="text-[11px] font-bold text-emerald-700 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200 shadow-2xs">--</span>
-                </div>
-                <div id="gs-roadmap-svg-wrap" class="w-full overflow-x-auto"></div>
-                <div id="gs-energy-Compare" class="mt-2.5 grid grid-cols-3 gap-2 text-center text-[11px]"></div>
+              <!-- 1. Đường cong lộ trình cân nặng SVG (đã bỏ 3 ô BMR/TDEE/Thặng dư trùng lặp) -->
+              <div class="rounded-2xl bg-gradient-to-b from-slate-50/90 to-emerald-50/30 border border-slate-200/70 p-3 sm:p-3.5 overflow-hidden">
+                <div id="gs-roadmap-svg-wrap" class="w-full"></div>
               </div>
 
-              <!-- 2. Visual Macro Donut Chart + Color-Coded Macro Cards -->
-              <div class="grid sm:grid-cols-12 gap-4 items-center">
-                <div class="sm:col-span-5 flex flex-col items-center justify-center bg-slate-50/80 rounded-2xl border border-slate-200/70 p-4">
-                  <div id="gs-macro-donut" class="relative w-36 h-36 flex items-center justify-center"></div>
-                  <div class="mt-2 flex items-center gap-3 text-[11px] font-bold text-slate-600">
-                    <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></i>Đạm</span>
-                    <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></i>Tinh bột</span>
-                    <span class="inline-flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></i>Chất béo</span>
-                  </div>
+              <!-- 2. Duy nhất 1 vòng Donut Macro SVG + 3 thẻ chú thích siêu gọn -->
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                <div class="sm:col-span-5 flex items-center justify-center">
+                  <div id="gs-macro-donut" class="relative w-32 h-32 sm:w-36 sm:h-36 flex items-center justify-center shrink-0"></div>
                 </div>
-
-                <div class="sm:col-span-7 space-y-2.5">
-                  <!-- Macro Visual Ratio Bar -->
-                  <div class="flex h-5 rounded-full overflow-hidden text-[10px] font-extrabold text-white shadow-inner bg-slate-200">
-                    <div id="gs-bar-p" class="bg-emerald-500 flex items-center justify-center transition-all duration-300" style="width:30%">30%</div>
-                    <div id="gs-bar-c" class="bg-sky-500 flex items-center justify-center transition-all duration-300" style="width:45%">45%</div>
-                    <div id="gs-bar-f" class="bg-rose-500 flex items-center justify-center transition-all duration-300" style="width:25%">25%</div>
+                <div class="sm:col-span-7 space-y-2 min-w-0">
+                  <div class="flex items-center gap-2.5 bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3.5 py-2.5">
+                    <span class="w-3 h-3 rounded-full bg-emerald-500 shrink-0"></span>
+                    <span id="gs-p" class="text-xs sm:text-sm font-extrabold text-slate-800">Đạm · --g (--%)</span>
                   </div>
-
-                  <div class="grid grid-cols-1 gap-2">
-                    <div class="flex items-center justify-between bg-emerald-50/70 border border-emerald-200/80 rounded-xl px-3.5 py-2.5">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-emerald-500 text-white flex items-center justify-center text-xs font-black">P</span>
-                        <div>
-                          <div class="text-xs font-extrabold text-slate-800">Chất đạm (Protein)</div>
-                          <div id="gs-p-kcal" class="text-[11px] text-emerald-700 font-semibold">-- kcal (4 kcal/g)</div>
-                        </div>
-                      </div>
-                      <div id="gs-p" class="text-base font-black text-emerald-700">-- g</div>
-                    </div>
-                    <div class="flex items-center justify-between bg-sky-50/70 border border-sky-200/80 rounded-xl px-3.5 py-2.5">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-sky-500 text-white flex items-center justify-center text-xs font-black">C</span>
-                        <div>
-                          <div class="text-xs font-extrabold text-slate-800">Tinh bột (Carb)</div>
-                          <div id="gs-c-kcal" class="text-[11px] text-sky-700 font-semibold">-- kcal (4 kcal/g)</div>
-                        </div>
-                      </div>
-                      <div id="gs-c" class="text-base font-black text-sky-700">-- g</div>
-                    </div>
-                    <div class="flex items-center justify-between bg-rose-50/70 border border-rose-200/80 rounded-xl px-3.5 py-2.5">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-lg bg-rose-500 text-white flex items-center justify-center text-xs font-black">F</span>
-                        <div>
-                          <div class="text-xs font-extrabold text-slate-800">Chất béo (Fat)</div>
-                          <div id="gs-f-kcal" class="text-[11px] text-rose-700 font-semibold">-- kcal (9 kcal/g)</div>
-                        </div>
-                      </div>
-                      <div id="gs-f" class="text-base font-black text-rose-700">-- g</div>
-                    </div>
+                  <div class="flex items-center gap-2.5 bg-sky-50/70 border border-sky-200/80 rounded-xl px-3.5 py-2.5">
+                    <span class="w-3 h-3 rounded-full bg-sky-500 shrink-0"></span>
+                    <span id="gs-c" class="text-xs sm:text-sm font-extrabold text-slate-800">Tinh bột · --g (--%)</span>
+                  </div>
+                  <div class="flex items-center gap-2.5 bg-rose-50/70 border border-rose-200/80 rounded-xl px-3.5 py-2.5">
+                    <span class="w-3 h-3 rounded-full bg-rose-500 shrink-0"></span>
+                    <span id="gs-f" class="text-xs sm:text-sm font-extrabold text-slate-800">Chất béo · --g (--%)</span>
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
 
-              <!-- 3-Goal Visual Bar Comparison Table (Synced to Same Formula) -->
-              <div class="pt-3 border-t border-slate-100 overflow-x-auto">
-                <div class="text-xs font-extrabold text-slate-700 mb-2 flex items-center justify-between">
-                  <span><i class="fas fa-chart-bar text-emerald-600 mr-1.5"></i>So sánh trực quan 3 hướng lộ trình (bấm để chọn nhanh)</span>
-                  <span class="text-[10px] font-semibold text-slate-400">Đơn vị: kcal &amp; gram/ngày</span>
+      <!-- PROGRESSIVE DISCLOSURE: Gộp Công thức BMR, Bảng TDEE 5 mức & Bảng so sánh 3 hướng lộ trình (Mặc định ĐÓNG) -->
+      <details id="bmr-formula-details" class="group mt-6 bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <summary class="px-4 sm:px-5 py-4 cursor-pointer select-none flex items-center justify-between gap-3 text-xs sm:text-sm font-extrabold text-slate-800 hover:bg-slate-50/80 transition list-none [&::-webkit-details-marker]:hidden">
+          <span class="flex items-center gap-2.5 min-w-0">
+            <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+              <i class="fas fa-layer-group text-xs"></i>
+            </span>
+            <span class="leading-snug">Xem chi tiết công thức &amp; so sánh lộ trình</span>
+          </span>
+          <i class="fas fa-chevron-down text-xs text-slate-400 shrink-0 transition-transform duration-200 group-open:rotate-180"></i>
+        </summary>
+        <div class="px-4 sm:px-5 pb-5 pt-4 border-t border-slate-100 space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <!-- 1. Công thức BMR & Bảng TDEE 5 mức -->
+            <div class="lg:col-span-5 space-y-3 min-w-0">
+              <div class="text-xs font-extrabold text-slate-700 flex items-center gap-1.5">
+                <i class="fas fa-fire text-amber-500"></i> Công thức BMR &amp; Bảng TDEE 5 mức
+              </div>
+              <div class="grid sm:grid-cols-12 gap-2.5 items-end">
+                <div class="sm:col-span-8 min-w-0">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Chọn công thức tính BMR</label>
+                  <select id="bio-bmr-formula" onchange="onDraftInputChange()" class="form-input text-xs font-semibold bg-white">
+                    <option value="mifflin" selected>Mifflin-St Jeor (khuyến nghị)</option>
+                    <option value="harris">Revised Harris-Benedict (1984)</option>
+                    <option value="katch">Katch-McArdle (cần % mỡ cơ thể)</option>
+                  </select>
                 </div>
-                <table class="w-full text-[11px] text-left min-w-[420px]">
+                <div id="bio-bf-wrap" class="hidden sm:col-span-4 min-w-0">
+                  <label class="block text-[11px] font-bold text-indigo-700 mb-1">% Mỡ cơ thể</label>
+                  <input type="number" id="bio-bodyfat" value="18" step="0.1" min="3" max="60" oninput="onDraftInputChange()" class="form-input text-xs font-bold bg-white">
+                </div>
+              </div>
+              <div class="rounded-xl border border-slate-200 bg-white overflow-hidden">
+                <table class="w-full text-[11px] text-left">
+                  <thead class="bg-slate-100 text-slate-500">
+                    <tr>
+                      <th class="px-2.5 py-1.5 font-extrabold">Mức vận động</th>
+                      <th class="px-2.5 py-1.5 font-extrabold text-right">TDEE (kcal)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tdee-5level-tbody" class="divide-y divide-slate-100"></tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- 2. Bảng so sánh 3 hướng lộ trình -->
+            <div class="lg:col-span-7 space-y-3 min-w-0">
+              <div class="text-xs font-extrabold text-slate-700 flex flex-wrap items-center justify-between gap-1">
+                <span><i class="fas fa-chart-bar text-emerald-600 mr-1.5"></i>So sánh 3 hướng lộ trình (bấm để chọn nhanh)</span>
+                <span class="text-[10px] font-semibold text-slate-400">kcal &amp; gram/ngày</span>
+              </div>
+              <div class="rounded-xl border border-slate-200/80 p-3 overflow-x-auto">
+                <table class="w-full text-[11px] text-left min-w-[380px]">
                   <thead class="text-slate-500 border-b border-slate-100">
                     <tr>
                       <th class="pb-1.5 font-bold">Lộ trình</th>
-                      <th class="pb-1.5 font-bold w-36">Biểu đồ Calo</th>
+                      <th class="pb-1.5 font-bold w-28 sm:w-36">Biểu đồ Calo</th>
                       <th class="pb-1.5 text-right font-bold">Calo/ngày</th>
                       <th class="pb-1.5 text-right font-bold text-emerald-700">P</th>
                       <th class="pb-1.5 text-right font-bold text-sky-700">C</th>
@@ -480,55 +375,55 @@
                 </table>
               </div>
             </div>
+          </div>
 
-            <!-- Weight History Chart & Strip -->
-            <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h4 class="font-bold text-gray-900 text-sm flex items-center gap-2">
-                  <i class="fas fa-chart-line text-emerald-500"></i> Biểu đồ diễn biến cân nặng gần đây
-                </h4>
-                <div class="flex items-center gap-2">
-                  <span id="weight-history-delta" class="hidden text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
-                  <a href="account.html#measurements" class="text-xs font-bold text-emerald-600 hover:underline">Xem số đo các vòng →</a>
-                </div>
+          <!-- 3. Diễn biến cân nặng gần đây -->
+          <div class="pt-4 border-t border-slate-100">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h4 class="font-bold text-gray-900 text-xs sm:text-sm flex items-center gap-2">
+                <i class="fas fa-chart-line text-emerald-500"></i> Diễn biến cân nặng gần đây
+              </h4>
+              <div class="flex items-center gap-2">
+                <span id="weight-history-delta" class="hidden text-[11px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
+                <a href="account.html#measurements" class="text-xs font-bold text-emerald-600 hover:underline">Xem số đo các vòng →</a>
               </div>
-              <div id="weight-history-chart" class="mb-3"></div>
-              <div id="weight-history-list" class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-1"></div>
             </div>
+            <div id="weight-history-chart" class="mb-3"></div>
+            <div id="weight-history-list" class="flex gap-2 overflow-x-auto fg-no-scrollbar pb-1"></div>
           </div>
         </div>
-      </div>
+      </details>
 
-      <!-- DEDICATED STICKY BOTTOM SAVE BAR (padded right so chat FAB never overlaps Save button) -->
-      <div id="profile-save-bar" class="sticky bottom-16 md:bottom-3 z-30 mt-6 mb-2 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200/80 shadow-lg p-4 sm:p-5 pr-[5.25rem] md:pr-[5.5rem] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all">
-        <div class="flex items-start gap-3 min-w-0">
-          <span id="save-status-icon" class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-base">
+      <!-- DEDICATED STICKY BOTTOM SAVE BAR -->
+      <div id="profile-save-bar" class="sticky bottom-16 md:bottom-3 z-30 mt-5 mb-2 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200/80 shadow-lg p-3.5 sm:p-4 md:pr-20 2xl:pr-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all">
+        <div class="flex items-center gap-3 min-w-0">
+          <span id="save-status-icon" class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-sm">
             <i class="fas fa-check-circle"></i>
           </span>
           <div class="min-w-0">
-            <div id="save-status-title" class="text-sm font-extrabold text-slate-900">Hồ sơ đã được lưu &amp; đồng bộ</div>
-            <p id="save-status-desc" class="text-xs text-slate-500 mt-0.5">Mọi thay đổi ở trên chỉ hiển thị tính thử. Dữ liệu chỉ được lưu vào CSDL khi bạn bấm nút Lưu bên cạnh.</p>
+            <div id="save-status-title" class="text-xs sm:text-sm font-extrabold text-slate-900">Hồ sơ đã lưu &amp; đồng bộ</div>
+            <p id="save-status-desc" class="text-[11px] sm:text-xs text-slate-500 mt-0.5">Chỉ số và mục tiêu đã sẵn sàng trên Nhật ký Tracking.</p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto justify-end shrink-0">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end shrink-0">
           <button type="button" id="btn-reset-draft" onclick="resetToSavedProfile()"
-            class="hidden min-h-[2.5rem] px-4 py-2 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs sm:text-sm font-bold transition">
-            <i class="fas fa-rotate-left mr-1"></i> Hủy thay đổi
+            class="hidden min-h-[2.375rem] px-3.5 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-50 text-xs font-bold transition">
+            <i class="fas fa-rotate-left mr-1"></i> Hủy
           </button>
           <a id="btn-after-save-tracking" href="tracking.html"
-            class="w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-extrabold transition">
-            <i class="fas fa-calendar-check"></i> Sang Nhật ký Tracking →
+            class="w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold transition">
+            <i class="fas fa-calendar-check"></i> Nhật ký Tracking →
           </a>
           <button type="button" id="btn-save-all" onclick="handleSaveAll(this)"
-            class="w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition">
-            <i class="fas fa-floppy-disk"></i> Lưu Hồ sơ &amp; Đồng bộ Tracking
+            class="w-full sm:w-auto h-10 sm:min-w-[8.5rem] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition">
+            <i class="fas fa-floppy-disk"></i> Lưu Hồ sơ
           </button>
         </div>
       </div>
     </section>
 
     <!-- ==================== TAB 2: ĐO % MỠ CƠ THỂ (HẢI QUÂN HOA KỲ / DEURENBERG – HỆ MÉT CHUẨN) ==================== -->
-    <section id="bio-tab-bodyfat" class="hidden">
+    <section id="bio-tab-bodyfat" class="hidden w-full">
       <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm p-5 sm:p-7 space-y-5">
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div id="bf-gender-track" data-fg-glider class="grid grid-cols-2 bg-slate-100 p-1 rounded-2xl gap-1 w-full sm:w-64">
@@ -716,8 +611,8 @@
       document.querySelectorAll('.bio-tab-btn').forEach(btn => {
         const active = btn.getAttribute('data-bio-tab') === tab;
         btn.className = active
-          ? 'bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-emerald-600 text-white shadow-sm'
-          : 'bio-tab-btn px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap text-slate-600 hover:text-emerald-700';
+          ? 'bio-tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-center whitespace-nowrap bg-emerald-600 text-white shadow-sm'
+          : 'bio-tab-btn px-3 sm:px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-center whitespace-nowrap text-slate-600 hover:text-emerald-700';
       });
       FlexUI.syncTabGlider('bio-top-tabs');
       if (tab === 'bodyfat') {
@@ -737,27 +632,27 @@
       const goTrkBtn = document.getElementById('btn-after-save-tracking');
 
       if (dirty) {
-        bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-6 mb-2 bg-amber-50/95 backdrop-blur rounded-2xl border-2 border-amber-300 shadow-lg p-4 sm:p-5 pr-[5.25rem] md:pr-[5.5rem] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all';
-        icon.className = 'w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-base';
+        bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-5 mb-2 bg-amber-50/95 backdrop-blur rounded-2xl border-2 border-amber-300 shadow-lg p-3.5 sm:p-4 md:pr-20 2xl:pr-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-sm';
         icon.innerHTML = '<i class="fas fa-pen-to-square"></i>';
-        title.textContent = 'Đang xem kết quả tính thử (chưa lưu vào CSDL)';
-        desc.innerHTML = detailMsg || 'Chỉ số mới đang hiển thị xem trước. Bấm <strong>Lưu Hồ sơ &amp; Đồng bộ Tracking</strong> để áp dụng chính thức.';
+        title.textContent = 'Có thay đổi chưa lưu';
+        desc.innerHTML = detailMsg || 'Chỉ số đã cập nhật trực tiếp. Bấm <strong>Lưu Hồ sơ</strong> để đồng bộ sang Nhật ký Tracking.';
         resetBtn.classList.remove('hidden');
         if (goTrkBtn) goTrkBtn.classList.add('hidden');
-        saveBtn.className = 'w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition';
+        saveBtn.className = 'w-full sm:w-auto h-10 sm:min-w-[8.5rem] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition';
       } else {
-        bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-6 mb-2 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200/80 shadow-lg p-4 sm:p-5 pr-[5.25rem] md:pr-[5.5rem] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-all';
-        icon.className = 'w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-base';
+        bar.className = 'sticky bottom-16 md:bottom-3 z-30 mt-5 mb-2 bg-white/95 backdrop-blur rounded-2xl border-2 border-slate-200/80 shadow-lg p-3.5 sm:p-4 md:pr-20 2xl:pr-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all';
+        icon.className = 'w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-sm';
         icon.innerHTML = '<i class="fas fa-check-circle"></i>';
-        title.textContent = 'Hồ sơ đã được lưu & đồng bộ';
-        desc.innerHTML = 'Hạn mức Calo &amp; Macro đã sẵn sàng trên Nhật ký hôm nay.';
+        title.textContent = 'Hồ sơ đã lưu & đồng bộ';
+        desc.innerHTML = 'Chỉ số và mục tiêu đã sẵn sàng trên Nhật ký Tracking.';
         resetBtn.classList.add('hidden');
         if (goTrkBtn) {
           goTrkBtn.className = justSaved
-            ? 'w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition'
-            : 'w-full sm:w-auto h-11 sm:h-10 inline-flex items-center justify-center gap-1.5 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs sm:text-sm font-extrabold transition';
+            ? 'w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md transition'
+            : 'w-full sm:w-auto h-10 inline-flex items-center justify-center gap-1.5 px-3.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-extrabold transition';
         }
-        saveBtn.className = 'w-full sm:w-auto h-11 sm:h-10 sm:min-w-[9rem] inline-flex items-center justify-center gap-2 px-5 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-sm font-extrabold shadow-lg transition';
+        saveBtn.className = 'w-full sm:w-auto h-10 sm:min-w-[8.5rem] inline-flex items-center justify-center gap-2 px-4 rounded-xl bg-slate-900 hover:bg-emerald-700 text-white text-xs sm:text-sm font-extrabold shadow-md transition';
       }
     }
 
@@ -964,10 +859,7 @@
     function handleCalcPreview(e) {
       e.preventDefault();
       const ok = recomputeLivePreview(true, true);
-      if (ok) {
-        setSaveBarState(true);
-        FlexUI.toast('Đã cập nhật kết quả tính thử bên phải (chưa lưu vào CSDL).', 'info');
-      }
+      if (ok) setSaveBarState(true);
     }
 
     function recomputeLivePreview(isPreview, showValidationToast = false) {
@@ -997,7 +889,7 @@
         height: parseFloat(bp.height),
         weight: parseFloat(bp.weight),
         ...calc,
-        updatedAt: isPreview ? 'Kết quả tính thử (chưa lưu)' : (savedBio?.updatedAt ? `Cập nhật: ${FlexUI.formatDateVN(savedBio.updatedAt)}` : '')
+        updatedAt: isPreview ? 'Đang xem trước' : (savedBio?.updatedAt ? `Cập nhật: ${FlexUI.formatDateVN(savedBio.updatedAt)}` : '')
       };
       renderBioResults(bioDisplay);
       render5LevelTdeeTable(calc.bmr, bp.activityLevel);
@@ -1020,6 +912,7 @@
         warnEl.classList.remove('hidden');
       }
 
+      renderEnergyAndWater(bioDisplay, goalCalc.targetCalories);
       renderGoalCard({
         ...gp,
         targetCalories: goalCalc.targetCalories,
@@ -1111,11 +1004,26 @@
     }
 
     function getBmiTheme(bmi) {
-      if (bmi < 18.5) return { idx: 0, hex: '#3b82f6', ringBg: '#eff6ff', ringGlow: 'rgba(59,130,246,0.36)', shadow: '0 8px 24px rgba(59,130,246,0.22)', hbSpeed: '1.9s', badgeCls: 'bg-blue-100 text-blue-700 border-blue-200', legCls: 'border-blue-400 bg-blue-50 ring-1 ring-blue-300 shadow-sm', adviceCls: 'bg-blue-50/80 border-blue-200 text-blue-900', heartText: 'Cần tăng cân', hint: 'Dưới ngưỡng 18.5 (Thiếu năng lượng)' };
-      if (bmi < 23.0) return { idx: 1, hex: '#10b981', ringBg: '#ecfdf5', ringGlow: 'rgba(16,185,129,0.36)', shadow: '0 8px 24px rgba(16,185,129,0.22)', hbSpeed: '1.5s', badgeCls: 'bg-emerald-100 text-emerald-700 border-emerald-200', legCls: 'border-emerald-400 bg-emerald-50 ring-1 ring-emerald-300 shadow-sm', adviceCls: 'bg-emerald-50/80 border-emerald-200 text-emerald-900', heartText: 'Khỏe mạnh', hint: 'Nằm trong chuẩn lý tưởng 18.5 – 22.9' };
-      if (bmi < 25.0) return { idx: 2, hex: '#f59e0b', ringBg: '#fffbeb', ringGlow: 'rgba(245,158,11,0.40)', shadow: '0 8px 24px rgba(245,158,11,0.24)', hbSpeed: '1.25s', badgeCls: 'bg-amber-100 text-amber-800 border-amber-200', legCls: 'border-amber-400 bg-amber-50 ring-1 ring-amber-300 shadow-sm', adviceCls: 'bg-amber-50/80 border-amber-200 text-amber-900', heartText: 'Cần kiểm soát', hint: 'Vượt nhẹ ngưỡng 23.0 (Tiền béo phì)' };
-      if (bmi < 30.0) return { idx: 3, hex: '#f97316', ringBg: '#fff7ed', ringGlow: 'rgba(249,115,22,0.44)', shadow: '0 8px 24px rgba(249,115,22,0.26)', hbSpeed: '1.05s', badgeCls: 'bg-orange-100 text-orange-800 border-orange-200', legCls: 'border-orange-400 bg-orange-50 ring-1 ring-orange-300 shadow-sm', adviceCls: 'bg-orange-50/80 border-orange-200 text-orange-900', heartText: 'Cảnh báo cao', hint: 'Ngưỡng Béo phì độ I (25.0 – 29.9)' };
-      return { idx: 4, hex: '#dc2626', ringBg: '#fef2f2', ringGlow: 'rgba(220,38,38,0.48)', shadow: '0 8px 24px rgba(220,38,38,0.30)', hbSpeed: '0.85s', badgeCls: 'bg-red-100 text-red-700 border-red-200', legCls: 'border-red-400 bg-red-50 ring-1 ring-red-300 shadow-sm', adviceCls: 'bg-red-50/80 border-red-200 text-red-900', heartText: 'Nguy cơ cao', hint: 'Vượt ngưỡng 30.0 (Cần kế hoạch giảm mỡ)' };
+      if (bmi < 18.5) return { zoneIdx: 0, hex: '#3b82f6', badgeCls: 'bg-blue-100 text-blue-700 border-blue-200' };
+      if (bmi < 23.0) return { zoneIdx: 1, hex: '#10b981', badgeCls: 'bg-emerald-100 text-emerald-700 border-emerald-200' };
+      if (bmi < 25.0) return { zoneIdx: 2, hex: '#f59e0b', badgeCls: 'bg-amber-100 text-amber-800 border-amber-200' };
+      if (bmi < 30.0) return { zoneIdx: 3, hex: '#f97316', badgeCls: 'bg-orange-100 text-orange-800 border-orange-200' };
+      return { zoneIdx: 3, hex: '#ef4444', badgeCls: 'bg-red-100 text-red-700 border-red-200' };
+    }
+
+    function _bmiPolar(cx, cy, r, degFromLeft) {
+      const rad = Math.PI - (degFromLeft * Math.PI) / 180;
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy - r * Math.sin(rad)
+      };
+    }
+
+    function _bmiArcPath(cx, cy, r, d1, d2) {
+      const p1 = _bmiPolar(cx, cy, r, d1);
+      const p2 = _bmiPolar(cx, cy, r, d2);
+      const large = (d2 - d1) > 180 ? 1 : 0;
+      return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
     }
 
     function renderBioResults(bio) {
@@ -1124,96 +1032,240 @@
       const bmi = Math.round((Number(bio.bmi) || 0) * 10) / 10;
       const t = getBmiTheme(bmi);
 
-      const bmiEl = document.getElementById('res-bmi');
-      bmiEl.textContent = bmi.toFixed(1);
-      bmiEl.style.color = t.hex;
-
       const labelEl = document.getElementById('res-bmi-label');
-      labelEl.className = `inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold border ${t.badgeCls}`;
-      labelEl.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${t.hex}"></span>${esc(bio.bmiLabel)}`;
-      document.getElementById('bmi-zone-hint').textContent = t.hint;
-      document.getElementById('res-updated').textContent = bio.updatedAt || '';
+      if (labelEl) {
+        labelEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-extrabold border ${t.badgeCls}`;
+        labelEl.innerHTML = `<span class="w-2 h-2 rounded-full" style="background:${t.hex}"></span>${esc(bio.bmiLabel)}`;
+      }
+      const updEl = document.getElementById('res-updated');
+      if (updEl) updEl.textContent = bio.updatedAt || '';
 
-      const ring = document.getElementById('bmi-heart-ring');
-      const heart = document.getElementById('bmi-heart-icon');
-      const heartStatus = document.getElementById('bmi-heart-status');
-      ring.style.background = t.ringBg;
-      ring.style.boxShadow = t.shadow;
-      ring.style.setProperty('--ring-color', t.ringGlow);
-      heart.style.color = t.hex;
-      heart.style.setProperty('--hb-speed', t.hbSpeed);
-      heartStatus.textContent = t.heartText;
-      heartStatus.style.color = t.hex;
+      // KHỐI 1: SVG Semi-Circle BMI Gauge
+      const gaugeWrap = document.getElementById('bmi-gauge-svg-wrap');
+      if (gaugeWrap) {
+        const cx = 140, cy = 128, r = 94;
+        let deg = 72;
+        if (bmi < 18.5) {
+          deg = Math.max(4, Math.min(41, ((bmi - 14.0) / 4.5) * 42));
+        } else if (bmi < 23.0) {
+          deg = 45 + ((bmi - 18.5) / 4.5) * 54;
+        } else if (bmi < 25.0) {
+          deg = 102 + ((bmi - 23.0) / 2.0) * 32;
+        } else {
+          deg = Math.max(137, Math.min(176, 137 + ((bmi - 25.0) / 9.0) * 43));
+        }
 
-      const clampedPct = Math.max(2, Math.min(98, ((bmi - 14.0) / 20.0) * 100));
-      document.getElementById('bmi-pointer-wrap').style.left = clampedPct.toFixed(2) + '%';
-      document.getElementById('bmi-pointer').style.left = clampedPct.toFixed(2) + '%';
-      document.getElementById('bmi-pointer-bubble').textContent = bmi.toFixed(1);
-      document.getElementById('bmi-pointer-bubble').style.background = t.hex;
-      document.getElementById('bmi-pointer-caret').style.borderTopColor = t.hex;
-      document.getElementById('bmi-pointer-dot').style.borderColor = t.hex;
+        const segs = [
+          { idx: 0, d1: 0,   d2: 42,  stroke: '#3b82f6', label: 'Thiếu cân',   dotCls: 'bg-blue-500' },
+          { idx: 1, d1: 45,  d2: 99,  stroke: '#10b981', label: 'Bình thường', dotCls: 'bg-emerald-500' },
+          { idx: 2, d1: 102, d2: 134, stroke: '#f59e0b', label: 'Thừa cân',    dotCls: 'bg-amber-500' },
+          { idx: 3, d1: 137, d2: 180, stroke: 'url(#fgBmiObeseGrad)', label: 'Béo phì', dotCls: 'bg-orange-500' }
+        ];
+        const t185 = _bmiPolar(cx, cy, 113, 43.5);
+        const t230 = _bmiPolar(cx, cy, 113, 100.5);
+        const t250 = _bmiPolar(cx, cy, 113, 135.5);
+        const needleBaseL = _bmiPolar(cx, cy, 64, deg - 3.2);
+        const needleBaseR = _bmiPolar(cx, cy, 64, deg + 3.2);
+        const needleTip   = _bmiPolar(cx, cy, 83, deg);
+        const markerPt    = _bmiPolar(cx, cy, r, deg);
 
-      document.querySelectorAll('[data-bmi-seg]').forEach(el => {
-        el.style.opacity = Number(el.getAttribute('data-bmi-seg')) === t.idx ? '1' : '0.42';
-      });
-      document.querySelectorAll('[data-bmi-leg]').forEach(el => {
-        const active = Number(el.getAttribute('data-bmi-leg')) === t.idx;
-        const isLast = Number(el.getAttribute('data-bmi-leg')) === 4;
-        el.className = `${isLast ? 'col-span-2 sm:col-span-1 ' : ''}rounded-lg px-2 py-1.5 border text-center transition ${active ? t.legCls : 'border-slate-100 bg-slate-50/70 opacity-70'}`;
-      });
+        gaugeWrap.innerHTML = `
+          <svg viewBox="0 0 280 148" class="w-full h-auto select-none block" role="img" aria-label="Đồng hồ bán nguyệt BMI">
+            <defs>
+              <linearGradient id="fgBmiObeseGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#f97316"></stop>
+                <stop offset="100%" stop-color="#ef4444"></stop>
+              </linearGradient>
+            </defs>
+            ${segs.map(s => `
+              <path d="${_bmiArcPath(cx, cy, r, s.d1, s.d2)}" fill="none" stroke="${s.stroke}"
+                stroke-width="18" stroke-linecap="butt" opacity="${s.idx === t.zoneIdx ? '1' : '0.28'}"></path>
+            `).join('')}
 
-      const hCm = Number(bio.height) || 0;
-      const wKg = Number(bio.weight) || 0;
-      const adviceBox = document.getElementById('bmi-advice-box');
-      if (hCm >= 50) {
-        const hM = hCm / 100;
-        const minIdeal = (18.5 * hM * hM).toFixed(1);
-        const maxIdeal = (22.9 * hM * hM).toFixed(1);
-        let deltaMsg = 'Bạn đang ở mức cân nặng lý tưởng — hãy duy trì đều đặn nhé!';
-        if (wKg > 0 && bmi < 18.5) deltaMsg = `Cần tăng khoảng <strong>+${(Number(minIdeal) - wKg).toFixed(1)} kg</strong> để chạm ngưỡng bình thường.`;
-        else if (wKg > 0 && bmi >= 23.0) deltaMsg = `Hiện vượt ngưỡng bình thường khoảng <strong>+${(wKg - Number(maxIdeal)).toFixed(1)} kg</strong>.`;
-        adviceBox.className = `mt-3 rounded-xl px-3.5 py-2.5 text-xs border flex items-start gap-2.5 ${t.adviceCls}`;
-        adviceBox.innerHTML = `<i class="fas fa-circle-info mt-0.5 shrink-0" style="color:${t.hex}"></i>
-          <div>Cân nặng lý tưởng cho chiều cao <strong>${hCm} cm</strong> (BMI 18.5–22.9): <strong>${minIdeal} – ${maxIdeal} kg</strong>. ${deltaMsg}</div>`;
-      } else {
-        adviceBox.className = 'hidden';
+            <!-- Mốc ranh giới WHO Châu Á -->
+            <text x="${t185.x.toFixed(1)}" y="${t185.y.toFixed(1)}" text-anchor="end" fill="#64748b" font-size="10" font-weight="700">18.5</text>
+            <text x="${t230.x.toFixed(1)}" y="${(t230.y - 2).toFixed(1)}" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">23</text>
+            <text x="${t250.x.toFixed(1)}" y="${t250.y.toFixed(1)}" text-anchor="start" fill="#64748b" font-size="10" font-weight="700">25</text>
+
+            <!-- Kim tam giác & Điểm chỉ vị trí BMI hiện tại -->
+            <polygon points="${needleBaseL.x.toFixed(1)},${needleBaseL.y.toFixed(1)} ${needleTip.x.toFixed(1)},${needleTip.y.toFixed(1)} ${needleBaseR.x.toFixed(1)},${needleBaseR.y.toFixed(1)}" fill="${t.hex}"></polygon>
+            <circle cx="${markerPt.x.toFixed(1)}" cy="${markerPt.y.toFixed(1)}" r="13" fill="${t.hex}" fill-opacity="0.18"></circle>
+            <circle cx="${markerPt.x.toFixed(1)}" cy="${markerPt.y.toFixed(1)}" r="8" fill="#ffffff" stroke="${t.hex}" stroke-width="4.5"></circle>
+
+            <!-- Số BMI lớn ở tâm -->
+            <text id="res-bmi" x="${cx}" y="110" text-anchor="middle" fill="${t.hex}" font-size="35" font-weight="900">${bmi.toFixed(1)}</text>
+            <text x="${cx}" y="127" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-weight="700">BMI (kg/m²)</text>
+          </svg>
+          <div class="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]">
+            ${segs.map(s => `
+              <span class="inline-flex items-center gap-1 ${s.idx === t.zoneIdx ? 'font-extrabold text-slate-900' : 'font-medium text-slate-400'}">
+                <i class="w-2 h-2 rounded-full ${s.dotCls} inline-block"></i>${s.label}
+              </span>`).join('')}
+          </div>`;
       }
 
-      document.getElementById('res-bmr-label').innerHTML = `<i class="fas fa-fire mr-1"></i>${esc(FORMULA_LABELS[bio.bmrFormula] || FORMULA_LABELS.mifflin)}`;
-      document.getElementById('res-bmr').textContent = FlexUI.formatNumber(bio.bmr) + ' kcal';
-      document.getElementById('res-tdee').textContent = FlexUI.formatNumber(bio.tdee) + ' kcal';
-      document.getElementById('res-pal-info').textContent = `Hệ số PAL ×${bio.palFactor || 1.55} (xanh: nghỉ · vàng: vận động)`;
-      document.getElementById('res-water').textContent = FlexUI.formatNumber(bio.water) + ' ml';
+      const hCm = Number(bio.height) || 0;
+      const idealLine = document.getElementById('bmi-ideal-line');
+      if (idealLine) {
+        if (hCm >= 50) {
+          const hM = hCm / 100;
+          const minIdeal = (18.5 * hM * hM).toFixed(1);
+          const maxIdeal = (22.9 * hM * hM).toFixed(1);
+          idealLine.innerHTML = `Cân nặng lý tưởng: <strong class="text-slate-900">${minIdeal} – ${maxIdeal} kg</strong>`;
+        } else {
+          idealLine.textContent = 'Cân nặng lý tưởng: -- – -- kg';
+        }
+      }
+    }
 
-      const bmrRatio = bio.tdee > 0 ? Math.max(35, Math.min(92, Math.round((bio.bmr / bio.tdee) * 100))) : 65;
-      const actKcal = Math.max(0, Math.round((Number(bio.tdee) || 0) - (Number(bio.bmr) || 0)));
-      const cups = Math.max(1, Math.round((Number(bio.water) || 2000) / 250));
-      const bmrPctEl = document.getElementById('res-bmr-pct');
-      if (bmrPctEl) bmrPctEl.textContent = `${bmrRatio}% TDEE`;
-      const bmrBarEl = document.getElementById('res-bmr-bar');
-      if (bmrBarEl) bmrBarEl.style.width = `${bmrRatio}%`;
-      const tdeeActEl = document.getElementById('res-tdee-active');
-      if (tdeeActEl) tdeeActEl.textContent = `+${FlexUI.formatNumber(actKcal)} vận động`;
-      const segBase = document.getElementById('res-tdee-base-seg');
-      const segAct = document.getElementById('res-tdee-act-seg');
-      if (segBase) segBase.style.width = `${bmrRatio}%`;
-      if (segAct) segAct.style.width = `${100 - bmrRatio}%`;
+    function renderEnergyAndWater(bio, targetCalories) {
+      const bmr = Math.round(Number(bio.bmr) || 0);
+      const tdee = Math.round(Number(bio.tdee) || 0);
+      const goalKcal = Math.round(Number(targetCalories) || tdee);
+      const actDelta = Math.max(0, tdee - bmr);
+      const goalDelta = goalKcal - tdee;
+
+      // 1. Pill tóm tắt +/- kcal
+      const deltaPill = document.getElementById('energy-delta-pill');
+      if (deltaPill) {
+        if (goalDelta > 15) {
+          deltaPill.textContent = `+${FlexUI.formatNumber(goalDelta)} kcal/ngày`;
+          deltaPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200';
+        } else if (goalDelta < -15) {
+          deltaPill.textContent = `${FlexUI.formatNumber(goalDelta)} kcal/ngày`;
+          deltaPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border bg-amber-50 text-amber-800 border-amber-200';
+        } else {
+          deltaPill.textContent = 'Duy trì ±0 kcal';
+          deltaPill.className = 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border bg-sky-50 text-sky-700 border-sky-200';
+        }
+      }
+
+      // 2. SVG Biểu đồ cột bước nhảy: BMR -> TDEE -> Mục tiêu Calo/ngày
+      const stepWrap = document.getElementById('energy-step-svg-wrap');
+      if (stepWrap) {
+        const maxVal = Math.max(bmr, tdee, goalKcal, 1);
+        const yBase = 130;
+        const calcH = (v) => Math.max(28, Math.round((v / maxVal) * 74));
+        const h1 = calcH(bmr),      y1 = yBase - h1;
+        const h2 = calcH(tdee),     y2 = yBase - h2;
+        const h3 = calcH(goalKcal), y3 = yBase - h3;
+
+        const step1Y = Math.min(y1, y2) - 18;
+        const step2Y = Math.min(y2, y3) - 18;
+        const goalDeltaStr = goalDelta > 0
+          ? `+${FlexUI.formatNumber(goalDelta)}`
+          : goalDelta < 0
+            ? FlexUI.formatNumber(goalDelta)
+            : '±0';
+        const goalDeltaColor = goalDelta > 15 ? '#047857' : goalDelta < -15 ? '#b45309' : '#0369a1';
+        const goalDeltaBg    = goalDelta > 15 ? '#ecfdf5' : goalDelta < -15 ? '#fffbeb' : '#f0f9ff';
+
+        stepWrap.innerHTML = `
+          <svg viewBox="0 0 312 164" class="w-full h-auto select-none block" role="img" aria-label="Biểu đồ bước nhảy BMR, TDEE và Mục tiêu Calo">
+            <defs>
+              <linearGradient id="fgBarBmr" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#60a5fa"></stop>
+                <stop offset="100%" stop-color="#2563eb"></stop>
+              </linearGradient>
+              <linearGradient id="fgBarTdee" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fbbf24"></stop>
+                <stop offset="100%" stop-color="#d97706"></stop>
+              </linearGradient>
+              <linearGradient id="fgBarGoal" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#34d399"></stop>
+                <stop offset="100%" stop-color="#059669"></stop>
+              </linearGradient>
+            </defs>
+
+            <line x1="12" y1="${yBase}" x2="300" y2="${yBase}" stroke="#e2e8f0" stroke-width="1.5"></line>
+
+            <!-- Cột 1: BMR -->
+            <rect x="22" y="${y1}" width="56" height="${h1}" rx="10" fill="url(#fgBarBmr)"></rect>
+            <text id="res-bmr" x="50" y="${y1 - 7}" text-anchor="middle" fill="#1e40af" font-size="11.5" font-weight="800">${FlexUI.formatNumber(bmr)}</text>
+            <text x="50" y="146" text-anchor="middle" fill="#334155" font-size="11" font-weight="800">BMR</text>
+            <text x="50" y="158" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="600">Nghỉ ngơi</text>
+
+            <!-- Bước nhảy 1: BMR -> TDEE -->
+            <path d="M 80 ${Math.max(24, y1 - 4)} Q 103 ${Math.max(12, step1Y)}, 124 ${Math.max(24, y2 - 4)}" fill="none" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="3 2.5"></path>
+            <polygon points="125,${Math.max(24, y2 - 4)} 119.5,${Math.max(21, y2 - 7.5)} 120.8,${Math.max(27, y2 - 1)}" fill="#f59e0b"></polygon>
+            <rect x="78" y="${Math.max(4, step1Y - 8)}" width="50" height="15" rx="7.5" fill="#fffbeb" stroke="#fde68a" stroke-width="1"></rect>
+            <text x="103" y="${Math.max(14, step1Y + 2.5)}" text-anchor="middle" fill="#b45309" font-size="9" font-weight="800">+${FlexUI.formatNumber(actDelta)}</text>
+
+            <!-- Cột 2: TDEE -->
+            <rect x="128" y="${y2}" width="56" height="${h2}" rx="10" fill="url(#fgBarTdee)"></rect>
+            <text id="res-tdee" x="156" y="${y2 - 7}" text-anchor="middle" fill="#b45309" font-size="11.5" font-weight="800">${FlexUI.formatNumber(tdee)}</text>
+            <text x="156" y="146" text-anchor="middle" fill="#334155" font-size="11" font-weight="800">TDEE</text>
+            <text x="156" y="158" text-anchor="middle" fill="#94a3b8" font-size="9.5" font-weight="600">Tiêu hao</text>
+
+            <!-- Bước nhảy 2: TDEE -> Mục tiêu -->
+            <path d="M 186 ${Math.max(24, y2 - 4)} Q 209 ${Math.max(12, step2Y)}, 230 ${Math.max(24, y3 - 4)}" fill="none" stroke="${goalDeltaColor}" stroke-width="1.6" stroke-dasharray="3 2.5"></path>
+            <polygon points="231,${Math.max(24, y3 - 4)} 225.5,${Math.max(21, y3 - 7.5)} 226.8,${Math.max(27, y3 - 1)}" fill="${goalDeltaColor}"></polygon>
+            <rect x="184" y="${Math.max(4, step2Y - 8)}" width="50" height="15" rx="7.5" fill="${goalDeltaBg}" stroke="${goalDeltaColor}" stroke-opacity="0.3" stroke-width="1"></rect>
+            <text x="209" y="${Math.max(14, step2Y + 2.5)}" text-anchor="middle" fill="${goalDeltaColor}" font-size="9" font-weight="800">${goalDeltaStr}</text>
+
+            <!-- Cột 3: Mục tiêu Calo/ngày -->
+            <rect x="234" y="${y3}" width="56" height="${h3}" rx="10" fill="url(#fgBarGoal)"></rect>
+            <text x="262" y="${y3 - 7}" text-anchor="middle" fill="#047857" font-size="12" font-weight="900">${FlexUI.formatNumber(goalKcal)}</text>
+            <text x="262" y="146" text-anchor="middle" fill="#065f46" font-size="11" font-weight="900">Mục tiêu</text>
+            <text x="262" y="158" text-anchor="middle" fill="#059669" font-size="9.5" font-weight="700">Calo/ngày</text>
+          </svg>`;
+      }
+
+      // 3. Bình nước 2D SVG + Số ml / số ly
+      const waterMl = Math.round(Number(bio.water) || 2000);
+      const cups = Math.max(1, Math.round(waterMl / 250));
+      const waterEl = document.getElementById('res-water');
       const cupsEl = document.getElementById('res-water-cups');
-      if (cupsEl) cupsEl.textContent = `≈ ${cups} ly`;
-      const dropsEl = document.getElementById('res-water-drops');
-      if (dropsEl) {
-        const totalSlots = Math.min(12, Math.max(8, cups));
-        dropsEl.innerHTML = Array.from({ length: totalSlots }, (_, idx) => {
-          const filled = idx < cups;
-          return `<span class="h-2.5 flex-1 rounded-full ${filled ? 'bg-gradient-to-r from-cyan-400 to-sky-500' : 'bg-cyan-100'}"></span>`;
-        }).join('');
+      if (waterEl) waterEl.textContent = `${FlexUI.formatNumber(waterMl)} ml`;
+      if (cupsEl) cupsEl.textContent = `~${cups} ly`;
+
+      const bottleWrap = document.getElementById('water-bottle-svg-wrap');
+      if (bottleWrap) {
+        const fillRatio = Math.max(0.32, Math.min(0.88, waterMl / 3200));
+        const innerBottom = 118;
+        const innerH = 88;
+        const yWater = Math.round(innerBottom - fillRatio * innerH);
+
+        bottleWrap.innerHTML = `
+          <svg viewBox="0 0 88 128" class="w-full h-auto select-none block" role="img" aria-label="Mô hình bình nước 2D">
+            <defs>
+              <clipPath id="fgBottleClip">
+                <rect x="19" y="27" width="50" height="92" rx="13"></rect>
+              </clipPath>
+              <linearGradient id="fgCyanWater" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#22d3ee"></stop>
+                <stop offset="100%" stop-color="#0284c7"></stop>
+              </linearGradient>
+            </defs>
+
+            <!-- Nắp & cổ bình -->
+            <rect x="30" y="5" width="28" height="10" rx="4" fill="#0891b2"></rect>
+            <rect x="27" y="15" width="34" height="5" rx="2.5" fill="#06b6d4"></rect>
+            <rect x="32" y="20" width="24" height="6" fill="#bae6fd"></rect>
+
+            <!-- Thân bình nền sáng -->
+            <rect x="17" y="25" width="54" height="96" rx="15" fill="#ffffff" stroke="#06b6d4" stroke-width="3"></rect>
+
+            <!-- Mực nước xanh cyan -->
+            <g clip-path="url(#fgBottleClip)">
+              <path d="M 14 ${yWater - 2} Q 31 ${yWater + 4}, 44 ${yWater - 2} T 74 ${yWater - 2} L 74 122 L 14 122 Z" fill="#67e8f9" opacity="0.55"></path>
+              <path d="M 14 ${yWater} Q 30 ${yWater - 5}, 44 ${yWater} T 74 ${yWater} L 74 122 L 14 122 Z" fill="url(#fgCyanWater)"></path>
+              <circle cx="33" cy="${Math.min(110, yWater + 20)}" r="2.5" fill="#ffffff" fill-opacity="0.6"></circle>
+              <circle cx="50" cy="${Math.min(112, yWater + 34)}" r="3.2" fill="#ffffff" fill-opacity="0.5"></circle>
+              <circle cx="40" cy="${Math.min(114, yWater + 48)}" r="2" fill="#ffffff" fill-opacity="0.55"></circle>
+            </g>
+
+            <!-- Vạch chia ml & ánh sáng thành bình -->
+            <line x1="25" y1="36" x2="25" y2="106" stroke="#ffffff" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"></line>
+            <line x1="59" y1="48" x2="65" y2="48" stroke="#0891b2" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="61" y1="68" x2="65" y2="68" stroke="#0891b2" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"></line>
+            <line x1="59" y1="88" x2="65" y2="88" stroke="#0891b2" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"></line>
+          </svg>`;
       }
     }
 
     function renderGoalCard(goal, calc, isDraft) {
       const kcal = Number(goal.targetCalories) || Math.round(calc.tdee);
-      const tdee = Math.round(Number(calc.tdee) || kcal);
-      const bmr = Math.round(Number(calc.bmr) || 1500);
       const curW = Number(calc.currentWeight) || Number(document.getElementById('bio-weight')?.value) || 0;
       const targetW = goal.targetWeight !== null && goal.targetWeight !== '' && Number(goal.targetWeight) > 0
         ? Number(goal.targetWeight)
@@ -1226,26 +1278,18 @@
       const fG = Math.round((kcal * (fPct / 100)) / 9);
 
       document.getElementById('gs-draft-badge')?.classList.toggle('hidden', !isDraft);
-      const twText = targetW ? ` · Đích ${targetW.toFixed(1).replace(/\.0$/, '')} kg` : ' (chưa nhập cân đích)';
+      const twText = targetW ? ` · Đích ${targetW.toFixed(1).replace(/\.0$/, '')} kg` : '';
       document.getElementById('gs-title').textContent = `${GOAL_NAMES[goal.goalType] || goal.goalType}${twText}`;
-      document.getElementById('gs-calo').textContent = FlexUI.formatNumber(Math.round(kcal)) + ' kcal';
-      document.getElementById('gs-p').textContent = `${pG}g (${pPct}%)`;
-      document.getElementById('gs-c').textContent = `${cG}g (${cPct}%)`;
-      document.getElementById('gs-f').textContent = `${fG}g (${fPct}%)`;
 
-      const pKcalEl = document.getElementById('gs-p-kcal');
-      const cKcalEl = document.getElementById('gs-c-kcal');
-      const fKcalEl = document.getElementById('gs-f-kcal');
-      if (pKcalEl) pKcalEl.textContent = `${FlexUI.formatNumber(pG * 4)} kcal · 4 kcal/g`;
-      if (cKcalEl) cKcalEl.textContent = `${FlexUI.formatNumber(cG * 4)} kcal · 4 kcal/g`;
-      if (fKcalEl) fKcalEl.textContent = `${FlexUI.formatNumber(fG * 9)} kcal · 9 kcal/g`;
+      // 3 thẻ chú thích Macro siêu gọn: Tên · Gram (%)
+      const pPctDisp = Math.round(pPct * 10) / 10;
+      const cPctDisp = Math.round(cPct * 10) / 10;
+      const fPctDisp = Math.round(fPct * 10) / 10;
+      document.getElementById('gs-p').textContent = `Đạm · ${pG}g (${pPctDisp}%)`;
+      document.getElementById('gs-c').textContent = `Tinh bột · ${cG}g (${cPctDisp}%)`;
+      document.getElementById('gs-f').textContent = `Chất béo · ${fG}g (${fPctDisp}%)`;
 
-      const bP = document.getElementById('gs-bar-p'), bC = document.getElementById('gs-bar-c'), bF = document.getElementById('gs-bar-f');
-      bP.style.width = pPct + '%'; bP.textContent = pPct >= 10 ? pPct + '%' : '';
-      bC.style.width = cPct + '%'; bC.textContent = cPct >= 10 ? cPct + '%' : '';
-      bF.style.width = fPct + '%'; bF.textContent = fPct >= 10 ? fPct + '%' : '';
-
-      // 1. SVG Macro Donut Ring
+      // 1. Duy nhất 1 vòng Donut Macro SVG
       const donutEl = document.getElementById('gs-macro-donut');
       if (donutEl) {
         const r = 48;
@@ -1254,7 +1298,7 @@
         const cLen = (cPct / 100) * circ;
         const fLen = Math.max(0, circ - pLen - cLen);
         donutEl.innerHTML = `
-          <svg viewBox="0 0 128 128" class="w-36 h-36 -rotate-90">
+          <svg viewBox="0 0 128 128" class="w-32 h-32 sm:w-36 sm:h-36 -rotate-90">
             <circle cx="64" cy="64" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="14"></circle>
             <circle cx="64" cy="64" r="${r}" fill="none" stroke="#10b981" stroke-width="14"
               stroke-dasharray="${pLen.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="0"></circle>
@@ -1265,40 +1309,15 @@
           </svg>
           <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
             <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Mỗi ngày</span>
-            <span class="text-base font-black text-slate-900 leading-tight">${FlexUI.formatNumber(Math.round(kcal))}</span>
+            <span id="gs-calo" class="text-base font-black text-slate-900 leading-tight">${FlexUI.formatNumber(Math.round(kcal))}</span>
             <span class="text-[10px] font-bold text-emerald-600">kcal</span>
           </div>`;
       }
 
-      // 2. Visual Weight Trajectory Roadmap SVG + Energy Delta Strip
+      // 2. Đường cong lộ trình cân nặng SVG
       const roadWrap = document.getElementById('gs-roadmap-svg-wrap');
       const etaEl = document.getElementById('gs-roadmap-eta');
-      const energyCmpEl = document.getElementById('gs-energy-Compare');
-      const kcalDelta = Math.round(kcal - tdee);
       const rateWeek = Math.abs(Number(goal.rateKgPerWeek) || (goal.goalType === 'GiamCan' ? 0.5 : goal.goalType === 'TangCo' ? 0.35 : 0));
-
-      if (energyCmpEl) {
-        const deltaSign = kcalDelta > 0 ? `+${FlexUI.formatNumber(kcalDelta)}` : FlexUI.formatNumber(kcalDelta);
-        const deltaTone = kcalDelta > 20
-          ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-          : kcalDelta < -20
-            ? 'bg-amber-50 border-amber-200 text-amber-700'
-            : 'bg-sky-50 border-sky-200 text-sky-700';
-        const deltaLabel = kcalDelta > 20 ? 'Thặng dư tăng cơ' : kcalDelta < -20 ? 'Thâm hụt giảm mỡ' : 'Cân bằng duy trì';
-        energyCmpEl.innerHTML = `
-          <div class="rounded-xl bg-white border border-slate-200/80 px-2.5 py-2">
-            <div class="text-[10px] text-slate-500 font-semibold">Ngưỡng nghỉ (BMR)</div>
-            <div class="font-extrabold text-blue-600">${FlexUI.formatNumber(bmr)} kcal</div>
-          </div>
-          <div class="rounded-xl bg-white border border-slate-200/80 px-2.5 py-2">
-            <div class="text-[10px] text-slate-500 font-semibold">Tiêu hao (TDEE)</div>
-            <div class="font-extrabold text-slate-800">${FlexUI.formatNumber(tdee)} kcal</div>
-          </div>
-          <div class="rounded-xl border px-2.5 py-2 ${deltaTone}">
-            <div class="text-[10px] font-semibold">${deltaLabel}</div>
-            <div class="font-extrabold">${deltaSign} kcal/ngày</div>
-          </div>`;
-      }
 
       if (roadWrap) {
         const endW = targetW || curW;
